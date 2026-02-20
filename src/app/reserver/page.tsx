@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 
 export default function Reserver() {
   return (
-    <section id="premiere-section" className="page-section bg-light">
+    <section id="premiere-section" className="page-section reserver-page">
       <div className="container">
         <div className="text-center">
           <h1 className="section-heading text-uppercase">
