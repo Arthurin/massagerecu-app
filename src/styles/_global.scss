@@ -7,19 +7,19 @@
 //
 // https://caniuse.com/?search=scroll-padding
 
-$menu-padding-small: 0.3rem;
-$menu-padding-bigscreen: 0.5rem;
-$menu-padding-bigscreen-sticky: 0.3rem;
-$menu-topbar-bigscreen: 2.125rem;
-$menu-mobile-height: 5.625rem;
+$menu-padding-small: 5px;
+$menu-padding-bigscreen: 8px;
+$menu-padding-bigscreen-sticky: 5px;
+$menu-topbar-bigscreen: 34px;
+$menu-mobile-height: 90px;
 
-$menu-logo-small: 6.875rem;
-$menu-logo-bigscreen: 8.125rem;
-$menu-logo-bigscreen-sticky: 5.625rem;
+$menu-logo-small: 110px;
+$menu-logo-bigscreen: 110px;
+$menu-logo-bigscreen-sticky: 90px;
 
-$menu-small-height: ($menu-padding-small * 2) + $menu-logo-small + 0.625rem;
+$menu-small-height: ($menu-padding-small * 2) + $menu-logo-small + 10px;
 $menu-big-height: ($menu-padding-bigscreen-sticky * 2) +
-  $menu-logo-bigscreen-sticky + 0.625rem;
+  $menu-logo-bigscreen-sticky + 10px;
 
 html {
   scroll-padding-top: 4.5rem;
@@ -137,12 +137,12 @@ p {
 }
 
 #premiere-section {
-  padding-top: 1.5rem + $menu-mobile-height;
+  padding-top: 24px + $menu-mobile-height;
 }
 
 @include media-breakpoint-up(lg) {
   #premiere-section {
-    padding-top: 5 + $menu-big-height + $menu-topbar-bigscreen;
+    padding-top: 80px + $menu-big-height + $menu-topbar-bigscreen;
   }
 }
 

@@ -5,6 +5,7 @@
 .faq-page,
 .contact-page,
 .prestations-page,
+.reserver-page,
 .prestations-showcase {
   --page-ink: #231a17;
   --page-soft-ink: rgba(35, 26, 23, 0.75);
@@ -18,7 +19,8 @@
 
 .faq-page,
 .contact-page,
-.prestations-page {
+.prestations-page,
+.reserver-page {
   background:
     radial-gradient(
       circle at 86% 8%,
