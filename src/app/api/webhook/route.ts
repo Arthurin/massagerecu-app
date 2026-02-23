@@ -3,8 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { headers } from "next/headers";
 import Stripe from "stripe";
-import { sendMail } from "@/lib/mailer";
 import { generatePDF } from "@/lib/pdfUtils";
+import { sendCustomEmail } from "@/lib/email/sendCustomEmail";
 
 import { MASSAGE_CATALOG } from "@/lib/catalog/massageCatalog";
 import { extractFromStripeMetadata } from "@/lib/stripe/metaData";
@@ -239,43 +239,6 @@ function normalizeErrorMessage(err: unknown, maxLength = 500) {
   }
 
   return message;
-}
-
-async function sendCustomEmail(
-  customerEmail: string,
-  paymentInfos: {
-    amount: string;
-    giftId: string;
-    pdfBytes: any;
-    recipientName: string;
-  },
-) {
-  console.log(`Let's send an email to ${customerEmail}...`);
-  const filename = `Carte cadeau n°${paymentInfos.giftId}_${paymentInfos.recipientName}.pdf`;
-  try {
-    await sendMail({
-      to: customerEmail,
-      subject: "Voici votre carte cadeau",
-      text: `Bonjour, votre paiement d'’un montant de ${paymentInfos.amount} a bien été reçu. Merci pour votre achat et à très bientôt ! 🌿`,
-      html: `
-        <p>Bonjour,</p>
-        <p>Votre paiement d’un montant de <strong>${paymentInfos.amount}</strong> a bien été reçu.</p>
-        <p>Merci pour votre achat et à très bientôt 🌿</p>
-        <p><em>Massage Reçu</em></p>
-      `,
-      attachments: [
-        {
-          filename: filename,
-          content: Buffer.from(paymentInfos.pdfBytes), // <--- conversion du Uint8Array en Buffer
-          contentType: "application/pdf",
-        },
-      ],
-    });
-  } catch (err: any) {
-    throw new Error(
-      `Erreur lors de l'envoi par mail : ${err?.message ?? "erreur inconnue"}`,
-    );
-  }
 }
 
 function getGiftCardFullData(

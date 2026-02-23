@@ -14,10 +14,48 @@ export function sanitizeText(input: string): string {
  */
 export function sanitizeRichHtml(html: string): string {
   return sanitizeHtml(html, {
-    allowedTags: ["b", "i", "em", "strong", "p", "a", "br", "ul", "li", "ol"],
+    allowedTags: [
+      "html",
+      "body",
+      "table",
+      "thead",
+      "tbody",
+      "tr",
+      "td",
+      "th",
+      "div",
+      "span",
+      "h1",
+      "h2",
+      "h3",
+      "p",
+      "a",
+      "br",
+      "ul",
+      "li",
+      "ol",
+      "b",
+      "i",
+      "em",
+      "strong",
+    ],
     allowedAttributes: {
       a: ["href", "title"],
+      "*": [
+        "style",
+        "role",
+        "align",
+        "valign",
+        "width",
+        "height",
+        "cellspacing",
+        "cellpadding",
+        "colspan",
+        "rowspan",
+      ],
     },
     allowedSchemes: ["http", "https", "mailto"],
+    // We generate these emails server-side, so we keep inline styles intact.
+    parseStyleAttributes: false,
   }).trim();
 }

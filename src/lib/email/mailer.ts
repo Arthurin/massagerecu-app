@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import { logMail } from "./logger";
+import { logMail } from "../logger";
 import { sanitizeText, sanitizeRichHtml } from "@/lib/sanitizeInput";
 
 type Attachment = {
