@@ -80,7 +80,7 @@ export default function CarteCadeauForm({
 
       {/* 🎁 Bénéficiaire */}
       <div className="margin-input ">
-        <label className="form-label">Nom du bénéficiaire</label>
+        <label className="form-label">Pour</label>
         <input
           type="text"
           ref={recipientInputRef}
@@ -92,10 +92,8 @@ export default function CarteCadeauForm({
               setIsIncorrect(false);
             }
           }}
-          className={`form-control ${
-            isIncorrect ? "form-input--error" : ""
-          }`}
-          placeholder="Personne à qui offrir"
+          className={`form-control ${isIncorrect ? "form-input--error" : ""}`}
+          placeholder="Prénom + Nom"
           aria-invalid={isIncorrect}
           aria-describedby={isIncorrect ? "recipient-name-error" : undefined}
         />
