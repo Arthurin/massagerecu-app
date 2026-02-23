@@ -21,6 +21,8 @@ export default function CarteCadeauFlow() {
   const [paymentIntentId, setPaymentIntentId] = useState<string>("");
   const formRef = useRef<HTMLFormElement | null>(null);
   const checkoutFormRef = useRef<HTMLFormElement | null>(null);
+  const flowRef = useRef<HTMLDivElement | null>(null);
+  const previousStepRef = useRef<Step | null>(null);
   const [checkoutEmail, setCheckoutEmail] = useState<string>("");
   const [checkoutAddress, setCheckoutAddress] = useState<
     StripeAddressElementOptions["defaultValues"] | null
@@ -34,13 +36,42 @@ export default function CarteCadeauFlow() {
       });
   }, []);
 
+  useEffect(() => {
+    // Ignore initial mount: scroll only when user changes step.
+    if (previousStepRef.current === null) {
+      previousStepRef.current = step;
+      return;
+    }
+
+    previousStepRef.current = step;
+
+    const flowElement = flowRef.current;
+    if (!flowElement) return;
+
+    const { top } = flowElement.getBoundingClientRect();
+    // Only scroll up when user is below the start of the flow. Petite marge -8 pour éviter les micro-scrolls dus à des écarts de quelques pixels 
+    if (top >= -8) return;
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    flowElement.scrollIntoView({
+      block: "start",
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+    });
+  }, [step]);
+
   const goToStep = (next: Step) => {
     setStep(next);
     setMaxStepReached((prev) => (next > prev ? next : prev));
   };
 
   return (
-    <div className="carte-cadeau-component gift-flow-container mx-auto px-4 px-sm-5 py-4">
+    <div
+      ref={flowRef}
+      className="carte-cadeau-component gift-flow-container mx-auto px-4 px-sm-5 py-4"
+    >
       {step !== 4 && step !== 1 && (
         <StepIndicator
           currentStep={step}
