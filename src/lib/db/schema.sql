@@ -32,3 +32,37 @@ CREATE VIEW giftcards_not_expired AS
 SELECT id, payment_intent_id, buyer_name, recipient_name, date_creation, date_expiration, date_massage_done, title, quantity, email, message, status, is_tax_collected,
   (date_expiration < CURRENT_DATE) AS is_expired
 FROM giftcards
+
+-- Logs applicatifs compacts pour Neon (conserver peu de volume)
+CREATE TABLE IF NOT EXISTS app_logs (
+  id BIGSERIAL PRIMARY KEY,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  level TEXT NOT NULL CHECK (level IN ('debug', 'info', 'warn', 'error', 'audit')),
+  source TEXT NOT NULL,
+  event TEXT NOT NULL,
+  message TEXT,
+  payment_intent_id TEXT,
+  giftcard_id TEXT,
+  dedupe_key TEXT,
+  context JSONB
+);
+
+CREATE INDEX IF NOT EXISTS app_logs_created_at_idx ON app_logs (created_at DESC);
+CREATE INDEX IF NOT EXISTS app_logs_level_created_at_idx ON app_logs (level, created_at DESC);
+CREATE INDEX IF NOT EXISTS app_logs_event_created_at_idx ON app_logs (event, created_at DESC);
+
+-- Purge: a executer en cron (ex: 14 ou 30 jours)
+CREATE OR REPLACE FUNCTION purge_old_app_logs(days_to_keep INTEGER DEFAULT 30)
+RETURNS BIGINT
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  deleted_count BIGINT;
+BEGIN
+  DELETE FROM app_logs
+  WHERE created_at < NOW() - make_interval(days => days_to_keep);
+
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  RETURN deleted_count;
+END;
+$$;

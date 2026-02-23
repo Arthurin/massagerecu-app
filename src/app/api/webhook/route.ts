@@ -18,6 +18,9 @@ import {
   GiftCardInsert,
   updateGiftCardStatusByPaymentIntent,
 } from "@/lib/db/cartecadeau";
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger("api.webhook");
 
 // Configure body parser for webhooks
 export const config = {
@@ -31,68 +34,77 @@ export async function POST(req: NextRequest) {
   const body = await req.text();
   const headersList = await headers(); // await the headers Promise
   const signature = headersList.get("stripe-signature") as string;
-  let event;
+  let event: Stripe.Event;
 
   try {
-    // Verify webhook signature
     event = stripe.webhooks.constructEvent(
       body,
       signature,
       process.env.STRIPE_WEBHOOK_SECRET || "",
     );
-  } catch (err: any) {
-    console.error(`Webhook signature verification failed : ${err.message}`);
+  } catch (err: unknown) {
+    const message = normalizeErrorMessage(err);
+    logger.warn({
+      event: "stripe.signature_verification_failed",
+      message,
+      context: {
+        hasSignature: Boolean(signature),
+      },
+      dedupeKey: `stripe.signature_verification_failed|${message}`,
+    });
+
     return NextResponse.json(
-      { error: `Webhook Error: ${err.message}` },
+      { error: `Webhook Error: ${message}` },
       { status: 400 },
     );
   }
 
   try {
-    // Handle the event
     switch (event.type) {
-      case "payment_intent.succeeded":
-        console.log(event.data);
+      case "payment_intent.succeeded": {
         const paymentIntent = event.data.object as Stripe.PaymentIntent;
+        logger.audit({
+          event: "stripe.payment_intent_succeeded.received",
+          message: "Webhook payment_intent.succeeded received",
+          paymentIntentId: paymentIntent.id,
+        });
 
         await handlePaymentIntentSucceeded(paymentIntent);
         break;
-      case "payment_intent.payment_failed":
-        // Get the object affected
-        const paymentIntentError = event.data.object;
-
-        // Use stored information to get an error object
+      }
+      case "payment_intent.payment_failed": {
+        const paymentIntentError = event.data.object as Stripe.PaymentIntent;
         const error = paymentIntentError.last_payment_error;
 
-        // Use its type to choose a response
-        switch (error?.type) {
-          case "card_error":
-            console.log(`A payment error occurred: ${error.message}`);
-            break;
-          case "invalid_request_error":
-            console.log("An invalid request occurred.");
-            if (error.param) {
-              console.log(
-                `The parameter ${error.param} is invalid or missing.`,
-              );
-            }
-            break;
-          default:
-            console.log("Another problem occurred, maybe unrelated to Stripe.");
-            break;
-        }
+        logger.warn({
+          event: "stripe.payment_intent_failed",
+          message: error?.message ?? "Payment failed",
+          paymentIntentId: paymentIntentError.id,
+          context: {
+            errorType: error?.type,
+            errorCode: error?.code,
+            param: error?.param,
+          },
+        });
         break;
+      }
       default:
-        // Unexpected event type
-        console.log(`Unhandled event type ${event.type}.`);
     }
 
-    // Return a response to acknowledge receipt of the event
     return NextResponse.json({ received: true });
-  } catch (err: any) {
-    console.error(`Webhook error during event handler: ${err.message}`);
+  } catch (err: unknown) {
+    const message = normalizeErrorMessage(err);
+    logger.error({
+      event: "stripe.webhook_handler_failed",
+      message,
+      context: {
+        eventType: event.type,
+      },
+      dedupeKey: `stripe.webhook_handler_failed|${event.type}|${message}`,
+    });
+
     return NextResponse.json(
-      { error: `Webhook Event Handler Error: ${err.message}` },
+      { error: `Webhook Event Handler Error: ${message}` },
       { status: 500 },
     );
   }
@@ -103,13 +115,22 @@ async function handlePaymentIntentSucceeded(
 ) {
   const paymentIntentId = paymentIntent.id;
 
-  console.log(`Le paiement a été réussi (id : ${paymentIntentId})`);
+  logger.info({
+    event: "giftcard.processing_started",
+    message: "Payment succeeded, start giftcard processing",
+    paymentIntentId,
+    persist: false,
+  });
 
-  // 🔒 Idempotence Stripe
   const alreadyExists = await giftcardExistsByPaymentIntent(paymentIntentId);
   if (alreadyExists) {
-    console.log("Carte cadeau déjà créée pour", paymentIntentId);
-    return NextResponse.json({ received: true });
+    logger.audit({
+      event: "giftcard.idempotent_skip",
+      message: "Giftcard already created for this PaymentIntent",
+      paymentIntentId,
+      dedupeKey: `giftcard.idempotent_skip|${paymentIntentId}`,
+    });
+    return;
   }
 
   if (!paymentIntent.latest_charge) {
@@ -121,7 +142,6 @@ async function handlePaymentIntentSucceeded(
   );
   // on récupère les metadata et on vérifie qu'elles sont valides
   const metadata = extractFromStripeMetadata(paymentIntent.metadata);
-
   const catalogItem = MASSAGE_CATALOG[metadata.massagePriceId];
 
   if (!catalogItem) {
@@ -134,13 +154,22 @@ async function handlePaymentIntentSucceeded(
   const safePrice = catalogItem.unitPrice * Number(metadata.quantity) * 100;
 
   if (paymentIntent.amount !== safePrice) {
-    console.log("quantité : ", Number(metadata.quantity));
-    console.log("unitPrice : ", catalogItem.unitPrice);
-    console.log("safePrice ", safePrice);
-    console.log("amount ", paymentIntent.amount);
-    // log + alerte
+    logger.error({
+      event: "giftcard.amount_mismatch",
+      message:
+        "Incoherence montant / metadata (possible fraude ou catalogue non synchronise)",
+      paymentIntentId,
+      context: {
+        quantity: Number(metadata.quantity),
+        unitPrice: catalogItem.unitPrice,
+        safePrice,
+        amount: paymentIntent.amount,
+      },
+      dedupeKey: `giftcard.amount_mismatch|${paymentIntentId}`,
+    });
+
     throw new Error(
-      "Incohérence montant / metadata (possible fraude ou bien le catalogue des prix n'est pas à jour avec les prix du dashboard Stripe)",
+      "Incoherence montant / metadata (possible fraude ou catalogue des prix non a jour)",
     );
   }
 
@@ -172,7 +201,12 @@ async function handlePaymentIntentSucceeded(
   };
 
   await createGiftcard(giftcard);
-  console.log(`Traitement de la commande en cours pour ${data.buyerEmail}`);
+  logger.audit({
+    event: "giftcard.created",
+    message: "Giftcard row inserted",
+    paymentIntentId,
+    giftcardId: giftId,
+  });
 
   try {
     const pdfFields = {
@@ -205,15 +239,26 @@ async function handlePaymentIntentSucceeded(
     await updateGiftCardStatusByPaymentIntent(paymentIntentId, "completed", {
       clearError: true,
     });
-    console.log(
-      `✅ Traitement terminé de la carte cadeau (paymentintentid :${paymentIntentId})`,
-    );
-  } catch (err) {
+
+    logger.audit({
+      event: "giftcard.processing_completed",
+      message: "Giftcard processing completed",
+      paymentIntentId,
+      giftcardId: giftId,
+    });
+  } catch (err: unknown) {
     const errorMessage = normalizeErrorMessage(err);
-    console.error(
-      `Erreur lors de la génération du pdf et de l'envoi de l'email (paymentintentid :${paymentIntentId})`,
-      err,
-    );
+
+    logger.error({
+      event: "giftcard.processing_failed",
+      message: errorMessage,
+      paymentIntentId,
+      giftcardId: giftId,
+      context: {
+        step: "pdf_or_email",
+      },
+      dedupeKey: `giftcard.processing_failed|${paymentIntentId}|${errorMessage}`,
+    });
 
     await updateGiftCardStatusByPaymentIntent(paymentIntentId, "failed", {
       errorCode: "EMAIL_PDF_PROCESSING",
@@ -261,14 +306,14 @@ function getGiftCardFullData(
   const email = charge.billing_details.email;
   if (email === null) {
     throw new Error(
-      "Le mail de l'acheteur n'a pas pu être récupéré pour ce paiement (charge.billing_details.email est null)",
+      "Le mail de l'acheteur n'a pas pu etre recupere pour ce paiement (charge.billing_details.email est null)",
     );
   }
-  console.log("charge data : ", charge);
+
   const buyerName = charge.billing_details.name;
   if (buyerName === null) {
     throw new Error(
-      "Le nom de l'acheteur pour ce paiement n'a pas pu être récupéré (charge.billing_details.name est null)",
+      "Le nom de l'acheteur pour ce paiement n'a pas pu etre recupere (charge.billing_details.name est null)",
     );
   }
 
@@ -276,14 +321,14 @@ function getGiftCardFullData(
     giftId: id,
     giftTitle: title,
     recipientName: metadata.recipientName ?? "",
-    buyerName: buyerName,
+    buyerName,
     buyerEmail: email,
-    price: price,
+    price,
     priceWithCurrency: `${price}€`,
     quantity: Number(metadata.quantity ?? 1),
     message: metadata.message ?? "",
-    dateCreation: dateCreation,
-    dateExpiration: dateExpiration,
-    paymentId: paymentId,
+    dateCreation,
+    dateExpiration,
+    paymentId,
   };
 }

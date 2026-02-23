@@ -1,6 +1,8 @@
 import nodemailer from "nodemailer";
-import { logMail } from "../logger";
+import { createLogger } from "@/lib/logger";
 import { sanitizeText, sanitizeRichHtml } from "@/lib/sanitizeInput";
+
+const logger = createLogger("email.mailer");
 
 type Attachment = {
   filename: string;
@@ -27,7 +29,7 @@ export async function sendMail({
   const { GMAIL_SENDER, GMAIL_APP_PASSWORD } = process.env;
 
   if (!GMAIL_SENDER || !GMAIL_APP_PASSWORD) {
-    throw new Error("❌ Missing SMTP Gmail environment variables");
+    throw new Error("Missing SMTP Gmail environment variables");
   }
 
   const transporter = nodemailer.createTransport({
@@ -39,7 +41,7 @@ export async function sendMail({
   });
 
   const mailOptions = {
-    from: `"Massage Reçu" <${GMAIL_SENDER}>`,
+    from: `"Massage Recu" <${GMAIL_SENDER}>`,
     replyTo: GMAIL_SENDER,
     to: sanitizeText(to),
     subject: sanitizeText(subject),
@@ -54,14 +56,24 @@ export async function sendMail({
 
   try {
     const result = await transporter.sendMail(mailOptions);
-    const msg = `✅ Email envoyé à ${to} (${result.messageId})`;
-    console.log(msg);
-    logMail(msg);
+    logger.audit({
+      event: "mail.sent",
+      message: "Email sent",
+      context: {
+        to,
+        messageId: result.messageId,
+      },
+    });
     return result;
   } catch (error) {
-    const msg = `❌ Erreur lors de l'envoi à ${to}: ${String(error)}`;
-    console.error(msg);
-    logMail(msg);
+    logger.error({
+      event: "mail.send_failed",
+      message: error instanceof Error ? error.message : String(error),
+      context: {
+        to,
+      },
+      dedupeKey: `mail.send_failed|${to}`,
+    });
     throw error;
   }
 }
