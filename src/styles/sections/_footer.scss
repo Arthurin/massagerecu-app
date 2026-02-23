@@ -165,3 +165,44 @@ input#validerNewsletter:focus-visible {
 .footer .newsletterHeaderDescription {
   color: rgba(241, 234, 223, 0.82);
 }
+
+.footer .footer-contact-list {
+  li {
+    display: flex;
+    align-items: flex-start;
+    margin-bottom: 0.35rem;
+  }
+}
+
+.footer .footer-contact-link,
+.footer .footer-hours-item {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  line-height: 1.35;
+}
+
+.footer .footer-hours-item {
+  align-items: baseline;
+}
+
+.footer .footer-contact-link {
+  color: rgba(245, 236, 223, 0.9);
+  text-decoration: none;
+}
+
+.footer .footer-contact-link:hover,
+.footer .footer-contact-link:focus {
+  color: #fff;
+  text-decoration: none;
+}
+
+.footer .footer-contact-list .align-icon {
+  flex-shrink: 0;
+  margin-top: 0.18rem;
+  color: #a9834f;
+}
+
+.footer .footer-hours-item .align-icon {
+  margin-top: 0;
+}

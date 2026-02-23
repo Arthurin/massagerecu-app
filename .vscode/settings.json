@@ -7,5 +7,6 @@
     "typescriptreact"
   ],
   "eslint.debug": true,
-  "prettier.prettierPath": ""
+  "prettier.prettierPath": "",
+  "editor.formatOnSave": true
 }

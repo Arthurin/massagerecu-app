@@ -42,7 +42,9 @@ const Header: React.FC = () => {
       const logoRect = logo.getBoundingClientRect();
       const togglerRect = toggler.getBoundingClientRect();
       const brandStyle = window.getComputedStyle(brand);
-      const gap = Number.parseFloat(brandStyle.columnGap || brandStyle.gap || "0");
+      const gap = Number.parseFloat(
+        brandStyle.columnGap || brandStyle.gap || "0",
+      );
       const textWidth = text.scrollWidth;
       const availableWidth = togglerRect.left - brandRect.left;
       const expandedWidth = logoRect.width + gap + textWidth;
@@ -92,13 +94,19 @@ const Header: React.FC = () => {
             <span>Soins massage</span>
           </span>
           <div className="navbar-topbar__contact">
-            <span className="navbar-topbar__item">
+            <a
+              href="https://goo.gl/maps/B44fLckT3UUP7C2Q8"
+              target="_blank"
+              aria-label="Google map"
+              rel="noopener noreferrer"
+              className="navbar-topbar__item"
+            >
               <FontAwesomeIcon
                 icon={faLocationDot}
                 className="navbar-topbar__icon"
               />
               Brie · Janzé
-            </span>
+            </a>
             <a className="navbar-topbar__item" href="tel:+33769488450">
               <FontAwesomeIcon icon={faPhone} className="navbar-topbar__icon" />
               07 69 48 84 50

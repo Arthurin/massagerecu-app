@@ -32,8 +32,7 @@ const Footer: React.FC = () => {
                     Inscrivez-vous à la Newsletter
                   </strong>
                   <p className="newsletterHeaderDescription">
-                    pour suivre mes actualités et recevoir des offres spéciales
-                    !
+                    pour suivre mes actualités et recevoir des offres spéciales !
                   </p>
                 </div>
               </div>
@@ -64,58 +63,68 @@ const Footer: React.FC = () => {
           <div className="row container-space-between row-cols-1 row-cols-sm-2 container-contact">
             <div className="col-custom">
               <h4>Informations pratiques</h4>
-              <ul className="list-unstyled" id="contact-list">
+              <ul className="list-unstyled footer-contact-list" id="contact-list">
                 <li id="mail-icon">
-                  <FontAwesomeIcon
-                    icon={faEnvelope}
-                    className="fa-fw align-icon"
-                  />
-                  <a href="mailto:massagerecu@gmail.com">
-                    massagerecu@gmail.com
+                  <a
+                    href="mailto:massagerecu@gmail.com"
+                    className="footer-contact-link"
+                  >
+                    <FontAwesomeIcon
+                      icon={faEnvelope}
+                      className="fa-fw align-icon"
+                    />
+                    <span>massagerecu@gmail.com</span>
                   </a>
                 </li>
                 <li id="tel-icon">
-                  <FontAwesomeIcon
-                    icon={faPhone}
-                    className="fa-fw align-icon"
-                  />
-                  <a href="tel:+33769488450">07 69 48 84 50</a>
+                  <a href="tel:+33769488450" className="footer-contact-link">
+                    <FontAwesomeIcon
+                      icon={faPhone}
+                      className="fa-fw align-icon"
+                    />
+                    <span>07 69 48 84 50</span>
+                  </a>
                 </li>
                 <li id="adress-icon">
-                  <FontAwesomeIcon
-                    icon={faLocationDot}
-                    className="fa-fw align-icon"
-                  />
                   <a
                     href="https://goo.gl/maps/B44fLckT3UUP7C2Q8"
                     target="_blank"
                     aria-label="Google map"
                     rel="noopener noreferrer"
+                    className="footer-contact-link"
                   >
-                    Le Grand Long Pré <br />
-                    35150 Brie <br />
-                    Situé sur la D93, au croisement avec la D777
+                    <FontAwesomeIcon
+                      icon={faLocationDot}
+                      className="fa-fw align-icon"
+                    />
+                    <span>
+                      Le Grand Long Pré <br />
+                      35150 Brie <br />
+                      Situé sur la D93, au croisement avec la D777
+                    </span>
                   </a>
                 </li>
               </ul>
             </div>
             <div className="col-custom">
               <h4>Horaires d'ouverture</h4>
-              <ul className="list-unstyled" id="contact-list">
+              <ul className="list-unstyled footer-contact-list" id="contact-list">
                 <li>
-                  <FontAwesomeIcon
-                    icon={faClock}
-                    className="fa-fw align-icon"
-                  />
-                  <div className="conteneur-horaires">
-                    <p className="petit-margin">Uniquement sur rendez-vous</p>
-                    <div id="horairesBloc">
-                      <p className="petit-margin">
-                        <strong>Lundi au Vendredi : 11h - 19h</strong>
-                      </p>
-                      <p className="petit-margin">
-                        <strong>Samedi : 14h - 18h</strong>
-                      </p>
+                  <div className="footer-hours-item">
+                    <FontAwesomeIcon
+                      icon={faClock}
+                      className="fa-fw align-icon"
+                    />
+                    <div className="conteneur-horaires">
+                      <p className="petit-margin">Uniquement sur rendez-vous</p>
+                      <div id="horairesBloc">
+                        <p className="petit-margin">
+                          <strong>Lundi au Vendredi : 11h - 19h</strong>
+                        </p>
+                        <p className="petit-margin">
+                          <strong>Samedi : 14h - 18h</strong>
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </li>
