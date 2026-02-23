@@ -40,7 +40,7 @@ export default function CarteCadeauFlow() {
   };
 
   return (
-    <div className="carte-cadeau-component tw:max-w-lg tw:mx-auto tw:px-4 sm:tw:px-6 tw:py-6">
+    <div className="carte-cadeau-component gift-flow-container mx-auto px-4 px-sm-5 py-4">
       {step !== 4 && step !== 1 && (
         <StepIndicator
           currentStep={step}

@@ -58,7 +58,7 @@ export default function CarteCadeauForm({
   return (
     <form ref={formRef} onSubmit={handleSubmit}>
       {/* 🧾 Titre produit */}
-      <h3 className="tw:pb-4 text-center">
+      <h3 className="pb-4 text-center">
         {quantity > 1 ? `${quantity} x ` : ""}
         {massage.title}
       </h3>
@@ -68,7 +68,7 @@ export default function CarteCadeauForm({
         <select
           value={quantity}
           onChange={(e) => setQuantity(Number(e.target.value))}
-          className="tw:w-full form-select"
+          className="form-select"
         >
           {[1, 2, 3, 4, 5].map((q) => (
             <option key={q} value={q}>
@@ -92,7 +92,7 @@ export default function CarteCadeauForm({
               setIsIncorrect(false);
             }
           }}
-          className={`tw:w-full tw:rounded-md tw:border tw:px-3 tw:py-2 ${
+          className={`form-control ${
             isIncorrect ? "form-input--error" : ""
           }`}
           placeholder="Personne à qui offrir"
@@ -120,7 +120,7 @@ export default function CarteCadeauForm({
           id="carte-cadeau-message"
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          className="tw:w-full tw:rounded-md tw:border tw:px-3 tw:py-2"
+          className="form-control"
           rows={3}
           maxLength={250}
           aria-describedby="carte-cadeau-message-help"
@@ -129,8 +129,8 @@ export default function CarteCadeauForm({
       </div>
 
       {/* ➡️ CTA */}
-      <div className="tw:pt-4">
-        <button type="submit" className="tw:w-full btn btn-secondary btn-lg">
+      <div className="pt-4">
+        <button type="submit" className="w-100 btn btn-secondary btn-lg">
           Continuer
         </button>
       </div>

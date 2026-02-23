@@ -96,13 +96,13 @@ export default function StripeCheckout({
     : null;
 
   return (
-    <div className="tw:space-y-6">
+    <div className="checkout-stack">
       {/* 🧾 RÉCAP COMMANDE */}
-      <div className="tw:mb-6">
-        <h3 className="tw:pb-4 text-center">Votre commande</h3>
-        <div className="order-summary mb-4 tw:divide-y tw:divide-gray-200">
-          <div className="tw:flex tw:py-3">
-            <div className="tw:grow">
+      <div className="mb-4">
+        <h3 className="pb-4 text-center">Votre commande</h3>
+        <div className="order-summary order-summary--divided mb-4">
+          <div className="d-flex py-3">
+            <div className="flex-grow-1">
               {checkoutData.quantity > 1 && (
                 <>
                   <span>{checkoutData.quantity}</span> x&nbsp;
@@ -117,11 +117,11 @@ export default function StripeCheckout({
             </div>
           </div>
 
-          <div className="tw:flex tw:py-3 fw-light-bold">
-            <div className="tw:grow text-left">
+          <div className="d-flex py-3 fw-light-bold">
+            <div className="flex-grow-1 text-start">
               <span>Montant total :</span>
             </div>
-            <div className="total-price text-right">
+            <div className="total-price text-end">
               {" "}
               {totalAmount.toFixed(0)}&nbsp;€
             </div>

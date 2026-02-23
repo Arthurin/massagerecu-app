@@ -643,3 +643,25 @@
   border-radius: 999px;
   background: rgba(198, 165, 107, 0.62);
 }
+
+.gift-flow-container {
+  max-width: 32rem;
+}
+
+.gift-step-dot {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.gift-step-dot--current {
+  box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.2);
+}
+
+.checkout-stack {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.order-summary--divided > * + * {
+  border-top: 1px solid #dee2e6;
+}

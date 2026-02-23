@@ -29,7 +29,7 @@ export class StripeErrorBoundary extends React.Component<
   override render() {
     if (this.state.hasError) {
       return (
-        <div className="tw:p-4 tw:bg-red-100 tw:text-red-700 tw:rounded">
+        <div className="alert alert-danger rounded-3 p-3">
           <p>
             Une erreur est survenue avec le service de paiement en ligne.
             Veuillez réessayer plus tard ou me contacter directement.
