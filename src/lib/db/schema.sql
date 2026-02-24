@@ -31,7 +31,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS giftcards_payment_intent_id_idx
 CREATE VIEW giftcards_not_expired AS
 SELECT id, payment_intent_id, buyer_name, recipient_name, date_creation, date_expiration, date_massage_done, title, quantity, email, message, status, is_tax_collected,
   (date_expiration < CURRENT_DATE) AS is_expired
-FROM giftcards
+FROM giftcards;
 
 -- Logs applicatifs compacts pour Neon (conserver peu de volume)
 CREATE TABLE IF NOT EXISTS app_logs (
