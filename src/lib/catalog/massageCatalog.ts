@@ -1,7 +1,12 @@
 import { MassageCatalogItem } from "./types";
-const PRICE_1H = "price_1SsTFMENgi07PwIeppJAywo6";
-const PRICE_1H30 = "price_1SsW2qENgi07PwIe9kc2OuMu";
-const PRICE_2H = "price_1SsW3IENgi07PwIeXvu7BHJ7";
+const PRICE_1H = process.env.PRICE_1H;
+const PRICE_1H30 = process.env.PRICE_1H30;
+const PRICE_2H = process.env.PRICE_2H;
+if (!PRICE_2H || !PRICE_1H || !PRICE_1H30) {
+  throw new Error(
+    "le ou les id des prix du catalogue stripe sont manquants dans .env",
+  );
+}
 
 export const MASSAGE_CATALOG: Record<string, MassageCatalogItem> = {
   [PRICE_1H]: {
