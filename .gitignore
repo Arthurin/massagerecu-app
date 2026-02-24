@@ -42,3 +42,4 @@ next-env.d.ts
 
 # temporary folder to test pdf files
 temp_test_pdf/
+.vercel

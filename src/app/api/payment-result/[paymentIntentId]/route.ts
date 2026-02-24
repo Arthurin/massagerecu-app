@@ -23,7 +23,10 @@ export async function GET(
   );
 
   if (!result) {
-    return NextResponse.json({ error: "Result not found" }, { status: 404 });
+    return NextResponse.json(
+      { status: "pending", email: null },
+      { status: 202 },
+    );
   }
   return NextResponse.json({
     status: result.status,
