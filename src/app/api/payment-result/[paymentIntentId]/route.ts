@@ -19,12 +19,6 @@ export async function GET(
 
   const result = await getGiftcardByPaymentIntent(paymentIntentId);
 
-  console.log(
-    "[API payment-result] requested id, result:",
-    paymentIntentId,
-    result,
-  );
-
   if (!result) {
     logger.warn({
       event: "payment_result.not_found",

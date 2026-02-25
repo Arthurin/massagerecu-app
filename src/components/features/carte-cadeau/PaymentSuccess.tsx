@@ -162,7 +162,9 @@ export default function PaymentSuccess({
         }
       } catch (err) {
         if (!cancelled) {
-          console.error(err);
+          const safeMessage =
+            err instanceof Error ? err.message : "Erreur inconnue";
+          console.error("Erreur fetch payment-result :", safeMessage);
           setFetchFailed(true);
           setStatus("fetch_failed");
         }

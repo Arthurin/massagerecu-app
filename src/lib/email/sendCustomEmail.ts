@@ -11,7 +11,7 @@ export async function sendCustomEmail(
   customerEmail: string,
   paymentInfos: SendCustomEmailParams,
 ) {
-  console.log(`Let's send an email to ${customerEmail}...`);
+  console.log(`Envoi d’un mail au client avec sa carte cadeau en pièce jointe`);
   const filename = `Carte cadeau n°${paymentInfos.giftId}_${paymentInfos.recipientName}.pdf`;
 
   await sendMail({

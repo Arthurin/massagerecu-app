@@ -7,7 +7,9 @@ export async function GET() {
       items: getCatalogList(),
     });
   } catch (error) {
-    console.error("Erreur API catalog :", error);
+    const safeMessage =
+      error instanceof Error ? error.message : "Erreur inconnue";
+    console.error("Erreur API catalog :", safeMessage);
     return NextResponse.json(
       { error: "Impossible de charger le catalogue" },
       { status: 500 },

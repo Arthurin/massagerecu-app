@@ -44,7 +44,6 @@ export default function StripeCheckout({
         });
 
         const data = await response.json();
-        console.log(data);
 
         if (!response.ok || !data.clientSecret) {
           throw new Error(data.error || "Impossible de créer le paiement");
@@ -58,7 +57,7 @@ export default function StripeCheckout({
             "Impossible de charger le formulaire de paiement. Veuillez réessayer plus tard.",
           );
         } else {
-          console.error("Erreur API Checkout inconnue :", err);
+          console.error("Erreur API Checkout inconnue");
           setErrorMessage("Une erreur inconnue est survenue.");
         }
       } finally {

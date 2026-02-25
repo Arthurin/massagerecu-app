@@ -46,7 +46,6 @@ export async function POST(req: Request) {
     const priceProductId = await stripe.prices.retrieve(
       checkoutData.massagePriceId,
     );
-    console.log("PRIX", priceProductId);
     if (!priceProductId.unit_amount) {
       return NextResponse.json(
         { error: "Prix Stripe invalide" },
@@ -99,7 +98,8 @@ export async function POST(req: Request) {
       clientSecret: paymentIntent.client_secret,
     });
   } catch (err) {
-    console.error("Erreur API /checkout :", err);
+    const safeMessage = err instanceof Error ? err.message : "Erreur inconnue";
+    console.error("Erreur API /checkout :", safeMessage);
 
     if (err instanceof Stripe.errors.StripeError) {
       return NextResponse.json({ error: err.message }, { status: 400 });

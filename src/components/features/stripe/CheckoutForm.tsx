@@ -58,10 +58,8 @@ export default function CheckoutForm({
       redirect: "if_required",
     });
 
-    console.log("Résultat du paiement :", result);
-
     if (result.error) {
-      console.error(result.error);
+      console.error("Erreur de paiement Stripe :", result.error.type);
       let errorMessage = "Le paiement a échoué.";
       let errorMessageDetails =
         result.error.message ??
@@ -96,8 +94,8 @@ export default function CheckoutForm({
       onSuccess(result.paymentIntent.id);
     } else {
       console.error(
-        "résultat du paiement dans un état inconnu, paymentIntent.status est est attendu avec la valeur succeeded",
-        result.paymentIntent,
+        "Résultat du paiement dans un état inattendu, status:",
+        result.paymentIntent?.status ?? "undefined",
       );
     }
 

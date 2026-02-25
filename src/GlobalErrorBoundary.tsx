@@ -21,12 +21,11 @@ export class GlobalErrorBoundary extends React.Component<
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    // Ici tu peux logger vers un service (Sentry, LogRocket, console serveur…)
-    console.error(
-      "Erreur capturée par GlobalErrorBoundary :",
-      error,
-      errorInfo,
-    );
+    const safeMessage = error.message;
+    const safeStack = errorInfo.componentStack
+      ? errorInfo.componentStack.slice(0, 500)
+      : undefined;
+    console.error("Erreur capturée par GlobalErrorBoundary :", safeMessage, safeStack);
   }
 
   render() {

@@ -22,8 +22,11 @@ export class StripeErrorBoundary extends React.Component<
   }
 
   override componentDidCatch(error: unknown, errorInfo: React.ErrorInfo): void {
-    // Tu peux envoyer ça à Sentry ou à un service de logs
-    console.error("Erreur Stripe capturée:", error, errorInfo);
+    const safeMessage = error instanceof Error ? error.message : String(error);
+    const safeStack = errorInfo.componentStack
+      ? errorInfo.componentStack.slice(0, 500)
+      : undefined;
+    console.error("Erreur Stripe capturée:", safeMessage, safeStack);
   }
 
   override render() {

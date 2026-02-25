@@ -8,11 +8,8 @@ export async function POST(req: Request) {
       body: formData,
     },
   );
-  //réponse du serveur quand ça marche : Language string failed to load: recipients_failed<script>parent.redir_to_page("https://www.massagerecu.fr/");</script>
-  const rawText = await res.text();
-
-  // Analyse minimale
-  console.log("Newsletter subscription response:", rawText);
+  // Consume response body to avoid leaving an unread stream.
+  await res.text();
 
   return new Response(null, { status: res.status });
 }

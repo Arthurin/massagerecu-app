@@ -134,6 +134,7 @@ function getDefaultDedupeKey(source: string, level: AppLogLevel, input: LogInput
 }
 
 function writeConsole(level: AppLogLevel, source: string, input: LogInput) {
+  const safeContext = normalizeContext(input.context);
   const payload = {
     ts: new Date().toISOString(),
     source,
@@ -142,7 +143,7 @@ function writeConsole(level: AppLogLevel, source: string, input: LogInput) {
     message: input.message,
     paymentIntentId: input.paymentIntentId,
     giftcardId: input.giftcardId,
-    context: input.context,
+    context: safeContext,
   };
 
   if (level === "error") {
