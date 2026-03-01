@@ -28,6 +28,14 @@ export default function CarteCadeauFlow() {
     StripeAddressElementOptions["defaultValues"] | null
   >(null);
 
+  const getStickyHeaderOffset = () => {
+    const nav = document.getElementById("mainNav");
+    if (!nav) return 12;
+    const navRect = nav.getBoundingClientRect();
+    // Small breathing room under the sticky navbar.
+    return Math.max(12, navRect.bottom + 12);
+  };
+
   useEffect(() => {
     fetch("/api/catalog")
       .then((res) => res.json())
@@ -49,15 +57,17 @@ export default function CarteCadeauFlow() {
     if (!flowElement) return;
 
     const { top } = flowElement.getBoundingClientRect();
-    // Only scroll up when user is below the start of the flow. Petite marge -8 pour éviter les micro-scrolls dus à des écarts de quelques pixels 
-    if (top >= -8) return;
+    const targetViewportTop = getStickyHeaderOffset();
+    // Scroll only if the flow start is above the safe area below navbar.
+    if (top >= targetViewportTop - 8) return;
 
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    flowElement.scrollIntoView({
-      block: "start",
+    const targetY = window.scrollY + top - targetViewportTop;
+    window.scrollTo({
+      top: Math.max(0, targetY),
       behavior: prefersReducedMotion ? "auto" : "smooth",
     });
   }, [step]);
