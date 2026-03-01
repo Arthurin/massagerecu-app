@@ -22,7 +22,7 @@ $menu-big-height: ($menu-padding-bigscreen-sticky * 2) +
   $menu-logo-bigscreen-sticky + 10px;
 
 html {
-  scroll-padding-top: 4.5rem;
+  scroll-padding-top: var(--header-offset, 4.5rem);
 }
 
 body {
@@ -31,6 +31,7 @@ body {
 }
 
 :root {
+  --header-offset: 4.5rem;
   --focusOutline: 0px;
   --colorPrimary: #0570de;
   --focusBoxShadow:
@@ -51,6 +52,12 @@ body {
   // Progress dots
   --step-circle: #2b3551;
   --step-circle-area: rgba(43, 53, 81, 0.35);
+}
+
+.reserver-page .trafft-wrapper,
+.reserver-page .embedded-booking,
+.reserver-page .embedded-booking iframe {
+  scroll-margin-top: var(--header-offset, 4.5rem);
 }
 
 // Force Lora for lower headings (overrides Bootstrap headings)

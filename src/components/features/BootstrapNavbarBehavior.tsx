@@ -14,6 +14,14 @@ export default function BootstrapNavbarBehavior() {
     const EXPAND_AT = 8;
     let isShrunk = false;
     let rafId: number | null = null;
+    const setHeaderOffset = () => {
+      const rect = navbarCollapsible.getBoundingClientRect();
+      const offset = Math.max(0, Math.ceil(rect.height + 12));
+      document.documentElement.style.setProperty(
+        "--header-offset",
+        `${offset}px`,
+      );
+    };
 
     const navbarShrink = () => {
       const y = window.scrollY;
@@ -21,6 +29,7 @@ export default function BootstrapNavbarBehavior() {
       if (!isShrunk && y >= SHRINK_AT) {
         navbarCollapsible.classList.add("navbar-shrink");
         isShrunk = true;
+        setHeaderOffset();
         return;
       }
 
@@ -28,6 +37,8 @@ export default function BootstrapNavbarBehavior() {
         navbarCollapsible.classList.remove("navbar-shrink");
         isShrunk = false;
       }
+
+      setHeaderOffset();
     };
 
     const onScroll = () => {
@@ -45,6 +56,7 @@ export default function BootstrapNavbarBehavior() {
 
     // Scroll listener
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
 
     // Collapse responsive navbar
     const navbarToggler =
@@ -69,6 +81,7 @@ export default function BootstrapNavbarBehavior() {
     // Cleanup (important en App Router)
     return () => {
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
       if (rafId !== null) {
         window.cancelAnimationFrame(rafId);
       }
