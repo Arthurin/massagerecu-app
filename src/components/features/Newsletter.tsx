@@ -4,6 +4,11 @@ import React, { FormEvent, useState } from "react";
 
 type Status = "idle" | "loading" | "success" | "error";
 
+type SubscribeResponse = {
+  ok?: boolean;
+  error?: string;
+};
+
 export default function Newsletter() {
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
@@ -39,8 +44,20 @@ export default function Newsletter() {
         setStatus("success");
         setMessage("Votre inscription est confirmée. Merci !");
         formElement.reset();
+        return;
+      }
+
+      let payload: SubscribeResponse | null = null;
+      try {
+        payload = (await response.json()) as SubscribeResponse;
+      } catch {
+        payload = null;
+      }
+
+      setStatus("error");
+      if (response.status === 400 && payload?.error === "Adresse email invalide") {
+        setMessage("Adresse email invalide. Merci de vérifier votre saisie.");
       } else {
-        setStatus("error");
         setMessage("Impossible de finaliser l'inscription. Réessayez plus tard.");
       }
     } catch (error) {
