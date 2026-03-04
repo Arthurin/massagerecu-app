@@ -1,8 +1,7 @@
-"use client";
+﻿"use client";
 
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import Newsletter from "../features/Newsletter";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -41,22 +40,6 @@ const Footer: React.FC = () => {
               {/* Composant Newsletter */}
               <Newsletter />
             </div>
-
-            {/* Loading and Confirmation Message */}
-            <div className="infoServeur">
-              <Image
-                className="loadingImg"
-                src="/assets/img/loading.gif"
-                alt="loading"
-                id="loadImg"
-                width={50}
-                height={50}
-                unoptimized
-              />
-              <div hidden id="confirmationMessage">
-                Votre inscription est confirmée. Merci !
-              </div>
-            </div>
           </div>
 
           {/* Contact and Hours Section */}
@@ -66,14 +49,14 @@ const Footer: React.FC = () => {
               <ul className="list-unstyled footer-contact-list" id="contact-list">
                 <li id="mail-icon">
                   <a
-                    href="mailto:massagerecu@gmail.com"
+                    href="mailto:massagereçu@gmail.com"
                     className="footer-contact-link"
                   >
                     <FontAwesomeIcon
                       icon={faEnvelope}
                       className="fa-fw align-icon"
                     />
-                    <span>massagerecu@gmail.com</span>
+                    <span>massagereçu@gmail.com</span>
                   </a>
                 </li>
                 <li id="tel-icon">
@@ -140,13 +123,13 @@ const Footer: React.FC = () => {
           <p>
             &copy; Copyright 2024
             <Link
-              href="https://www.massagerecu.fr"
+              href="https://www.massagereçu.fr"
               className="link-light ms-3 me-3"
             >
               Massage reçu
             </Link>
             |
-            <Link href="/mentions-legales" className="link-light ms-3 me-3">
+            <Link href="/mentions-légales" className="link-light ms-3 me-3">
               Mentions légales
             </Link>
             |
@@ -164,3 +147,4 @@ const Footer: React.FC = () => {
 };
 
 export default Footer;
+

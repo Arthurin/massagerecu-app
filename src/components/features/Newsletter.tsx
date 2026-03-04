@@ -1,74 +1,112 @@
-"use client";
+﻿"use client";
 
-import React, { FormEvent } from "react";
+import React, { FormEvent, useState } from "react";
+
+type Status = "idle" | "loading" | "success" | "error";
 
 export default function Newsletter() {
-  // Message de confirmation pour l'inscription à la newsletter
-  function displayNewsletterMessage() {
-    const messageElement = document.getElementById("confirmationMessage");
-    if (messageElement !== null) {
-      messageElement.hidden = false;
-    }
-    const loadingImgElement = document.getElementById("loadImg");
-    if (loadingImgElement !== null) {
-      loadingImgElement.style.display = "none";
-    }
-  }
+  const [status, setStatus] = useState<Status>("idle");
+  const [message, setMessage] = useState("");
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    const url =
-      "https://go.formulaire.info/data_user/v5SWqXJ5/cc7VjqH2/preview/recorder.php";
+    setStatus("loading");
+    setMessage("");
 
-    const loadingImgElement = document.getElementById("loadImg");
-    if (loadingImgElement !== null) {
-      loadingImgElement.style.display = "block";
+    const formElement = event.currentTarget as HTMLFormElement;
+    const formData = new FormData(formElement);
+    const currentPath =
+      typeof window !== "undefined" ? window.location.pathname : "unknown";
+    formData.set("source", currentPath);
+
+    const email = String(formData.get("email") ?? "")
+      .trim()
+      .toLowerCase();
+
+    if (!email) {
+      setStatus("error");
+      setMessage("Veuillez saisir une adresse email valide.");
+      return;
     }
 
     try {
       const response = await fetch("/api/subscribe-newsletter", {
         method: "POST",
-        body: new FormData(event.target as HTMLFormElement),
+        body: formData,
       });
 
       if (response.ok) {
-        console.log("Inscription à la newsletter réussi.");
+        setStatus("success");
+        setMessage("Votre inscription est confirmée. Merci !");
+        formElement.reset();
       } else {
-        // Je n'ai pas trouvé de message d'erreur géré côté serveur donc pas de gestion d'erreur pour le front-end
-        console.log("Erreur lors de l'inscription à la newsletter.");
+        setStatus("error");
+        setMessage("Impossible de finaliser l'inscription. Réessayez plus tard.");
       }
-      displayNewsletterMessage();
     } catch (error) {
       console.log("error while subscribing to newsletter:", error);
-      displayNewsletterMessage();
+      setStatus("error");
+      setMessage("Erreur réseau. Réessayez dans quelques instants.");
     }
   };
 
   return (
-    <form
-      name="myForm"
-      id="newsletterForm"
-      onSubmit={handleSubmit}
-      className="Form_Inscription_Newsletter_300"
-    >
-      <input name="nextPageType" value="free" type="hidden" />
-      <input
-        name="nextPageUrl"
-        value="https://www.massagerecu.fr/"
-        type="hidden"
-      />
+    <div className="newsletterFormWrap">
+      <form
+        name="newsletterForm"
+        id="newsletterForm"
+        onSubmit={handleSubmit}
+        className="Form_Inscription_Newsletter_300"
+      >
+        <input
+          type="text"
+          name="company"
+          tabIndex={-1}
+          autoComplete="off"
+          className="newsletterHoneypot"
+          aria-hidden="true"
+        />
 
-      <label hidden htmlFor="email">
-        Email :{" "}
-      </label>
-      <input
-        type="email"
-        name="INPUT-78223"
-        placeholder="Email"
-        required
-        id="mailArrondi"
-      />
-      <input type="submit" value="OK" id="validerNewsletter" />
-    </form>
+        <label hidden htmlFor="mailArrondi">
+          Email:{" "}
+        </label>
+        <input
+          type="email"
+          name="email"
+          placeholder="Email"
+          required
+          id="mailArrondi"
+          autoComplete="email"
+          disabled={status === "loading"}
+        />
+
+        <button
+          type="submit"
+          id="validerNewsletter"
+          disabled={status === "loading"}
+          aria-label="Valider l'inscription newsletter"
+        >
+          {status === "loading" ? (
+            <span
+              className="spinner-border spinner-border-sm"
+              role="status"
+              aria-hidden="true"
+            />
+          ) : (
+            "OK"
+          )}
+        </button>
+      </form>
+
+      {status !== "idle" && (
+        <p
+          className={`newsletterFeedback newsletterFeedback--${status}`}
+          role="status"
+          aria-live="polite"
+        >
+          {message}
+        </p>
+      )}
+    </div>
   );
 }

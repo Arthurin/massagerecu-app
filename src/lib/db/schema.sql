@@ -66,3 +66,15 @@ BEGIN
   RETURN deleted_count;
 END;
 $$;
+
+CREATE TABLE IF NOT EXISTS newsletter_subscribers (
+  id BIGSERIAL PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  source TEXT NOT NULL DEFAULT 'website',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CHECK (char_length(email) BETWEEN 3 AND 254)
+);
+
+CREATE INDEX IF NOT EXISTS newsletter_subscribers_created_at_idx
+  ON newsletter_subscribers (created_at DESC);
