@@ -56,7 +56,10 @@
   border-radius: 10px 0 0 10px;
 }
 
-input#validerNewsletter {
+#validerNewsletter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background-color: var(--brand-primary) !important;
   color: #fff !important;
   text-transform: none !important;
@@ -71,26 +74,17 @@ input#validerNewsletter {
   max-width: 368px;
 }
 
-input#validerNewsletter:hover,
-input#validerNewsletter:active {
+#validerNewsletter:hover,
+#validerNewsletter:active {
   background-color: var(--brand-primary-hover) !important;
 }
 
-input#validerNewsletter:focus,
-input#validerNewsletter:focus-visible {
+#validerNewsletter:focus,
+#validerNewsletter:focus-visible {
   background-color: var(--brand-primary-hover) !important;
   color: #fff !important;
   box-shadow: 0 0 0 0.2rem rgba(155, 84, 69, 0.28);
   outline: none;
-}
-
-.infoServeur {
-  text-align: center;
-}
-
-.loadingImg {
-  width: 50px;
-  display: none;
 }
 
 .newsletterImg {
@@ -206,3 +200,31 @@ input#validerNewsletter:focus-visible {
 .footer .footer-hours-item .align-icon {
   margin-top: 0;
 }
+
+.newsletterFormWrap {
+  width: 100%;
+}
+
+.newsletterFeedback {
+  margin: 8px 0 0 0;
+  font-size: 0.9rem;
+}
+
+.newsletterFeedback--success {
+  color: #d7f6d7;
+}
+
+.newsletterFeedback--error {
+  color: #ffd8d8;
+}
+
+.newsletterHoneypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+
+

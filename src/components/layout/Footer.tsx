@@ -1,8 +1,7 @@
-"use client";
+﻿"use client";
 
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import Newsletter from "../features/Newsletter";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -17,7 +16,7 @@ const Footer: React.FC = () => {
     <footer className="footer">
       <div className="dessusFooter">
         <div className="container">
-          {/* Newsletter Section */}
+          {/* Newsletter SubscriptionSection */}
           <div className="row newsContainer">
             <div className="col-lg-7 col-xl-6">
               <div className="newsletterHeader">
@@ -32,7 +31,8 @@ const Footer: React.FC = () => {
                     Inscrivez-vous à la Newsletter
                   </strong>
                   <p className="newsletterHeaderDescription">
-                    pour suivre mes actualités et recevoir des offres spéciales !
+                    pour suivre mes actualités et recevoir des offres spéciales
+                    !
                   </p>
                 </div>
               </div>
@@ -41,29 +41,16 @@ const Footer: React.FC = () => {
               {/* Composant Newsletter */}
               <Newsletter />
             </div>
-
-            {/* Loading and Confirmation Message */}
-            <div className="infoServeur">
-              <Image
-                className="loadingImg"
-                src="/assets/img/loading.gif"
-                alt="loading"
-                id="loadImg"
-                width={50}
-                height={50}
-                unoptimized
-              />
-              <div hidden id="confirmationMessage">
-                Votre inscription est confirmée. Merci !
-              </div>
-            </div>
           </div>
 
           {/* Contact and Hours Section */}
           <div className="row container-space-between row-cols-1 row-cols-sm-2 container-contact">
             <div className="col-custom">
               <h4>Informations pratiques</h4>
-              <ul className="list-unstyled footer-contact-list" id="contact-list">
+              <ul
+                className="list-unstyled footer-contact-list"
+                id="contact-list"
+              >
                 <li id="mail-icon">
                   <a
                     href="mailto:massagerecu@gmail.com"
@@ -108,7 +95,10 @@ const Footer: React.FC = () => {
             </div>
             <div className="col-custom">
               <h4>Horaires d'ouverture</h4>
-              <ul className="list-unstyled footer-contact-list" id="contact-list">
+              <ul
+                className="list-unstyled footer-contact-list"
+                id="contact-list"
+              >
                 <li>
                   <div className="footer-hours-item">
                     <FontAwesomeIcon
