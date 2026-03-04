@@ -16,7 +16,7 @@ const Footer: React.FC = () => {
     <footer className="footer">
       <div className="dessusFooter">
         <div className="container">
-          {/* Newsletter Section */}
+          {/* Newsletter SubscriptionSection */}
           <div className="row newsContainer">
             <div className="col-lg-7 col-xl-6">
               <div className="newsletterHeader">
@@ -31,7 +31,8 @@ const Footer: React.FC = () => {
                     Inscrivez-vous à la Newsletter
                   </strong>
                   <p className="newsletterHeaderDescription">
-                    pour suivre mes actualités et recevoir des offres spéciales !
+                    pour suivre mes actualités et recevoir des offres spéciales
+                    !
                   </p>
                 </div>
               </div>
@@ -46,7 +47,10 @@ const Footer: React.FC = () => {
           <div className="row container-space-between row-cols-1 row-cols-sm-2 container-contact">
             <div className="col-custom">
               <h4>Informations pratiques</h4>
-              <ul className="list-unstyled footer-contact-list" id="contact-list">
+              <ul
+                className="list-unstyled footer-contact-list"
+                id="contact-list"
+              >
                 <li id="mail-icon">
                   <a
                     href="mailto:massagerecu@gmail.com"
@@ -91,7 +95,10 @@ const Footer: React.FC = () => {
             </div>
             <div className="col-custom">
               <h4>Horaires d'ouverture</h4>
-              <ul className="list-unstyled footer-contact-list" id="contact-list">
+              <ul
+                className="list-unstyled footer-contact-list"
+                id="contact-list"
+              >
                 <li>
                   <div className="footer-hours-item">
                     <FontAwesomeIcon
@@ -147,4 +154,3 @@ const Footer: React.FC = () => {
 };
 
 export default Footer;
-
