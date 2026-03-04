@@ -49,14 +49,14 @@ const Footer: React.FC = () => {
               <ul className="list-unstyled footer-contact-list" id="contact-list">
                 <li id="mail-icon">
                   <a
-                    href="mailto:massagereçu@gmail.com"
+                    href="mailto:massagerecu@gmail.com"
                     className="footer-contact-link"
                   >
                     <FontAwesomeIcon
                       icon={faEnvelope}
                       className="fa-fw align-icon"
                     />
-                    <span>massagereçu@gmail.com</span>
+                    <span>massagerecu@gmail.com</span>
                   </a>
                 </li>
                 <li id="tel-icon">
@@ -123,13 +123,13 @@ const Footer: React.FC = () => {
           <p>
             &copy; Copyright 2024
             <Link
-              href="https://www.massagereçu.fr"
+              href="https://www.massagerecu.fr"
               className="link-light ms-3 me-3"
             >
               Massage reçu
             </Link>
             |
-            <Link href="/mentions-légales" className="link-light ms-3 me-3">
+            <Link href="/mentions-legales" className="link-light ms-3 me-3">
               Mentions légales
             </Link>
             |
