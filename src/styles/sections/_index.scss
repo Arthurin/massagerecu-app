@@ -40,3 +40,48 @@
 .newsBody {
   padding: 1rem;
 }
+
+.newsCarousel {
+  margin-bottom: 1.25rem;
+}
+
+.newsCarousel .carousel-item {
+  padding: 0.35rem;
+}
+
+.newsCarouselIndicators {
+  margin-bottom: 0.35rem;
+}
+
+.newsCarouselIndicators [data-bs-target] {
+  inline-size: 0.8rem;
+  block-size: 0.8rem;
+  border-radius: 999px;
+}
+
+.newsCarouselControl {
+  width: 12%;
+}
+
+.newsMeta {
+  margin: 0.35rem 0 0;
+  opacity: 0.84;
+  font-size: 0.95rem;
+}
+
+.newsBadge {
+  display: inline-block;
+  margin-bottom: 0.5rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 640px) {
+  .newsCarouselControl {
+    width: 16%;
+  }
+}

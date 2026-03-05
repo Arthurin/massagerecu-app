@@ -1,4 +1,4 @@
-﻿//
+//
 // Premium home page styling (v2)
 //
 
@@ -231,4 +231,50 @@
     height: calc(760px + #{$menu-topbar-bigscreen});
     padding-top: calc(200px + #{$menu-topbar-bigscreen});
   }
+}
+.home-page .newsCarousel .newsInfoContainer {
+  margin-bottom: 0;
+}
+
+.home-page .newsCarouselIndicators {
+  margin-bottom: 0.2rem;
+}
+
+.home-page .newsCarouselIndicators [data-bs-target] {
+  background-color: var(--home-primary);
+  border: 1px solid var(--home-primary);
+  opacity: 0.4;
+}
+
+.home-page .newsCarouselIndicators .active {
+  opacity: 1;
+}
+
+.home-page .newsCarouselControl {
+  opacity: 0.92;
+  transition: opacity 180ms ease;
+}
+
+.home-page .newsCarouselControl:hover,
+.home-page .newsCarouselControl:focus-visible {
+  opacity: 1;
+}
+
+.home-page .newsCarousel .carousel-control-prev-icon,
+.home-page .newsCarousel .carousel-control-next-icon {
+  inline-size: 2.2rem;
+  block-size: 2.2rem;
+  border-radius: 999px;
+  background-color: rgba(43, 53, 81, 0.78);
+  background-size: 55% 55%;
+}
+
+.home-page .newsBadge {
+  background: rgba(169, 131, 79, 0.18);
+  color: #f4ecdf;
+  border: 1px solid rgba(169, 131, 79, 0.52);
+}
+
+.home-page .newsMeta {
+  color: rgba(244, 236, 223, 0.84);
 }
