@@ -22,11 +22,51 @@ type NewsCarouselProps = {
   slides: NewsSlide[];
 };
 
+type CarouselSlideEvent = Event & {
+  from?: number;
+  to?: number;
+};
+
 const CAROUSEL_ID = "newsCarousel";
+function getHeaderOffset() {
+  const root = document.documentElement;
+  const cssValue = window
+    .getComputedStyle(root)
+    .getPropertyValue("--header-offset")
+    .trim();
+
+  const offsetFromCss = Number.parseFloat(cssValue);
+  if (Number.isFinite(offsetFromCss) && offsetFromCss > 0) {
+    return offsetFromCss;
+  }
+
+  const mainNav = document.getElementById("mainNav");
+  if (mainNav) {
+    return Math.ceil(mainNav.getBoundingClientRect().height + 12);
+  }
+
+  return 96;
+}
 
 export default function NewsCarousel({ slides }: NewsCarouselProps) {
   const carouselRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    const syncMotionPreference = () => {
+      setPrefersReducedMotion(mediaQuery.matches);
+    };
+
+    syncMotionPreference();
+    mediaQuery.addEventListener("change", syncMotionPreference);
+
+    return () => {
+      mediaQuery.removeEventListener("change", syncMotionPreference);
+    };
+  }, []);
 
   useEffect(() => {
     const element = carouselRef.current;
@@ -35,10 +75,30 @@ export default function NewsCarousel({ slides }: NewsCarouselProps) {
     }
 
     const handleSlid = (event: Event) => {
-      const detail = event as Event & { to?: number };
-      if (typeof detail.to === "number") {
-        setActiveIndex(detail.to);
+      const detail = event as CarouselSlideEvent;
+      if (typeof detail.to !== "number") {
+        return;
       }
+
+      setActiveIndex(detail.to);
+
+      const headerOffset = getHeaderOffset();
+      const minVisibleTop = headerOffset + 8;
+      const currentTop = element.getBoundingClientRect().top;
+
+      if (currentTop >= minVisibleTop) {
+        return;
+      }
+
+      const targetTop = Math.max(
+        0,
+        window.scrollY + currentTop - minVisibleTop,
+      );
+
+      window.scrollTo({
+        top: targetTop,
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+      });
     };
 
     element.addEventListener("slid.bs.carousel", handleSlid as EventListener);
@@ -49,7 +109,7 @@ export default function NewsCarousel({ slides }: NewsCarouselProps) {
         handleSlid as EventListener,
       );
     };
-  }, []);
+  }, [prefersReducedMotion]);
 
   if (!slides.length) {
     return null;

@@ -43,6 +43,7 @@
 
 .newsCarousel {
   margin-bottom: 1.25rem;
+  scroll-margin-top: var(--header-offset, 96px);
 }
 
 .newsCarousel .carousel-item {
