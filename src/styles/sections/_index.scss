@@ -13,11 +13,20 @@
   height: 100%;
 }
 
+.newsImageFrame {
+  width: fit-content;
+  max-width: min(100%, 680px);
+  margin: 0 auto 10px;
+}
+
 .imageNews {
-  max-width: 600px;
-  height: 100%;
-  margin-bottom: 10px;
-  max-inline-size: 100%;
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: clamp(300px, 50dvh, 700px);
+  object-fit: scale-down;
+  object-position: center;
 }
 
 .newsInfoContainer {

@@ -6,8 +6,6 @@ import Image from "next/image";
 type NewsSlideImage = {
   src: string;
   alt: string;
-  width: number;
-  height: number;
 };
 
 export type NewsSlide = {
@@ -27,7 +25,14 @@ type CarouselSlideEvent = Event & {
   to?: number;
 };
 
+type ImageNaturalSize = {
+  width: number;
+  height: number;
+};
+
 const CAROUSEL_ID = "newsCarousel";
+const FALLBACK_IMAGE_SIZE: ImageNaturalSize = { width: 1200, height: 800 };
+
 function getHeaderOffset() {
   const root = document.documentElement;
   const cssValue = window
@@ -52,6 +57,35 @@ export default function NewsCarousel({ slides }: NewsCarouselProps) {
   const carouselRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [imageSizes, setImageSizes] = useState<
+    Record<string, ImageNaturalSize>
+  >({});
+
+  const rememberImageSize = (
+    src: string,
+    naturalWidth: number,
+    naturalHeight: number,
+  ) => {
+    if (!naturalWidth || !naturalHeight) {
+      return;
+    }
+
+    setImageSizes((prev) => {
+      const existing = prev[src];
+      if (
+        existing &&
+        existing.width === naturalWidth &&
+        existing.height === naturalHeight
+      ) {
+        return prev;
+      }
+
+      return {
+        ...prev,
+        [src]: { width: naturalWidth, height: naturalHeight },
+      };
+    });
+  };
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -144,42 +178,61 @@ export default function NewsCarousel({ slides }: NewsCarouselProps) {
         </div>
 
         <div className="carousel-inner">
-          {slides.map((slide, index) => (
-            <div
-              key={slide.dateIso + slide.title}
-              className={`carousel-item${index === activeIndex ? " active" : ""}`}
-            >
-              <article className="text-center newsInfoContainer">
-                <div className="newsHeader">
-                  {index === 0 ? (
-                    <span className="newsBadge">Actualité la plus récente</span>
-                  ) : null}
-                  <h3>{slide.title}</h3>
-                  <p className="newsMeta">
-                    <time dateTime={slide.dateIso}>{slide.dateLabel}</time>
-                  </p>
-                </div>
-                <div className="newsBody">
-                  {slide.image ? (
-                    <Image
-                      src={slide.image.src}
-                      alt={slide.image.alt}
-                      className="imageNews"
-                      width={slide.image.width}
-                      height={slide.image.height}
-                      quality={90}
-                      loading={index === 0 ? "eager" : "lazy"}
-                    />
-                  ) : null}
-                  {slide.paragraphs.map((paragraph) => (
-                    <p key={`${slide.dateIso}-${paragraph.slice(0, 24)}`}>
-                      {paragraph}
+          {slides.map((slide, index) => {
+            const slideImageSize = slide.image
+              ? (imageSizes[slide.image.src] ?? FALLBACK_IMAGE_SIZE)
+              : null;
+
+            return (
+              <div
+                key={slide.dateIso + slide.title}
+                className={`carousel-item${index === activeIndex ? " active" : ""}`}
+              >
+                <article className="text-center newsInfoContainer">
+                  <div className="newsHeader">
+                    {index === 0 ? (
+                      <span className="newsBadge">
+                        Actualité la plus récente
+                      </span>
+                    ) : null}
+                    <h3>{slide.title}</h3>
+                    <p className="newsMeta">
+                      <time dateTime={slide.dateIso}>{slide.dateLabel}</time>
                     </p>
-                  ))}
-                </div>
-              </article>
-            </div>
-          ))}
+                  </div>
+                  <div className="newsBody">
+                    {slide.image && slideImageSize ? (
+                      <div className="newsImageFrame">
+                        <Image
+                          src={slide.image.src}
+                          alt={slide.image.alt}
+                          className="imageNews"
+                          width={slideImageSize.width}
+                          height={slideImageSize.height}
+                          sizes="(max-width: 768px) 100vw, 60vw"
+                          quality={90}
+                          loading={index === 0 ? "eager" : "lazy"}
+                          onLoad={(event) => {
+                            const img = event.currentTarget;
+                            rememberImageSize(
+                              slide.image!.src,
+                              img.naturalWidth,
+                              img.naturalHeight,
+                            );
+                          }}
+                        />
+                      </div>
+                    ) : null}
+                    {slide.paragraphs.map((paragraph) => (
+                      <p key={`${slide.dateIso}-${paragraph.slice(0, 24)}`}>
+                        {paragraph}
+                      </p>
+                    ))}
+                  </div>
+                </article>
+              </div>
+            );
+          })}
         </div>
 
         <button

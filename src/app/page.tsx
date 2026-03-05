@@ -13,8 +13,6 @@ export default function Home() {
       image: {
         src: "/assets/img/news/fermeture.jpg",
         alt: "Blessure au poignet",
-        width: 470,
-        height: 627,
       },
       paragraphs: [
         "Suite à une fracture du poignet (une chûte en faisant du sport 🤕), je me vois contraint de suspendre momentanément les massages. Il est toujours possible d'acheter des cartes cadeaux, et celles qui sont en cours de validité seront prolongées de 2 mois.",
@@ -28,6 +26,10 @@ export default function Home() {
         "29/30/31 Mai 2025 - Trois jours de massages dans le cadre du festival Balilas",
       dateLabel: "29 mai 2025",
       dateIso: "2025-05-29",
+      image: {
+        src: "/assets/img/Logo-2026.4.png",
+        alt: "Blessure au poignet",
+      },
       paragraphs: [
         "Venez me retrouver au marché de créateurs·trices du festival Balilas, près du Gentieg à Janzé.",
       ],
