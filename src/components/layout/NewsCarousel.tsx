@@ -136,7 +136,7 @@ export default function NewsCarousel({ slides }: NewsCarouselProps) {
               type="button"
               data-bs-target={`#${CAROUSEL_ID}`}
               data-bs-slide-to={index}
-              className={index === 0 ? "active" : undefined}
+              className={index === activeIndex ? "active" : undefined}
               aria-current={index === activeIndex ? "true" : undefined}
               aria-label={`Voir l'actualité ${index + 1}`}
             />
@@ -147,7 +147,7 @@ export default function NewsCarousel({ slides }: NewsCarouselProps) {
           {slides.map((slide, index) => (
             <div
               key={slide.dateIso + slide.title}
-              className={`carousel-item${index === 0 ? " active" : ""}`}
+              className={`carousel-item${index === activeIndex ? " active" : ""}`}
             >
               <article className="text-center newsInfoContainer">
                 <div className="newsHeader">
