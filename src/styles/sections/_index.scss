@@ -46,6 +46,15 @@
   margin: 0;
 }
 
+.newsMetaRow {
+  margin-top: 0.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
 .newsBody {
   padding: 1rem;
 }
@@ -74,19 +83,18 @@
 }
 
 .newsMeta {
-  margin: 0.35rem 0 0;
+  margin: 0;
   opacity: 0.84;
   font-size: 0.95rem;
 }
 
 .newsBadge {
   display: inline-block;
-  margin-bottom: 0.5rem;
-  padding: 0.25rem 0.6rem;
+  padding: 0.2rem 0.5rem;
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
 }
 

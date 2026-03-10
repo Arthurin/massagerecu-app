@@ -78,7 +78,12 @@ export default function NewsCarousel({ slides }: NewsCarouselProps) {
 
   return (
     <section aria-label="Carrousel des actualités">
-      <div id={CAROUSEL_ID} className="newsCarousel carousel">
+      <div
+        id={CAROUSEL_ID}
+        className="newsCarousel carousel"
+        data-bs-wrap="false"
+        data-bs-interval="false"
+      >
         <div className="carousel-indicators newsCarouselIndicators">
           {slides.map((slide, index) => (
             <button
@@ -101,13 +106,17 @@ export default function NewsCarousel({ slides }: NewsCarouselProps) {
             >
               <article className="text-center newsInfoContainer">
                 <div className="newsHeader">
-                  {index === 0 ? (
-                    <span className="newsBadge">Actualité la plus récente</span>
-                  ) : null}
                   <h3>{slide.title}</h3>
-                  <p className="newsMeta">
-                    <time dateTime={slide.dateIso}>{slide.dateLabel}</time>
-                  </p>
+                  <div className="newsMetaRow">
+                    {index === 0 ? (
+                      <span className="newsBadge">
+                        Actualité la plus récente
+                      </span>
+                    ) : null}
+                    <p className="newsMeta">
+                      <time dateTime={slide.dateIso}>{slide.dateLabel}</time>
+                    </p>
+                  </div>
                 </div>
                 <div className="newsBody">
                   {slide.image ? (
