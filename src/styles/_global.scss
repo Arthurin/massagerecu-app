@@ -50,8 +50,8 @@ body {
   --brand-primary-hover: #7f4034;
 
   // Progress dots
-  --step-circle: #2b3551;
-  --step-circle-area: rgba(43, 53, 81, 0.35);
+  --step-circle: var(--brand-primary);
+  --step-circle-area: color-mix(in srgb, var(--brand-primary) 35%, transparent);
 }
 
 .reserver-page .trafft-wrapper,
@@ -173,7 +173,7 @@ section a:hover {
 }
 
 .dot-app:hover {
-  background-color: #20293c;
+  background-color: var(--brand-primary-hover);
 }
 
 .dot-next-steps {
@@ -181,7 +181,7 @@ section a:hover {
 }
 
 .dot-next-steps:hover {
-  background-color: rgba(43, 53, 81, 0.55);
+  background-color: color-mix(in srgb, var(--brand-primary) 55%, transparent);
 }
 
 .item-order-price {
