@@ -12,7 +12,6 @@ type NewsSlideImage = {
 export type NewsSlide = {
   title: string;
   dateLabel: string;
-  dateIso: string;
   paragraphs: string[];
   image?: NewsSlideImage;
 };
@@ -77,13 +76,13 @@ function NewsSlideItem({
                 <span className="newsBadge">Actualité la plus récente</span>
               ) : null}
               <p className="newsMeta">
-                <time dateTime={slide.dateIso}>{slide.dateLabel}</time>
+                <time>{slide.dateLabel}</time>
               </p>
             </div>
             <div className="newsHeaderIndicators newsCarouselIndicators">
               {Array.from({ length: totalSlides }).map((_, indicatorIndex) => (
                 <button
-                  key={`${slide.dateIso}-indicator-${indicatorIndex}`}
+                  key={`${slide.title}-indicator-${indicatorIndex}`}
                   type="button"
                   data-bs-target={`#${CAROUSEL_ID}`}
                   data-bs-slide-to={indicatorIndex}
@@ -139,7 +138,7 @@ export default function NewsCarousel({ slides }: NewsCarouselProps) {
         <div className="carousel-inner">
           {slides.map((slide, index) => (
             <NewsSlideItem
-              key={slide.dateIso + slide.title}
+              key={slide.title + slide.dateLabel}
               slide={slide}
               index={index}
               totalSlides={slides.length}

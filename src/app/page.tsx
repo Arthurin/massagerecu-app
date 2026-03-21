@@ -9,7 +9,6 @@ export default function Home() {
     {
       title: "Un brin de fraîcheur pour le site web !",
       dateLabel: "20 mars 2026",
-      dateIso: "2026-03-20",
       image: {
         src: "/assets/img/news/printemps.jpg",
         alt: "photo du lieu lors du printemps",
@@ -25,7 +24,6 @@ export default function Home() {
     {
       title: "Arrêt maladie jusqu'à fin février",
       dateLabel: "29 décembre 2025",
-      dateIso: "2025-12-29",
       image: {
         src: "/assets/img/news/fermeture.jpg",
         alt: "Blessure au poignet",
@@ -43,7 +41,6 @@ export default function Home() {
     {
       title: "Intervention au festival Balilas 2025",
       dateLabel: "29/30/31 Mai 2025",
-      dateIso: "2025-05-29",
       image: {
         src: "/assets/img/news/Balilas-website.png",
         alt: "affiche festival Balilas",
@@ -58,7 +55,6 @@ export default function Home() {
     {
       title: "Une petite surprise spéciale St Valentin !",
       dateLabel: "14/15/17 février 2025",
-      dateIso: "2025-02-14",
       image: {
         src: "/assets/img/news/St-Valentin.jpg",
         alt: "offre spéciale St Valentin",
@@ -73,7 +69,6 @@ export default function Home() {
     {
       title: "Fermeture du cabinet à St-Jacques de la Lande",
       dateLabel: "1 décembre 2024",
-      dateIso: "2024-12-01",
       image: {
         src: "/assets/img/news/exterieur_st jacques de la lande.webp",
         alt: "extérieur du cabinet à St-Jacques de la Lande",
