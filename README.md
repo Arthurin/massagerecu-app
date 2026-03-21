@@ -18,6 +18,7 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 ### News
 
+Pour éditer les news il faut modifier le fichier /data/news.ts
 Il faut faire attention à ne pas mettre un titre trop long ; pour l’affichage mobile je tronque si ça fait plus de 2 lignes.
 Pour les images la taille max est 800px de hauteur, mais on peut aussi mettre si besoin maximum 1200px de largeur.
 Les bons outils :
