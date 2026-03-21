@@ -188,8 +188,9 @@
 }
 
 .newsTextContent {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   overflow: auto;
+  width: 100%;
   min-height: 0;
 }
 
@@ -264,11 +265,21 @@
 }
 
 @media (max-width: 768px) {
+  .newsInfoContainer {
+    height: auto;
+  }
+
+  .newsCarousel .carousel-item,
+  .newsCarousel .carousel-inner {
+    height: auto;
+    min-height: 0;
+  }
+
   .newsBody {
     flex-direction: column;
     align-items: stretch;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    overflow: visible;
+    gap: 0.8rem;
   }
 
   .newsImageFrame,
@@ -292,6 +303,7 @@
 
   .newsTextBlock {
     flex: 0 0 auto;
+    justify-content: flex-start;
     min-height: auto;
   }
 
