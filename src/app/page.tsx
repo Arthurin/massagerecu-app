@@ -13,6 +13,8 @@ export default function Home() {
       image: {
         src: "/assets/img/news/printemps.jpg",
         alt: "photo du lieu lors du printemps",
+        width: 744,
+        height: 800,
       },
       paragraphs: [
         "Le printemps est là, et avec lui une nouvelle version du site web ! J'ai profité de la saison pour rafraîchir un peu le design, j'espère que vous apprécierez les changements.",
@@ -27,6 +29,8 @@ export default function Home() {
       image: {
         src: "/assets/img/news/fermeture.jpg",
         alt: "Blessure au poignet",
+        width: 470,
+        height: 627,
       },
       paragraphs: [
         "Suite à une fracture du poignet (une chûte en faisant du sport 🤕), je me vois contraint de suspendre momentanément les massages jusqu'à mon rétablissement. Il est toujours possible d'acheter des cartes cadeaux, et celles qui sont en cours de validité seront prolongées de 2 mois.",
@@ -43,6 +47,8 @@ export default function Home() {
       image: {
         src: "/assets/img/news/Balilas-website.png",
         alt: "affiche festival Balilas",
+        width: 495,
+        height: 700,
       },
       paragraphs: [
         "Venez me retrouver au marché de créateurs·trices du festival Balilas, près du Gentieg à Janzé.",
@@ -74,6 +80,8 @@ export default function Home() {
       image: {
         src: "/assets/img/news/St-Valentin.jpg",
         alt: "offre spéciale St Valentin",
+        width: 1080,
+        height: 1080,
       },
       paragraphs: [
         "J'ai le plaisir d'inviter Marie, une super masseuse, pour une collaboration sur 3 jours : le vendredi 14, le samedi 15 et le lundi 17 février 2025.",
@@ -87,6 +95,8 @@ export default function Home() {
       image: {
         src: "/assets/img/news/exterieur_st jacques de la lande.webp",
         alt: "extérieur du cabinet à St-Jacques de la Lande",
+        width: 856,
+        height: 571,
       },
       paragraphs: [
         "À compter du 1er décembre 2024 je ne proposerais plus les massages à St-Jacques de la Lande (sauf exception pour les cartes cadeaux en cours).",

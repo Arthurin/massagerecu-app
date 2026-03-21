@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import Image from "next/image";
 
 type NewsSlideImage = {
   src: string;
   alt: string;
+  width: number;
+  height: number;
 };
 
 export type NewsSlide = {
@@ -20,13 +21,7 @@ type NewsCarouselProps = {
   slides: NewsSlide[];
 };
 
-type ImageNaturalSize = {
-  width: number;
-  height: number;
-};
-
 const CAROUSEL_ID = "newsCarousel";
-const FALLBACK_IMAGE_SIZE: ImageNaturalSize = { width: 1200, height: 800 };
 
 function CarouselImage({
   image,
@@ -35,37 +30,17 @@ function CarouselImage({
   image: NewsSlideImage;
   isPriority: boolean;
 }) {
-  const [naturalSize, setNaturalSize] =
-    useState<ImageNaturalSize>(FALLBACK_IMAGE_SIZE);
-
   return (
     <div className="newsImageFrame">
       <Image
         src={image.src}
         alt={image.alt}
         className="imageNews"
-        width={naturalSize.width}
-        height={naturalSize.height}
+        width={image.width}
+        height={image.height}
         sizes="(max-width: 768px) 100vw, 50vw"
         quality={90}
         loading={isPriority ? "eager" : "lazy"}
-        onLoad={(event) => {
-          const img = event.currentTarget;
-          const width = img.naturalWidth;
-          const height = img.naturalHeight;
-
-          if (!width || !height) {
-            return;
-          }
-
-          setNaturalSize((prev) => {
-            if (prev.width === width && prev.height === height) {
-              return prev;
-            }
-
-            return { width, height };
-          });
-        }}
       />
     </div>
   );
