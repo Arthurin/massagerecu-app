@@ -16,6 +16,16 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
+### News
+
+Il faut faire attention à ne pas mettre un titre trop long ; pour l’affichage mobile je tronque si ça fait plus de 2 lignes.
+Pour les images la taille max est 800px de hauteur, mais on peut aussi mettre si besoin maximum 1200px de largeur.
+Les bons outils :
+
+https://www.iloveimg.com
+Puis pour compresser
+https://tinypng.com/
+
 ### Pdf
 
 1- Script utilitaire pour calibrer les coordonnées (x,y) d'un template PDF.
