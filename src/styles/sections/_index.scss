@@ -92,9 +92,6 @@
   scroll-margin-top: var(--header-offset, 96px);
   width: 100%;
   max-width: 100vw;
-  margin-left: calc(50% - 50vw);
-  margin-right: calc(50% - 50vw);
-  padding-inline: clamp(0.75rem, 2vw, 1.5rem);
   box-sizing: border-box;
   --news-item-height: clamp(
     300px,
@@ -110,7 +107,6 @@
 
 .newsCarousel .carousel-inner {
   min-height: var(--news-item-height, auto);
-  padding: 0.35rem 1.3rem 1.39rem;
   box-sizing: border-box;
 }
 
@@ -217,10 +213,6 @@
 @media (max-width: 640px) {
   .newsHeaderContent {
     padding-inline: clamp(2.35rem, 9vw, 3.5rem);
-  }
-
-  .newsCarousel .carousel-inner {
-    padding: 0.35rem;
   }
 
   .home-page .newsInfoContainer {
