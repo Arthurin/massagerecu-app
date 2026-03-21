@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 
 const NO_INDEX_VALUE = "noindex, nofollow, noarchive";
 const BASIC_AUTH_REALM = 'Basic realm="Integration"';
+const ENABLE_PREVIEW_BASIC_AUTH =
+  process.env.ENABLE_PREVIEW_BASIC_AUTH === "true";
 
 function addNoIndexHeader(response: NextResponse) {
   response.headers.set("X-Robots-Tag", NO_INDEX_VALUE);
@@ -49,6 +51,10 @@ function isAuthorizedByBasicAuth(req: NextRequest) {
 }
 
 export function middleware(req: NextRequest) {
+  if (!ENABLE_PREVIEW_BASIC_AUTH) {
+    return NextResponse.next();
+  }
+
   if (!isProtectedEnvironment()) {
     return NextResponse.next();
   }

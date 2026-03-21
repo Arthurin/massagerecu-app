@@ -64,6 +64,8 @@ export default function BootstrapNavbarBehavior() {
     const responsiveNavItems = Array.from(
       document.querySelectorAll("#navbarResponsive a"),
     );
+    const navbarBrand =
+      document.body.querySelector<HTMLElement>(".navbar-brand");
 
     const handleNavItemClick = () => {
       if (
@@ -77,6 +79,7 @@ export default function BootstrapNavbarBehavior() {
     responsiveNavItems.forEach((item) =>
       item.addEventListener("click", handleNavItemClick),
     );
+    navbarBrand?.addEventListener("click", handleNavItemClick);
 
     // Cleanup (important en App Router)
     return () => {
@@ -88,6 +91,7 @@ export default function BootstrapNavbarBehavior() {
       responsiveNavItems.forEach((item) =>
         item.removeEventListener("click", handleNavItemClick),
       );
+      navbarBrand?.removeEventListener("click", handleNavItemClick);
     };
   }, []);
 

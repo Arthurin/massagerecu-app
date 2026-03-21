@@ -654,7 +654,8 @@
 }
 
 .gift-step-dot--current {
-  box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.2);
+  box-shadow: 0 0 0 0.25rem
+    color-mix(in srgb, var(--brand-primary) 20%, transparent);
 }
 
 .checkout-stack {

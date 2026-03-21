@@ -2,7 +2,8 @@
 import Image from "next/image";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faFacebookF, faInstagram } from "@fortawesome/free-brands-svg-icons";
-import NewsItem from "@/components/layout/NewsItem";
+import NewsCarousel from "@/components/layout/NewsCarousel";
+import { newsSlides } from "@/data/news";
 
 export default function Home() {
   return (
@@ -76,66 +77,7 @@ export default function Home() {
             </span>
           </p>
 
-          <NewsItem title="Ré-ouverture progressive à partir de fin février">
-            <Image
-              src="/assets/img/news/fermeture.jpg"
-              alt="Blessure au poignet"
-              className="imageNews"
-              width={470}
-              height={627}
-              quality={90}
-            />
-
-            <p>
-              Suite à une fracture du poignet (une chûte en faisant du sport
-              🤕), je me vois contraint de suspendre momentanément les massages.
-              <br />
-              Il est toujours possible d'acheter des cartes cadeaux, et celles
-              qui sont en cours de validité seront prolongées de 2 mois.
-            </p>
-            <p>Merci de votre compréhension !</p>
-            <p>
-              Je vous souhaite une bonne année 2026, prenez soin de vous et
-              faites attention aux chutes 😄
-            </p>
-            <p>
-              MAJ : je vais reprendre progressivement les séances à partir de
-              fin février, la ré-éducation demande du temps mais c'est sur la
-              bonne voie.
-            </p>
-          </NewsItem>
-
-          <NewsItem title="29/30/31 Mai 2025 - Trois jours de massages dans le cadre du festival Balilas">
-            <p>
-              Venez me retrouver au marché de créateurs·trices du festival
-              Balilas, près du Gentieg à Janzé.
-            </p>
-          </NewsItem>
-
-          <NewsItem title="Une petite surprise spéciale St Valentin !">
-            <p>
-              J'ai le plaisir d'inviter Marie, une super masseuse, pour une
-              collaboration sur 3 jours : le vendredi 14, le samedi 15 et le
-              lundi 17 février 2025.
-            </p>
-
-            <p>
-              Profitez de l'occasion pour vous faire masser en duo ou découvrir
-              le massage à 4 mains 🥰.
-            </p>
-          </NewsItem>
-
-          <NewsItem title="Fermeture du cabinet à St-Jacques de la Lande">
-            <p>
-              À compter du 1er décembre 2024, je reçois uniquement à Brie ! En
-              effet, je ne propose plus les massages à St-Jacques de la Lande
-              (sauf exception pour les cartes cadeaux en cours).
-            </p>
-            <p>
-              J'espère que les Rennais·e·s ont apprécié ce service et que cela
-              leur donnera envie de me retrouver à Brie 😁.
-            </p>
-          </NewsItem>
+          <NewsCarousel slides={newsSlides} />
         </div>
       </section>
       {/* Video Section */}
