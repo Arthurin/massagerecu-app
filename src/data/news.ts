@@ -2,7 +2,7 @@ import { type NewsSlide } from "@/components/layout/NewsCarousel";
 
 export const newsSlides: NewsSlide[] = [
   {
-    title: "Un brin de fraîcheur pour le site web !",
+    title: "Une touche de fraîcheur sur le site web",
     dateLabel: "20 mars 2026",
     image: {
       src: "/assets/img/news/printemps.jpg",

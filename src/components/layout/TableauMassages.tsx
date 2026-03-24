@@ -9,18 +9,18 @@ export default function TableauMassages() {
               <li>
                 <img
                   className="tenueIcon"
-                  src="https://www.massagerecu.fr/assets/img/massages/tshirt.svg"
-                  alt="Tenue habillée décontractée"
+                  src="https://www.massagerecu.fr/assets/img/massages/string.svg"
+                  alt="Tenue dénudée couverte"
                 />{" "}
-                Massage habillé
+                Sous-vêtement (string jetable fourni si besoin)
               </li>
               <li>
                 <img
                   className="tenueIcon"
-                  src="https://www.massagerecu.fr/assets/img/massages/string.svg"
-                  alt="Tenue dénudée couverte"
+                  src="./assets/img/massages/pantalon.svg"
+                  alt="Pantalon confortable"
                 />{" "}
-                Massage en sous-vêtement
+                Pantalon confortable, non serré à la taille
               </li>
             </ul>
           </div>
@@ -64,7 +64,7 @@ export default function TableauMassages() {
                   />
                   Massage Indien
                   <div className="textDescriptionMassage maTooltipTexte">
-                    Fluide, harmonieux
+                    Mouvements fluides et enveloppants sur l’ensemble du corps
                   </div>
                 </div>
               </div>
@@ -105,7 +105,7 @@ export default function TableauMassages() {
                   />
                   Massage Balinais
                   <div className="textDescriptionMassage maTooltipTexte">
-                    Drainant, musculaire
+                    Travail en profondeur des tissus et des muscles
                   </div>
                 </div>
               </div>
@@ -147,7 +147,7 @@ export default function TableauMassages() {
                   />
                   Massage Thaïlandais huilé
                   <div className="textDescriptionMassage maTooltipTexte">
-                    Dynamique, appuyé
+                    Alternance de pressions toniques et d’étirements
                   </div>
                 </div>
               </div>
@@ -189,7 +189,7 @@ export default function TableauMassages() {
                   />
                   Shiatsu détente
                   <div className="textDescriptionMassage maTooltipTexte">
-                    Pressions en profondeur, calme
+                    Pressions profondes et régulières sur l’ensemble du corps
                   </div>
                 </div>
               </div>
@@ -213,8 +213,8 @@ export default function TableauMassages() {
                 <div className="choixTenue">/</div>
                 <img
                   className="tenueIcon"
-                  src="https://www.massagerecu.fr/assets/img/massages/tshirt.svg"
-                  alt="Tenue habillée décontractée"
+                  src="./assets/img/massages/pantalon.svg"
+                  alt="Pantalon confortable"
                 />
               </div>
             </td>
@@ -243,9 +243,10 @@ export default function TableauMassages() {
                     className="massage_icon"
                     src="https://www.massagerecu.fr/assets/img/massages/icone_ciblé.png"
                   />
-                  Massage ciblé
+                  Massage haut du corps
                   <div className="textDescriptionMassage maTooltipTexte">
-                    Massage d'une face ou de 2-3 zones
+                    Massage du dos, prolongé par la nuque, le visage et les
+                    mains
                   </div>
                 </div>
               </div>
@@ -271,14 +272,14 @@ export default function TableauMassages() {
                 <div className="choixTenue">/</div>
                 <img
                   className="tenueIcon"
-                  src="https://www.massagerecu.fr/assets/img/massages/tshirt.svg"
-                  alt="Tenue habillée décontractée"
+                  src="./assets/img/massages/pantalon.svg"
+                  alt="Pantalon confortable"
                 />
               </div>
             </td>
             <td>50 €</td>
-            <td></td>
-            <td></td>
+            <td>60 €</td>
+            <td>80 €</td>
             <td></td>
           </tr>
 
@@ -292,7 +293,7 @@ export default function TableauMassages() {
                   />
                   Réflexologie plantaire
                   <div className="textDescriptionMassage maTooltipTexte">
-                    Le massage traditionnel des pieds
+                    Pressions sur les zones réflexes des pieds
                   </div>
                 </div>
               </div>
@@ -307,11 +308,19 @@ export default function TableauMassages() {
               </div>
             </td>
             <td>
-              <img
-                className="tenueIcon"
-                src="https://www.massagerecu.fr/assets/img/massages/tshirt.svg"
-                alt="Tenue habillée décontractée"
-              />
+              <div className="tenueContainer">
+                <img
+                  className="tenueIcon"
+                  src="https://www.massagerecu.fr/assets/img/massages/tshirt.svg"
+                  alt="Tenue habillée décontractée"
+                />
+                <div className="choixTenue"> </div>
+                <img
+                  className="tenueIcon"
+                  src="./assets/img/massages/pantalon.svg"
+                  alt="Pantalon confortable"
+                />
+              </div>
             </td>
             <td>50 €</td>
             <td>60 €</td>

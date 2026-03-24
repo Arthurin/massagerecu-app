@@ -14,13 +14,14 @@ export default function Prestations() {
           <div className="text-center">
             <h1 className="section-heading text-uppercase">Tarifs</h1>
             <p className="section-subheading text-muted">
-              Toutes les informations en un coup d'oeil
+              Toutes les informations en un coup d'œil
             </p>
           </div>
 
           <TableauMassages />
         </div>
       </section>
+
       <section id="portfolio" className="page-section prestations-showcase">
         <div className="container-lg">
           <div className="text-center">
@@ -28,9 +29,9 @@ export default function Prestations() {
               Carte des massages
             </h1>
             <p className="section-subheading text-muted">
-              Je propose différents types de massages pour satisfaire toutes les
-              envies ; massage cocooning ou massage dynamique, massage huilé ou
-              bien massage des pieds !
+              Je propose différents types de massages pour répondre à vos envies
+              : massage cocooning ou dynamique, massage huilé ou massage des
+              pieds.
             </p>
           </div>
 
@@ -52,10 +53,10 @@ export default function Prestations() {
                   </div>
                   <div className="portfolio-caption-subheading text-muted">
                     Le massage détente par excellence. L'Abhyanga est le massage
-                    traditionnel Indien le plus connu, effectué avec une huile
+                    traditionnel indien le plus connu, effectué avec une huile
                     chauffée qui vient calmer et apaiser le mental. C'est un
-                    massage lent et enveloppant qui vous fera voyager et qui
-                    vous aidera à trouver plus de sérénité.
+                    massage lent et enveloppant qui vous aide à retrouver
+                    sérénité et apaisement.
                   </div>
                 </div>
               </div>
@@ -78,10 +79,9 @@ export default function Prestations() {
                   </div>
                   <div className="portfolio-caption-subheading text-muted">
                     L'alternance des lissages, des pressions et des étirements
-                    vient dénouer les tensions et réveiller le corps. Il plaira
-                    particulièrement aux habitués des massages grâce aux
-                    pressions plus intenses que d'ordinaire et à son rythme
-                    dynamique.
+                    vient dénouer les tensions et réveiller le corps. Ce massage
+                    vous conviendra particulièrement si vous appréciez des
+                    pressions plus intenses et un rythme dynamique.
                   </div>
                 </div>
               </div>
@@ -100,10 +100,10 @@ export default function Prestations() {
                 <div className="portfolio-caption">
                   <div className="portfolio-caption-heading">Balinais</div>
                   <div className="portfolio-caption-subheading text-muted">
-                    C'est le massage drainant par excellence. En allant masser
-                    en profondeur les tissus cutanés et les muscules, le massage
-                    Balinais sculpte la silhouette et entretient la bonne
-                    condition physique.
+                    Le massage drainant par excellence. En travaillant en
+                    profondeur les tissus cutanés et les muscles, il aide à
+                    délier les tensions et à entretenir une bonne condition
+                    physique.
                   </div>
                 </div>
               </div>
@@ -125,10 +125,9 @@ export default function Prestations() {
                   </div>
                   <div className="portfolio-caption-subheading text-muted">
                     Le shiatsu est l'art d'effectuer des pressions sur
-                    l'ensemble du corps. La cadence, calme et régulière,
-                    transmert à la personne massée une sensation de sérénité et
-                    de repos. Le massage peut être réalisé habillé en tenue
-                    légère.
+                    l'ensemble du corps. La cadence, calme et régulière, vous
+                    procure une sensation de sérénité et de repos. Le massage
+                    peut être réalisé habillé, en tenue légère.
                   </div>
                 </div>
               </div>
@@ -138,19 +137,21 @@ export default function Prestations() {
               <div className="portfolio-item">
                 <Image
                   src="/assets/img/massages/californien.webp"
-                  alt="Photo massage Ciblé"
+                  alt="Photo massage haut du corps"
                   width={416}
                   height={277}
                   className="img-fluid"
                   unoptimized
                 />
                 <div className="portfolio-caption">
-                  <div className="portfolio-caption-heading">Massage ciblé</div>
+                  <div className="portfolio-caption-heading">
+                    Massage haut du corps
+                  </div>
                   <div className="portfolio-caption-subheading text-muted">
-                    Massage d'une face ou de certaines zones ciblées. Découvrez
-                    les bienfaits du massage en 45 minutes ! Il est possible de
-                    privilégié deux ou trois zones de votre corps prioritaires
-                    (généralement le dos, la nuque, le visage, les mains).
+                    Un massage ciblé qui invite à relâcher les tensions
+                    accumulées dans le dos et les épaules. La séance se prolonge
+                    naturellement vers la nuque, le visage ou les mains, selon
+                    vos envies et la durée du soin.
                   </div>
                 </div>
               </div>
@@ -172,8 +173,8 @@ export default function Prestations() {
                   </div>
                   <div className="portfolio-caption-subheading text-muted">
                     Soin des pieds par acupressions. La stimulation des zones
-                    réflexes du pied va agir sur notre organisme pour le
-                    rééquilibrer. C'est un moment de relâchement et de
+                    réflexes du pied agit sur l'ensemble de votre organisme pour
+                    favoriser l'équilibre. Un moment de relâchement et de
                     bien-être.
                   </div>
                 </div>
