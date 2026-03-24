@@ -243,9 +243,9 @@ export default function TableauMassages() {
                     className="massage_icon"
                     src="https://www.massagerecu.fr/assets/img/massages/icone_ciblé.png"
                   />
-                  Massage ciblé
+                  Massage haut du corps
                   <div className="textDescriptionMassage maTooltipTexte">
-                    Massage d'une face ou de 2-3 zones
+                    Soin global du haut du corps et travail spécifique du dos.
                   </div>
                 </div>
               </div>
@@ -277,8 +277,8 @@ export default function TableauMassages() {
               </div>
             </td>
             <td>50 €</td>
-            <td></td>
-            <td></td>
+            <td>60 €</td>
+            <td>80 €</td>
             <td></td>
           </tr>
 

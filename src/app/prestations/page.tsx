@@ -151,9 +151,7 @@ export default function Prestations() {
                     Un massage ciblé qui invite à relâcher les tensions
                     accumulées dans le dos et les épaules. La séance se prolonge
                     naturellement vers la nuque, le visage ou les mains, selon
-                    vos besoins et le temps du moment. Un soin enveloppant,
-                    idéal pour vous recentrer et retrouver une sensation de
-                    légèreté.
+                    vos envies et la durée du soin.
                   </div>
                 </div>
               </div>
