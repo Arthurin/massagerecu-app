@@ -1,3 +1,7 @@
+import { faCircleInfo } from "@fortawesome/free-solid-svg-icons";
+import { faInfo } from "@fortawesome/free-solid-svg-icons/faInfo";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+
 export default function TableauMassages() {
   return (
     <div className="prestationsSection table-responsive-xl">
@@ -62,7 +66,11 @@ export default function TableauMassages() {
                     className="massage_icon"
                     src="https://www.massagerecu.fr/assets/img/massages/icone_indien.png"
                   />
-                  Massage Indien
+                  Massage Indien{" "}
+                  <FontAwesomeIcon
+                    icon={faCircleInfo}
+                    className="align-icon info-icon"
+                  />
                   <div className="textDescriptionMassage maTooltipTexte">
                     Mouvements fluides et enveloppants sur l’ensemble du corps
                   </div>
@@ -103,7 +111,11 @@ export default function TableauMassages() {
                     className="massage_icon"
                     src="https://www.massagerecu.fr/assets/img/massages/icone_balinais.png"
                   />
-                  Massage Balinais
+                  Massage Balinais{" "}
+                  <FontAwesomeIcon
+                    icon={faCircleInfo}
+                    className="align-icon info-icon"
+                  />
                   <div className="textDescriptionMassage maTooltipTexte">
                     Travail en profondeur des tissus et des muscles
                   </div>
@@ -145,7 +157,11 @@ export default function TableauMassages() {
                     className="massage_icon"
                     src="https://www.massagerecu.fr/assets/img/massages/icone_thailandais.png"
                   />
-                  Massage Thaïlandais huilé
+                  Massage Thaïlandais huilé{" "}
+                  <FontAwesomeIcon
+                    icon={faCircleInfo}
+                    className="align-icon info-icon"
+                  />
                   <div className="textDescriptionMassage maTooltipTexte">
                     Alternance de pressions toniques et d’étirements
                   </div>
@@ -187,7 +203,11 @@ export default function TableauMassages() {
                     className="massage_icon"
                     src="https://www.massagerecu.fr/assets/img/massages/icone_japonais.png"
                   />
-                  Shiatsu détente
+                  Shiatsu détente{" "}
+                  <FontAwesomeIcon
+                    icon={faCircleInfo}
+                    className="align-icon info-icon"
+                  />
                   <div className="textDescriptionMassage maTooltipTexte">
                     Pressions profondes et régulières sur l’ensemble du corps
                   </div>
@@ -243,7 +263,11 @@ export default function TableauMassages() {
                     className="massage_icon"
                     src="https://www.massagerecu.fr/assets/img/massages/icone_ciblé.png"
                   />
-                  Massage haut du corps
+                  Massage haut du corps{" "}
+                  <FontAwesomeIcon
+                    icon={faCircleInfo}
+                    className="align-icon info-icon"
+                  />
                   <div className="textDescriptionMassage maTooltipTexte">
                     Massage du dos, prolongé par la nuque, le visage et les
                     mains
@@ -291,7 +315,11 @@ export default function TableauMassages() {
                     className="massage_icon"
                     src="https://www.massagerecu.fr/assets/img/massages/icone_pieds.png"
                   />
-                  Réflexologie plantaire
+                  Réflexologie plantaire{" "}
+                  <FontAwesomeIcon
+                    icon={faCircleInfo}
+                    className="align-icon info-icon"
+                  />
                   <div className="textDescriptionMassage maTooltipTexte">
                     Pressions sur les zones réflexes des pieds
                   </div>
