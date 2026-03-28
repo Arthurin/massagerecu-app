@@ -145,6 +145,39 @@
   font-weight: 400;
 }
 
+.tableauMassagesContainer {
+  position: relative;
+}
+
+.tableauScrollHint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  width: 100%;
+  margin: 0 0 0.4rem;
+  font-size: 0.85rem;
+  color: rgba(32, 41, 60, 0.88);
+  letter-spacing: 0.01em;
+}
+
+.tableauScrollHintIcon {
+  font-size: 0.78rem;
+  animation: tableauScrollHintPulse 1.35s ease-in-out infinite;
+}
+
+@keyframes tableauScrollHintPulse {
+  0%,
+  100% {
+    transform: translateX(0);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translateX(4px);
+    opacity: 1;
+  }
+}
+
 .table {
   /*j'ai repris le css de la feuille de style user-agent pour l'element table*/
   caption-side: bottom;
