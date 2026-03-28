@@ -152,18 +152,41 @@
 .tableauScrollHint {
   display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 0.4rem;
-  width: 100%;
-  margin: 0 0 0.4rem;
-  font-size: 0.85rem;
-  color: rgba(32, 41, 60, 0.88);
-  letter-spacing: 0.01em;
+  justify-content: space-between;
+  margin: 0 0 0.5rem auto;
+  padding: 0.34rem 0.72rem 0.38rem;
+  border: 1px solid rgba(169, 131, 79, 0.34);
+  border-radius: 999px;
+  background: linear-gradient(
+    130deg,
+    rgba(255, 250, 243, 0.98) 0%,
+    rgba(247, 235, 219, 0.96) 100%
+  );
+  box-shadow: 0 8px 20px rgba(32, 41, 60, 0.08);
+  font-size: 0.78rem;
+  color: #4a3730;
+  letter-spacing: 0.015em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.tableauScrollHintText {
+  font-weight: 500;
 }
 
 .tableauScrollHintIcon {
+  margin-left: 0.45rem;
   font-size: 0.78rem;
-  animation: tableauScrollHintPulse 1.35s ease-in-out infinite;
+  color: #9b5445;
+  opacity: 0.75;
+  display: inline-block;
+  inline-size: 0.78rem;
+  animation: tableauScrollHintPulse 2s ease-in-out infinite;
+}
+
+.tableauScrollHintIconHidden {
+  visibility: hidden;
+  animation: none;
 }
 
 @keyframes tableauScrollHintPulse {
@@ -274,6 +297,10 @@ th {
   position: relative;
 }
 
+.maTooltip .info-icon {
+  display: inline-block;
+}
+
 .maTooltip .maTooltipTexte {
   font-size: 0.9rem;
   visibility: hidden;
@@ -327,6 +354,10 @@ th {
 
   .maTooltip .maTooltipTexte::after {
     all: revert;
+  }
+
+  .maTooltip .info-icon {
+    display: none;
   }
 
   .tableauMassages .pressionTexte {

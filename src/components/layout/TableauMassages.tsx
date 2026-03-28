@@ -56,12 +56,16 @@ export default function TableauMassages() {
 
   return (
     <div className="prestationsSection tableauMassagesContainer">
-      {hasHorizontalOverflow && canScrollRight ? (
+      {hasHorizontalOverflow ? (
         <div className="tableauScrollHint" aria-hidden="true">
-          <span>D&#233;filer pour voir la suite</span>
+          <span className="tableauScrollHintText">
+            D&#233;filer pour voir la suite
+          </span>
           <FontAwesomeIcon
             icon={faArrowRight}
-            className="tableauScrollHintIcon"
+            className={`tableauScrollHintIcon${
+              canScrollRight ? "" : " tableauScrollHintIconHidden"
+            }`}
           />
         </div>
       ) : null}
