@@ -339,9 +339,17 @@ th {
   border-color: transparent transparent black transparent;
 }
 
-.maTooltip:hover .maTooltipTexte {
+.maTooltip:hover .maTooltipTexte,
+.maTooltip:active .maTooltipTexte,
+.maTooltip:focus-within .maTooltipTexte {
   visibility: visible;
   opacity: 1;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .maTooltip .maTooltipTexte {
+    transition: none;
+  }
 }
 
 .tableauMassages td.colonneMassage {
