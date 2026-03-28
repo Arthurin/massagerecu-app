@@ -309,24 +309,30 @@ th {
   text-align: center;
   border-radius: 6px;
   padding: 5px 10px;
+  box-sizing: border-box;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  inline-size: max-content;
+  max-inline-size: min(18rem, calc(100vw - 2rem));
 
   /* Position the tooltip */
   position: absolute;
   z-index: 1;
   top: 100%;
   left: 50%;
-  margin-left: -60px;
+  transform: translateX(-50%);
 
   /* Fade in tooltip - takes 1 second to go from 0% to 100% opac: */
   opacity: 0;
-  transition: opacity 1s;
+  transition: opacity 0.3s ease;
 }
 
 .maTooltip .maTooltipTexte::after {
   content: " ";
   position: absolute;
   bottom: 100%; /* At the top of the tooltip */
-  left: 30%;
+  left: 50%;
   margin-left: -5px;
   border-width: 5px;
   border-style: solid;
@@ -336,6 +342,23 @@ th {
 .maTooltip:hover .maTooltipTexte {
   visibility: visible;
   opacity: 1;
+}
+
+.tableauMassages td.colonneMassage {
+  position: relative;
+}
+
+.tableauMassages td.colonneMassage .texteTitreMassage.maTooltip {
+  position: static;
+}
+
+.tableauMassages td.colonneMassage .texteTitreMassage .maTooltipTexte {
+  left: 0;
+  transform: none;
+}
+
+.tableauMassages td.colonneMassage .texteTitreMassage .maTooltipTexte::after {
+  left: 1.15rem;
 }
 
 @include media-breakpoint-up(md) {
