@@ -61,16 +61,29 @@ export default function BootstrapNavbarBehavior() {
     // Collapse responsive navbar
     const navbarToggler =
       document.body.querySelector<HTMLElement>(".navbar-toggler");
+    const navbarResponsive =
+      document.body.querySelector<HTMLElement>("#navbarResponsive");
     const responsiveNavItems = Array.from(
       document.querySelectorAll("#navbarResponsive a"),
     );
     const navbarBrand =
       document.body.querySelector<HTMLElement>(".navbar-brand");
 
+    const isMobileMenuVisible = () =>
+      !!navbarToggler &&
+      window.getComputedStyle(navbarToggler).display !== "none";
+
     const handleNavItemClick = () => {
+      if (navbarToggler && isMobileMenuVisible()) {
+        navbarToggler.click();
+      }
+    };
+
+    const handleBrandClick = () => {
       if (
         navbarToggler &&
-        window.getComputedStyle(navbarToggler).display !== "none"
+        isMobileMenuVisible() &&
+        navbarResponsive?.classList.contains("show")
       ) {
         navbarToggler.click();
       }
@@ -79,7 +92,7 @@ export default function BootstrapNavbarBehavior() {
     responsiveNavItems.forEach((item) =>
       item.addEventListener("click", handleNavItemClick),
     );
-    navbarBrand?.addEventListener("click", handleNavItemClick);
+    navbarBrand?.addEventListener("click", handleBrandClick);
 
     // Cleanup (important en App Router)
     return () => {
@@ -91,7 +104,7 @@ export default function BootstrapNavbarBehavior() {
       responsiveNavItems.forEach((item) =>
         item.removeEventListener("click", handleNavItemClick),
       );
-      navbarBrand?.removeEventListener("click", handleNavItemClick);
+      navbarBrand?.removeEventListener("click", handleBrandClick);
     };
   }, []);
 
