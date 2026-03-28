@@ -150,6 +150,8 @@
 }
 
 .tableauScrollHint {
+  appearance: none;
+  -webkit-appearance: none;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
@@ -165,9 +167,15 @@
   box-shadow: 0 8px 20px rgba(32, 41, 60, 0.08);
   font-size: 0.78rem;
   color: #4a3730;
+  font-family: inherit;
   letter-spacing: 0.015em;
   line-height: 1.15;
   white-space: nowrap;
+  cursor: pointer;
+}
+
+.tableauScrollHint:disabled {
+  cursor: default;
 }
 
 .tableauScrollHintText {
@@ -181,7 +189,7 @@
   opacity: 0.75;
   display: inline-block;
   inline-size: 0.78rem;
-  animation: tableauScrollHintPulse 2s ease-in-out infinite;
+  animation: tableauScrollHintPulse 1.6s ease-in-out infinite;
 }
 
 .tableauScrollHintIconHidden {

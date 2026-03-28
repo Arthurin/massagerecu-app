@@ -9,6 +9,19 @@ export default function TableauMassages() {
   const [hasHorizontalOverflow, setHasHorizontalOverflow] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 
+  const scrollTableToRight = useCallback(() => {
+    const scrollContainer = scrollContainerRef.current;
+
+    if (!scrollContainer) {
+      return;
+    }
+
+    scrollContainer.scrollTo({
+      left: scrollContainer.scrollWidth,
+      behavior: "smooth",
+    });
+  }, []);
+
   const updateScrollState = useCallback(() => {
     const scrollContainer = scrollContainerRef.current;
 
@@ -57,7 +70,13 @@ export default function TableauMassages() {
   return (
     <div className="prestationsSection tableauMassagesContainer">
       {hasHorizontalOverflow ? (
-        <div className="tableauScrollHint" aria-hidden="true">
+        <button
+          type="button"
+          className="tableauScrollHint"
+          onClick={scrollTableToRight}
+          disabled={!canScrollRight}
+          aria-label="Defiler le tableau vers la droite"
+        >
           <span className="tableauScrollHintText">
             D&#233;filer pour voir la suite
           </span>
@@ -67,7 +86,7 @@ export default function TableauMassages() {
               canScrollRight ? "" : " tableauScrollHintIconHidden"
             }`}
           />
-        </div>
+        </button>
       ) : null}
 
       <div
