@@ -55,16 +55,16 @@ export async function sendMail({
   };
 
   try {
-    const result = await transporter.sendMail(mailOptions);
+    await transporter.sendMail(mailOptions);
     logger.audit({
       event: "mail.sent",
       message: "Email sent",
       context: {
         to,
-        messageId: result.messageId,
+        subject,
       },
     });
-    return result;
+    return;
   } catch (error) {
     logger.error({
       event: "mail.send_failed",
