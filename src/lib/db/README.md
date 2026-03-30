@@ -1,14 +1,36 @@
-# Database setup (Neon / Postgres)
+Ôªø# Database setup (Neon / Postgres)
 
-1. CrÈer une base Neon
+1. Cr√©er une base Neon
 2. Renseigner `DATABASE_URL` dans Vercel / `.env`
-3. ExÈcuter le fichier `schema.sql` dans la console Neon
+3. Ex√©cuter le fichier `schema.sql` dans la console Neon
+
+## Livre de recettes
+
+Le livre de recettes est stock√© dans la table `livre_recettes`.
+
+Champs m√©tier :
+
+- `date_encaissement`
+- `identifiant_facture`
+- `client_nom`
+- `nature_prestation`
+- `montant_encaisse`
+- `moyen_paiement`
+
+Champ technique :
+
+- `payment_intent_id` (nullable, anti-doublon webhook)
+
+Script de test d'insertion :
+
+- `npx tsx .\src\scripts\livre_recettes_insert_test.ts`
 
 ## Newsletter (option 2)
 
-- Les inscriptions newsletter sont stockÈes dans `newsletter_subscribers`.
+- Les inscriptions newsletter sont stock√©es dans `newsletter_subscribers`.
 - Endpoint inscription: `POST /api/subscribe-newsletter` (validation serveur + anti-bot via honeypot).
-- Export CSV protÈgÈ: `GET /api/admin/newsletter/export`.
+- Export CSV prot√©g√©: `GET /api/admin/newsletter/export`.
 
-Variables recommandÈes:
+Variables recommand√©es:
+
 - `NEWSLETTER_EXPORT_SECRET`: secret requis pour exporter le CSV (header `x-newsletter-export-secret` ou `Authorization: Bearer ...`).

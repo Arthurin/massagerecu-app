@@ -78,3 +78,39 @@ CREATE TABLE IF NOT EXISTS newsletter_subscribers (
 
 CREATE INDEX IF NOT EXISTS newsletter_subscribers_created_at_idx
   ON newsletter_subscribers (created_at DESC);
+
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_name = 'livre_recette'
+  )
+  AND NOT EXISTS (
+    SELECT 1
+    FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_name = 'livre_recettes'
+  ) THEN
+    ALTER TABLE livre_recette RENAME TO livre_recettes;
+  END IF;
+END
+$$;
+
+CREATE TABLE IF NOT EXISTS livre_recettes (
+  id BIGSERIAL PRIMARY KEY,
+  date_encaissement DATE NOT NULL,
+  identifiant_facture TEXT NOT NULL UNIQUE,
+  client_nom TEXT NOT NULL,
+  nature_prestation TEXT NOT NULL,
+  montant_encaisse NUMERIC(10, 2) NOT NULL CHECK (montant_encaisse > 0),
+  moyen_paiement TEXT NOT NULL,
+  payment_intent_id TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS livre_recette_payment_intent_id_idx
+  ON livre_recettes(payment_intent_id)
+  WHERE payment_intent_id IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS livre_recette_date_encaissement_idx
+  ON livre_recettes(date_encaissement DESC);
