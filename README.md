@@ -71,11 +71,32 @@ Configuration :
 - `GOOGLE_SHEETS_CLIENT_EMAIL` = `client_email` du JSON
 - `GOOGLE_SHEETS_PRIVATE_KEY` = `private_key` du JSON (retours à la ligne en `\\n` dans `.env`)
 - `GOOGLE_SHEETS_SPREADSHEET_ID` = id du Google Sheet
+- `GOOGLE_SHEETS_RECIPE_SHEET_NAME` (optionnel, défaut: `LivreRecettes`)
 
 5. Permissions
 
 - Ouvrir le Google Sheet cible -> `Partager`
 - Ajouter `GOOGLE_SHEETS_CLIENT_EMAIL` en rôle `Éditeur`
+
+6. Initialiser une feuille vierge (sans données sensibles dans le code)
+
+- Nom d'onglet recommandé : `LivreRecettes` (ou configurer `GOOGLE_SHEETS_RECIPE_SHEET_NAME`)
+- Le script d'automatisation crée/maintient les en-têtes suivantes :
+- `Date`, `Label`, `Commentaire`, `Montant`, `Moyen de paiement`, `Registre`, `PaymentIntentId`
+- La colonne `PaymentIntentId` est technique (anti-doublon webhook). Tu peux la masquer dans Google Sheets.
+
+7. Ajouter l'historique de début d'année
+
+- Recommandé : saisie manuelle directe dans la feuille (pas dans le code)
+- Conserver le format :
+- `Date;Label;Commentaire;Montant;Moyen de paiement;Registre`
+- Laisser `PaymentIntentId` vide pour les anciennes lignes si tu n'as pas l'id Stripe.
+
+8. Test local (insertion automatisée)
+
+```bash
+npx tsx .\src\scripts\recipe_book_append_test.ts
+```
 
 ### Cloudflare R2 (stockage factures)
 
