@@ -4,7 +4,7 @@ import { generateInvoicePdf } from "@/lib/invoice/generateInvoicePdf";
 
 async function main() {
   const now = new Date();
-  const invoiceNumber = "FACT-TEST-20260330-002";
+  const invoiceNumber = "FACT-TEST-20260330-003";
 
   const pdfBytes = await generateInvoicePdf({
     invoiceNumber,

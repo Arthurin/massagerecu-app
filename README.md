@@ -1,110 +1,212 @@
 ## Getting Started
 
+```bash
 npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load Geist.
 
 ### News
 
-Pour éditer les news il faut modifier le fichier /data/news.ts
-Il faut faire attention à ne pas mettre un titre trop long ; pour l’affichage mobile je tronque si ça fait plus de 2 lignes.
-Pour les images la taille max est 800px de hauteur, mais on peut aussi mettre si besoin maximum 1200px de largeur.
-Les bons outils :
+Pour éditer les news, modifier le fichier `/data/news.ts`.
+Attention à ne pas mettre un titre trop long (affichage mobile tronqué au-delà de 2 lignes).
+Pour les images, viser 800px de hauteur max (ou 1200px de largeur max si besoin).
 
-https://www.iloveimg.com
-Puis pour compresser
-https://tinypng.com/
+Outils utiles :
 
-### Pdf
+- https://www.iloveimg.com
+- https://tinypng.com/
 
-1- Script utilitaire pour calibrer les coordonnées (x,y) d'un template PDF.
-Exécuter avec : npx tsx .\src\scripts\pdf-calibrator.ts
+### PDF
 
-2- Script pour tester le calibrage du pdf final
-Exécuter avec : npx tsx .\src\scripts\pdf_generate_test.ts
+1. Script utilitaire pour calibrer les coordonnées (x, y) d'un template PDF
+
+```bash
+npx tsx .\src\scripts\pdf-calibrator.ts
+```
+
+2. Script pour tester le calibrage du PDF final
+
+```bash
+npx tsx .\src\scripts\pdf_generate_test.ts
+```
 
 ### Mail
 
-NODEMAILER : me permet d'envoyer des mails au client depuis mon webhook en cas de paiement réussi.
-Utilisation de gmail avec App Password :
-https://nodemailer.com/usage/using-gmail
-Pour tester l'envoi de mail :
+Nodemailer permet d'envoyer des mails au client depuis le webhook en cas de paiement réussi.
+Utilisation de Gmail avec App Password :
 
-> npx tsx .\src\scripts\test-mail.ts
-> Stripe m'envoit un mail de notification de paiement réussi
+- https://nodemailer.com/usage/using-gmail
+
+Script de test :
+
+```bash
+npx tsx .\src\scripts\test-mail.ts
+```
+
+### Google Sheets (livre de recettes)
+
+Google Sheets reste utilisé uniquement pour le livre de recettes.
+
+Configuration :
+
+1. Créer (ou choisir) un projet Google Cloud
+
+- Ouvrir : https://console.cloud.google.com/
+- Sélectionner le projet cible
+
+2. Activer Google Sheets API
+
+- Ouvrir : https://console.cloud.google.com/apis/library
+- Activer `Google Sheets API`
+
+3. Créer un compte de service
+
+- Ouvrir : https://console.cloud.google.com/iam-admin/serviceaccounts
+- Cliquer sur `Create service account`
+- Générer une clé JSON : `Keys` -> `Add key` -> `Create new key` -> `JSON`
+
+4. Variables d'environnement Sheets
+
+- `GOOGLE_SHEETS_CLIENT_EMAIL` = `client_email` du JSON
+- `GOOGLE_SHEETS_PRIVATE_KEY` = `private_key` du JSON (retours à la ligne en `\\n` dans `.env`)
+- `GOOGLE_SHEETS_SPREADSHEET_ID` = id du Google Sheet
+
+5. Permissions
+
+- Ouvrir le Google Sheet cible -> `Partager`
+- Ajouter `GOOGLE_SHEETS_CLIENT_EMAIL` en rôle `Éditeur`
+
+### Cloudflare R2 (stockage factures)
+
+Les factures PDF sont uploadées vers Cloudflare R2 (S3-compatible), ce qui évite les limites de quota Google Drive pour les service accounts.
+
+Configuration Cloudflare (site web) :
+
+1. Créer le bucket R2
+
+- Ouvrir Cloudflare Dashboard -> R2
+- Créer un bucket (ex: `mr-stockage`)
+
+2. Récupérer l'Account ID
+
+- Cloudflare Dashboard -> Workers & Pages (ou page d'accueil du compte)
+- Copier `Account ID`
+
+3. Créer des credentials S3 pour R2
+
+- R2 -> `Manage R2 API tokens` -> `Create API token`
+- Donner au minimum `Object Read & Write` sur le bucket facture
+- Récupérer :
+- `Access Key ID`
+- `Secret Access Key`
+
+4. Variables d'environnement R2
+
+- `CLOUDFLARE_R2_ACCOUNT_ID`
+- `CLOUDFLARE_R2_BUCKET_NAME`
+- `CLOUDFLARE_R2_ACCESS_KEY_ID`
+- `CLOUDFLARE_R2_SECRET_ACCESS_KEY`
+- `CLOUDFLARE_R2_REGION` (optionnel, défaut: `auto`)
+- `CLOUDFLARE_R2_INVOICES_PREFIX` (optionnel, défaut: `invoices`)
+- `CLOUDFLARE_R2_ENDPOINT` (optionnel, défaut: `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`)
+- `CLOUDFLARE_R2_PUBLIC_BASE_URL` (optionnel, URL publique/custom domain)
+
+5. Test local
+
+```bash
+npx tsx .\src\scripts\r2_upload_test.ts
+```
+
+Dépannage rapide R2 :
+
+- `403 AccessDenied`
+- Vérifier les permissions du token R2 (`Object Read/Write`)
+- Vérifier le bucket cible
+
+- `404 Not Found`
+- Vérifier `CLOUDFLARE_R2_BUCKET_NAME`
+- Vérifier `CLOUDFLARE_R2_ACCOUNT_ID`
+
+- `401 Unauthorized`
+- Vérifier `CLOUDFLARE_R2_ACCESS_KEY_ID`
+- Vérifier `CLOUDFLARE_R2_SECRET_ACCESS_KEY`
+
+- `objectUrl: null`
+- Normal si `CLOUDFLARE_R2_PUBLIC_BASE_URL` n'est pas défini
+- L'objet est bien stocké, mais pas exposé publiquement
 
 ### Stripe
 
-Pour avoir les webhook de Stripe en local ouvrir un terminal et taper :
-(Pour se connecter, tous les 90 jours, il faut taper : stripe login)
+Pour recevoir les webhooks Stripe en local :
+
+```bash
 stripe listen --forward-to localhost:3000/api/webhook
+```
+
+Connexion (à faire tous les 90 jours environ) :
+
+```bash
+stripe login
+```
 
 ## Tech Stack
 
-Bootstrap 5.1.3
-React 19
-NextJs 15
-Typescript
-Fontawesome
-Neon (Postgres)
-API Stripe 2025-08-27.basil avec intégration avancée : API Payment Element + l'interface utilisateur Elements
-Mail : Nodemailer + API Gmail + Sanitaze-html
-PDF : pdf-lib
-Tests : Vitest + Github Workflow
+- Bootstrap 5.1.3
+- React 19
+- Next.js 15
+- TypeScript
+- Font Awesome
+- Neon (Postgres)
+- Stripe API 2025-08-27.basil (Payment Element + Elements)
+- Mail : Nodemailer + API Gmail + sanitize-html
+- PDF : pdf-lib
+- Tests : Vitest + GitHub Workflow
 
-Améliorations :
+Amélioration prévue :
 
-- StripeErrorBoundary -> le mettre à jour et l'utiliser
+- Mettre à jour et utiliser `StripeErrorBoundary`
 
 ## Git
 
 ### Bonnes pratiques Git
 
-Une branche = un sujet/fonctionnalité.
+- Une branche = un sujet/fonctionnalité
+- Noms de branche clairs : `feat/...`, `fix/...`, `chore/...`
+- Ne pas travailler directement sur `main`
 
-Noms de branche clairs: feat/..., fix/..., chore/....
+Mise à jour/rebase :
 
-Toujours rebaser/mettre à jour ta branche avant merge si besoin:
-
+```bash
 git checkout feat/nom-du-changement
 git fetch origin
 git rebase origin/main
-
-Ne travaille pas directement sur main.
+```
 
 ### Ajouter un tag
 
-Ouvre ton repo sur GitHub.
+Via GitHub : Release -> Create new release -> choisir le tag et `main`.
 
-Va dans Releases (colonne droite ou onglet selon l’UI).
+Ou en ligne de commande :
 
-Clique Draft a new release / Create a new release.
-
-Dans Choose a tag, saisis ton tag (ex: v1.2.0).
-
-Sélectionne la target main (le commit merge).
-
-Ajoute un titre (ex: v1.2.0) et éventuellement des notes.
-
-Clique Publish release.
-
-Tu peux le faire en 4 commandes depuis main :
-
+```bash
 git checkout main
 git pull origin main
 git tag -a v1.2.0 -m "Release v1.2.0"
 git push origin v1.2.0
+```
 
-Optionnel mais utile :
-Vérifier localement : git tag --list
-Vérifier le commit pointé : git show v1.2.0
+Vérifications utiles :
 
-### Règles semver
+```bash
+git tag --list
+git show v1.2.0
+```
 
-Étant donné un numéro de version MAJEUR.MINEUR.CORRECTIF, il faut incrémenter :
+### Règles SemVer
 
-le numéro de version MAJEUR quand il y a des changements non rétrocompatibles,
+Étant donné un numéro `MAJEUR.MINEUR.CORRECTIF` :
 
-le numéro de version MINEUR quand il y a des ajouts de fonctionnalités rétrocompatibles,
-
-le numéro de version de CORRECTIF quand il y a des corrections d’anomalies rétrocompatibles.
+- incrémenter `MAJEUR` pour les changements non rétrocompatibles
+- incrémenter `MINEUR` pour les ajouts rétrocompatibles
+- incrémenter `CORRECTIF` pour les corrections rétrocompatibles
