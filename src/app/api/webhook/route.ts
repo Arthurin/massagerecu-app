@@ -23,6 +23,7 @@ import {
   getGiftcardByPaymentIntent,
   updateGiftCardStatusByPaymentIntent,
 } from "@/lib/db/cartecadeau";
+import { tryAcquirePaymentIntentProcessingLock } from "@/lib/db/paymentIntentProcessingLock";
 import { createLogger } from "@/lib/logger";
 
 const logger = createLogger("api.webhook");
@@ -129,248 +130,269 @@ async function handlePaymentIntentSucceeded(
     persist: false,
   });
 
-  const existingGiftcard = await getGiftcardByPaymentIntent(paymentIntentId);
-  if (existingGiftcard?.status === "completed") {
+  const processingLock =
+    await tryAcquirePaymentIntentProcessingLock(paymentIntentId);
+  if (!processingLock.acquired) {
     logger.audit({
-      event: "giftcard.idempotent_skip",
-      message: "Giftcard already completed for this PaymentIntent",
+      event: "giftcard.concurrent_processing_skip",
+      message:
+        "Concurrent webhook ignored: another handler is already processing this PaymentIntent",
       paymentIntentId,
-      dedupeKey: `giftcard.idempotent_skip|${paymentIntentId}`,
+      dedupeKey: `giftcard.concurrent_processing_skip|${paymentIntentId}`,
     });
     return;
   }
 
-  if (existingGiftcard) {
-    await updateGiftCardStatusByPaymentIntent(paymentIntentId, "processing", {
-      clearError: true,
-    });
-    logger.info({
-      event: "giftcard.reprocessing_started",
-      message: "Giftcard already exists and will be reprocessed",
-      paymentIntentId,
-      giftcardId: existingGiftcard.id,
-      persist: false,
-    });
-  }
-
-  if (!paymentIntent.latest_charge) {
-    throw new Error("No charge found on PaymentIntent");
-  }
-
-  const charge = await stripe.charges.retrieve(
-    paymentIntent.latest_charge as string,
-  );
-  // on récupère les metadata et on vérifie qu'elles sont valides
-  const metadata = extractFromStripeMetadata(paymentIntent.metadata);
-  const catalogItem = MASSAGE_CATALOG[metadata.massagePriceId];
-
-  if (!catalogItem) {
-    throw new Error(
-      "Massage inconnu dans le catalogue, id :" + metadata.massagePriceId,
-    );
-  }
-
-  // expected Amount
-  const safePrice = catalogItem.unitPrice * Number(metadata.quantity) * 100;
-
-  if (paymentIntent.amount !== safePrice) {
-    logger.error({
-      event: "giftcard.amount_mismatch",
-      message:
-        "Incoherence montant / metadata (possible fraude ou catalogue non synchronise)",
-      paymentIntentId,
-      context: {
-        quantity: Number(metadata.quantity),
-        unitPrice: catalogItem.unitPrice,
-        safePrice,
-        amount: paymentIntent.amount,
-      },
-      dedupeKey: `giftcard.amount_mismatch|${paymentIntentId}`,
-    });
-
-    throw new Error(
-      "Incoherence montant / metadata (possible fraude ou catalogue des prix non a jour)",
-    );
-  }
-
-  const giftId = existingGiftcard?.id ?? (await generateGiftcardId(new Date()));
-
-  const data = getGiftCardFullData(
-    giftId,
-    safePrice,
-    catalogItem,
-    metadata,
-    charge,
-    paymentIntentId,
-  );
-
-  if (!existingGiftcard) {
-    const giftcard: GiftCardInsert = {
-      id: giftId,
-      paymentIntentId,
-      identifiantFacture: null,
-      buyerName: data.buyerName,
-      recipientName: data.recipientName,
-      dateCreation: data.dateCreation,
-      dateExpiration: data.dateExpiration,
-      title: data.giftTitle,
-      quantity: data.quantity,
-      email: data.buyerEmail,
-      message: data.message,
-      status: "processing",
-      isTaxCollected: false,
-      isExpired: false,
-    };
-
-    await createGiftcard(giftcard);
-    logger.audit({
-      event: "giftcard.created",
-      message: "Giftcard row inserted",
-      paymentIntentId,
-      giftcardId: giftId,
-    });
-  }
-
-  let customerEmailSent = false;
   try {
-    const pdfFields = {
-      nomDestinataire: data.recipientName,
-      nomAcheteur: data.buyerName,
-      soin: data.giftTitle,
-      dateExpiration: data.dateExpiration.toLocaleDateString("fr-FR"),
-      idCarteCadeau: data.giftId,
-      message: data.message,
-    };
-
-    const pdfBytes = await generatePDF(pdfFields);
-
-    await sendCustomEmail(data.buyerEmail, {
-      amount: data.priceWithCurrency,
-      giftId: data.giftId,
-      pdfBytes,
-      recipientName: data.recipientName,
-    });
-    customerEmailSent = true;
-
-    const administrationResult = await processSuccessfulPaymentAdministration({
-      paymentIntentId,
-      prefilledIdentifiantFacture: existingGiftcard?.identifiantFacture ?? null,
-      clientNom: data.buyerName,
-      clientAddress: data.buyerAddress,
-      naturePrestation,
-      montantEncaisse: data.amountEur,
-      moyenPaiement,
-      dateEncaissement: data.dateCreation,
-      serviceLabel: data.giftTitle,
-      quantity: data.quantity,
-      unitPriceEur: data.unitPriceEur,
-      customerEmailSent,
-    });
-
-    await sendAdminPaymentNotification({
-      status: "success",
-      paymentIntentId,
-      identifiantFacture: administrationResult.identifiantFacture,
-      clientNom: data.buyerName,
-      clientEmail: data.buyerEmail,
-      montantEncaisse: data.amountEur,
-      moyenPaiement,
-      naturePrestation,
-      dateEncaissement: data.dateCreation,
-      r2Bucket: administrationResult.r2Bucket,
-      r2Key: administrationResult.r2Key,
-      processingSteps: administrationResult.processingSteps,
-      successMessage:
-        "Traitement administratif terminé: facture générée, uploadée sur R2 et livre_recettes mis à jour.",
-    });
-
-    // gestion de l'idempotence : on marque le PaymentIntent comme traité si tout s'est bien passé
-    await stripe.paymentIntents.update(paymentIntent.id, {
-      metadata: {
-        ...paymentIntent.metadata,
-        processed: "true",
-      },
-    });
-
-    //traitement terminé, on met à jour en base
-    await updateGiftCardStatusByPaymentIntent(paymentIntentId, "completed", {
-      clearError: true,
-    });
-
-    logger.audit({
-      event: "giftcard.processing_completed",
-      message: "Giftcard processing completed",
-      paymentIntentId,
-      giftcardId: giftId,
-      context: {
-        identifiantFacture: administrationResult.identifiantFacture,
-      },
-    });
-  } catch (err: unknown) {
-    const errorMessage = normalizeErrorMessage(err);
-    const administrationContext = extractAdministrationErrorContext(err);
-
-    const processingSteps = administrationContext?.processingSteps ?? {
-      invoicePdfGenerated: false,
-      invoiceUploadedToR2: false,
-      livreRecettesInserted: false,
-      giftcardLinkedToInvoice: false,
-      customerEmailSent,
-    };
-
-    const identifiantFactureForAdmin =
-      administrationContext?.identifiantFacture ??
-      existingGiftcard?.identifiantFacture ??
-      "INCONNU";
-    const errorStep =
-      administrationContext?.errorStep ?? "giftcard_pdf_or_email";
-
-    try {
-      await sendAdminPaymentNotification({
-        status: "error",
+    const existingGiftcard = await getGiftcardByPaymentIntent(paymentIntentId);
+    if (existingGiftcard?.status === "completed") {
+      logger.audit({
+        event: "giftcard.idempotent_skip",
+        message: "Giftcard already completed for this PaymentIntent",
         paymentIntentId,
-        identifiantFacture: identifiantFactureForAdmin,
+        dedupeKey: `giftcard.idempotent_skip|${paymentIntentId}`,
+      });
+      return;
+    }
+
+    if (existingGiftcard) {
+      await updateGiftCardStatusByPaymentIntent(paymentIntentId, "processing", {
+        clearError: true,
+      });
+      logger.info({
+        event: "giftcard.reprocessing_started",
+        message: "Giftcard already exists and will be reprocessed",
+        paymentIntentId,
+        giftcardId: existingGiftcard.id,
+        persist: false,
+      });
+    }
+
+    if (!paymentIntent.latest_charge) {
+      throw new Error("No charge found on PaymentIntent");
+    }
+
+    const charge = await stripe.charges.retrieve(
+      paymentIntent.latest_charge as string,
+    );
+    // on récupère les metadata et on vérifie qu'elles sont valides
+    const metadata = extractFromStripeMetadata(paymentIntent.metadata);
+    const catalogItem = MASSAGE_CATALOG[metadata.massagePriceId];
+
+    if (!catalogItem) {
+      throw new Error(
+        "Massage inconnu dans le catalogue, id :" + metadata.massagePriceId,
+      );
+    }
+
+    // expected Amount
+    const safePrice = catalogItem.unitPrice * Number(metadata.quantity) * 100;
+
+    if (paymentIntent.amount !== safePrice) {
+      logger.error({
+        event: "giftcard.amount_mismatch",
+        message:
+          "Incoherence montant / metadata (possible fraude ou catalogue non synchronise)",
+        paymentIntentId,
+        context: {
+          quantity: Number(metadata.quantity),
+          unitPrice: catalogItem.unitPrice,
+          safePrice,
+          amount: paymentIntent.amount,
+        },
+        dedupeKey: `giftcard.amount_mismatch|${paymentIntentId}`,
+      });
+
+      throw new Error(
+        "Incoherence montant / metadata (possible fraude ou catalogue des prix non a jour)",
+      );
+    }
+
+    const giftId =
+      existingGiftcard?.id ?? (await generateGiftcardId(new Date()));
+
+    const data = getGiftCardFullData(
+      giftId,
+      safePrice,
+      catalogItem,
+      metadata,
+      charge,
+      paymentIntentId,
+    );
+
+    if (!existingGiftcard) {
+      const giftcard: GiftCardInsert = {
+        id: giftId,
+        paymentIntentId,
+        identifiantFacture: null,
+        buyerName: data.buyerName,
+        recipientName: data.recipientName,
+        dateCreation: data.dateCreation,
+        dateExpiration: data.dateExpiration,
+        title: data.giftTitle,
+        quantity: data.quantity,
+        email: data.buyerEmail,
+        message: data.message,
+        status: "processing",
+        isTaxCollected: false,
+        isExpired: false,
+      };
+
+      await createGiftcard(giftcard);
+      logger.audit({
+        event: "giftcard.created",
+        message: "Giftcard row inserted",
+        paymentIntentId,
+        giftcardId: giftId,
+      });
+    }
+
+    let customerEmailSent = false;
+    try {
+      const pdfFields = {
+        nomDestinataire: data.recipientName,
+        nomAcheteur: data.buyerName,
+        soin: data.giftTitle,
+        dateExpiration: data.dateExpiration.toLocaleDateString("fr-FR"),
+        idCarteCadeau: data.giftId,
+        message: data.message,
+      };
+
+      const pdfBytes = await generatePDF(pdfFields);
+
+      await sendCustomEmail(data.buyerEmail, {
+        amount: data.priceWithCurrency,
+        giftId: data.giftId,
+        pdfBytes,
+        recipientName: data.recipientName,
+      });
+      customerEmailSent = true;
+
+      const administrationResult = await processSuccessfulPaymentAdministration(
+        {
+          paymentIntentId,
+          prefilledIdentifiantFacture:
+            existingGiftcard?.identifiantFacture ?? null,
+          clientNom: data.buyerName,
+          clientAddress: data.buyerAddress,
+          naturePrestation,
+          montantEncaisse: data.amountEur,
+          moyenPaiement,
+          dateEncaissement: data.dateCreation,
+          serviceLabel: data.giftTitle,
+          quantity: data.quantity,
+          unitPriceEur: data.unitPriceEur,
+          customerEmailSent,
+        },
+      );
+
+      await sendAdminPaymentNotification({
+        status: "success",
+        paymentIntentId,
+        identifiantFacture: administrationResult.identifiantFacture,
         clientNom: data.buyerName,
         clientEmail: data.buyerEmail,
         montantEncaisse: data.amountEur,
         moyenPaiement,
         naturePrestation,
         dateEncaissement: data.dateCreation,
-        r2Bucket: administrationContext?.r2Bucket ?? null,
-        r2Key: administrationContext?.r2Key ?? null,
-        processingSteps,
-        errorStep,
-        errorMessage,
+        r2Bucket: administrationResult.r2Bucket,
+        r2Key: administrationResult.r2Key,
+        processingSteps: administrationResult.processingSteps,
+        successMessage:
+          "Traitement administratif terminé: facture générée, uploadée sur R2 et livre_recettes mis à jour.",
       });
-    } catch (notificationErr: unknown) {
-      logger.error({
-        event: "giftcard.admin_notification_failed",
-        message: normalizeErrorMessage(notificationErr),
+
+      // gestion de l'idempotence : on marque le PaymentIntent comme traité si tout s'est bien passé
+      await stripe.paymentIntents.update(paymentIntent.id, {
+        metadata: {
+          ...paymentIntent.metadata,
+          processed: "true",
+        },
+      });
+
+      //traitement terminé, on met à jour en base
+      await updateGiftCardStatusByPaymentIntent(paymentIntentId, "completed", {
+        clearError: true,
+      });
+
+      logger.audit({
+        event: "giftcard.processing_completed",
+        message: "Giftcard processing completed",
         paymentIntentId,
         giftcardId: giftId,
         context: {
-          originalError: errorMessage,
+          identifiantFacture: administrationResult.identifiantFacture,
         },
       });
+    } catch (err: unknown) {
+      const errorMessage = normalizeErrorMessage(err);
+      const administrationContext = extractAdministrationErrorContext(err);
+
+      const processingSteps = administrationContext?.processingSteps ?? {
+        invoicePdfGenerated: false,
+        invoiceUploadedToR2: false,
+        livreRecettesInserted: false,
+        giftcardLinkedToInvoice: false,
+        customerEmailSent,
+      };
+
+      const identifiantFactureForAdmin =
+        administrationContext?.identifiantFacture ??
+        existingGiftcard?.identifiantFacture ??
+        "INCONNU";
+      const errorStep =
+        administrationContext?.errorStep ?? "giftcard_pdf_or_email";
+
+      try {
+        await sendAdminPaymentNotification({
+          status: "error",
+          paymentIntentId,
+          identifiantFacture: identifiantFactureForAdmin,
+          clientNom: data.buyerName,
+          clientEmail: data.buyerEmail,
+          montantEncaisse: data.amountEur,
+          moyenPaiement,
+          naturePrestation,
+          dateEncaissement: data.dateCreation,
+          r2Bucket: administrationContext?.r2Bucket ?? null,
+          r2Key: administrationContext?.r2Key ?? null,
+          processingSteps,
+          errorStep,
+          errorMessage,
+        });
+      } catch (notificationErr: unknown) {
+        logger.error({
+          event: "giftcard.admin_notification_failed",
+          message: normalizeErrorMessage(notificationErr),
+          paymentIntentId,
+          giftcardId: giftId,
+          context: {
+            originalError: errorMessage,
+          },
+        });
+      }
+
+      logger.error({
+        event: "giftcard.processing_failed",
+        message: errorMessage,
+        paymentIntentId,
+        giftcardId: giftId,
+        context: {
+          step: errorStep,
+        },
+        dedupeKey: `giftcard.processing_failed|${paymentIntentId}|${errorMessage}`,
+      });
+
+      await updateGiftCardStatusByPaymentIntent(paymentIntentId, "failed", {
+        errorCode: "PAYMENT_ADMIN_PROCESSING",
+        errorMessage,
+        errorAt: new Date(),
+        incrementFailureCount: true,
+      });
     }
-
-    logger.error({
-      event: "giftcard.processing_failed",
-      message: errorMessage,
-      paymentIntentId,
-      giftcardId: giftId,
-      context: {
-        step: errorStep,
-      },
-      dedupeKey: `giftcard.processing_failed|${paymentIntentId}|${errorMessage}`,
-    });
-
-    await updateGiftCardStatusByPaymentIntent(paymentIntentId, "failed", {
-      errorCode: "PAYMENT_ADMIN_PROCESSING",
-      errorMessage,
-      errorAt: new Date(),
-      incrementFailureCount: true,
-    });
+  } finally {
+    await processingLock.release();
   }
 }
 

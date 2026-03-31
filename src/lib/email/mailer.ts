@@ -55,13 +55,17 @@ export async function sendMail({
   };
 
   try {
-    await transporter.sendMail(mailOptions);
+    const result = await transporter.sendMail(mailOptions);
+    const normalizedSubject = sanitizeText(subject);
+    const normalizedTo = sanitizeText(to);
+
     logger.audit({
       event: "mail.sent",
       message: "Email sent",
+      dedupeKey: `mail.sent|${normalizedTo}|${normalizedSubject}|${result.messageId}`,
       context: {
-        to,
-        subject,
+        to: normalizedTo,
+        subject: normalizedSubject,
       },
     });
     return;

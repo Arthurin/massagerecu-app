@@ -154,7 +154,17 @@ Dépannage rapide R2 :
 
 ### Stripe
 
+J’ai deux environnements de test.
+Il y a Turquoise Tunnel qui me sert en préprod=intégration=preview.
+Il y a Verdigris Beam qui est utilisé en local.
+
 Pour recevoir les webhooks Stripe en local :
+
+```bash
+stripe listen --forward-to localhost:4242/webhook
+```
+
+et en préprod (pas besoin normalement)
 
 ```bash
 stripe listen --forward-to localhost:3000/api/webhook

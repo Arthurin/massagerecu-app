@@ -1,8 +1,8 @@
 import { uploadInvoicePdfToR2 } from "@/lib/cloudflareR2";
 import {
-  generateNextIdentifiantFacture,
   getLivreRecettesByPaymentIntentId,
   insertLivreRecettesEntry,
+  insertLivreRecettesEntryWithAutoIdentifiant,
 } from "@/lib/db/livreRecettes";
 import { updateGiftCardInvoiceIdentifierByPaymentIntent } from "@/lib/db/cartecadeau";
 import {
@@ -95,8 +95,6 @@ function buildInvoiceFileName(
   return `Facture_${identifiantFacture}_Massage_Recu_${toSafeFileToken(clientNom)}.pdf`;
 }
 
-const MAX_GENERATED_IDENTIFIANT_ATTEMPTS = 3;
-
 async function reserveIdentifiantFacture({
   paymentIntentId,
   prefilledIdentifiantFacture,
@@ -151,45 +149,38 @@ async function reserveIdentifiantFacture({
         };
       }
     }
-  }
 
-  for (
-    let attempt = 1;
-    attempt <= MAX_GENERATED_IDENTIFIANT_ATTEMPTS;
-    attempt++
-  ) {
-    const candidate = await generateNextIdentifiantFacture();
-    const insertion = await insertLivreRecettesEntry({
-      dateEncaissement,
-      identifiantFacture: candidate,
-      clientNom,
-      naturePrestation,
-      montantEncaisse,
-      moyenPaiement,
-      paymentIntentId,
-    });
-
-    if (insertion.inserted) {
-      return {
-        identifiantFacture: candidate,
-        livreRecettesInserted: true,
-      };
-    }
-
-    if (insertion.reason === "duplicate_payment_intent") {
-      const existing = await getLivreRecettesByPaymentIntentId(paymentIntentId);
-      if (existing?.identifiantFacture) {
-        return {
-          identifiantFacture: existing.identifiantFacture,
-          livreRecettesInserted: true,
-        };
-      }
+    if (prefilledInsertion.reason === "duplicate_identifiant_facture") {
+      throw new Error(
+        `Identifiant facture pre-rempli deja utilise: ${prefilledCandidate}`,
+      );
     }
   }
 
-  throw new Error(
-    `Impossible de reserver un identifiant_facture unique apres ${MAX_GENERATED_IDENTIFIANT_ATTEMPTS} tentatives generees`,
-  );
+  const autoInsertion = await insertLivreRecettesEntryWithAutoIdentifiant({
+    dateEncaissement,
+    clientNom,
+    naturePrestation,
+    montantEncaisse,
+    moyenPaiement,
+    paymentIntentId,
+  });
+
+  if (autoInsertion.inserted) {
+    return {
+      identifiantFacture: autoInsertion.identifiantFacture,
+      livreRecettesInserted: true,
+    };
+  }
+
+  if (autoInsertion.reason === "duplicate_payment_intent") {
+    return {
+      identifiantFacture: autoInsertion.identifiantFacture,
+      livreRecettesInserted: true,
+    };
+  }
+
+  throw new Error("Reservation de l'identifiant_facture impossible");
 }
 
 export function extractAdministrationErrorContext(

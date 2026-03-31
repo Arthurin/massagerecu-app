@@ -112,36 +112,6 @@ CREATE TABLE IF NOT EXISTS livre_recettes (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE SEQUENCE IF NOT EXISTS livre_recettes_identifiant_facture_seq
-  START WITH 1
-  INCREMENT BY 1
-  MINVALUE 1;
-
-DO $$
-DECLARE
-  max_identifiant BIGINT;
-  sequence_last_value BIGINT;
-  target_value BIGINT;
-BEGIN
-  SELECT COALESCE(MAX(CAST(identifiant_facture AS BIGINT)), 0)
-  INTO max_identifiant
-  FROM livre_recettes
-  WHERE identifiant_facture ~ '^[0-9]+$';
-
-  SELECT last_value
-  INTO sequence_last_value
-  FROM livre_recettes_identifiant_facture_seq;
-
-  target_value := GREATEST(max_identifiant, sequence_last_value);
-
-  IF target_value <= 0 THEN
-    PERFORM setval('livre_recettes_identifiant_facture_seq', 1, false);
-  ELSE
-    PERFORM setval('livre_recettes_identifiant_facture_seq', target_value, true);
-  END IF;
-END
-$$;
-
 CREATE UNIQUE INDEX IF NOT EXISTS livre_recette_payment_intent_id_idx
   ON livre_recettes(payment_intent_id)
   WHERE payment_intent_id IS NOT NULL;
