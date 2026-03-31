@@ -21,6 +21,11 @@ Champ technique :
 
 - `payment_intent_id` (nullable, anti-doublon webhook)
 
+Lien avec les cartes cadeau :
+
+- `giftcards.identifiant_facture` référence `livre_recettes.identifiant_facture`
+- une ligne de `livre_recettes` peut exister sans carte cadeau
+
 Script de test d'insertion :
 
 - `npx tsx .\src\scripts\livre_recettes_insert_test.ts`

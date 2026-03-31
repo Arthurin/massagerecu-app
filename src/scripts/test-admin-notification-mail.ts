@@ -22,6 +22,7 @@ async function main() {
       invoicePdfGenerated: true,
       invoiceUploadedToR2: true,
       livreRecettesInserted: true,
+      giftcardLinkedToInvoice: true,
       customerEmailSent: true,
     },
     successMessage:

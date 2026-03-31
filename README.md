@@ -70,6 +70,12 @@ Colonne technique :
 
 - `payment_intent_id` (nullable, utilisée pour l'idempotence webhook)
 
+Liaison avec les cartes cadeau :
+
+- la table `giftcards` possède aussi `identifiant_facture`
+- cela relie explicitement chaque carte cadeau en ligne à son entrée comptable
+- des entrées `livre_recettes` peuvent exister sans carte cadeau (ex: prestation massage plus tard)
+
 Initialisation :
 
 1. Vérifier que `DATABASE_URL` est bien renseigné

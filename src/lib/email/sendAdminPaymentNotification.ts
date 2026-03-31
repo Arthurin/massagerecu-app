@@ -4,6 +4,7 @@ type ProcessingSteps = {
   invoicePdfGenerated?: boolean;
   invoiceUploadedToR2?: boolean;
   livreRecettesInserted?: boolean;
+  giftcardLinkedToInvoice?: boolean;
   customerEmailSent?: boolean;
 };
 
@@ -102,6 +103,12 @@ function buildTextBody(input: AdminPaymentNotificationInput): string {
     ),
   );
   lines.push(
+    formatStep(
+      "Liaison giftcard/facture",
+      input.processingSteps?.giftcardLinkedToInvoice,
+    ),
+  );
+  lines.push(
     formatStep("Envoi email client", input.processingSteps?.customerEmailSent),
   );
   lines.push("");
@@ -156,6 +163,7 @@ function buildHtmlBody(input: AdminPaymentNotificationInput): string {
             <li>${formatStep("Génération PDF facture", input.processingSteps?.invoicePdfGenerated)}</li>
             <li>${formatStep("Upload facture R2", input.processingSteps?.invoiceUploadedToR2)}</li>
             <li>${formatStep("Insertion livre_recettes", input.processingSteps?.livreRecettesInserted)}</li>
+            <li>${formatStep("Liaison giftcard/facture", input.processingSteps?.giftcardLinkedToInvoice)}</li>
             <li>${formatStep("Envoi email client", input.processingSteps?.customerEmailSent)}</li>
           </ul>
 
