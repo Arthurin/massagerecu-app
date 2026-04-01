@@ -10,8 +10,8 @@ if (!PRICE_2H || !PRICE_1H || !PRICE_1H30) {
 
 export const MASSAGE_CATALOG: Record<string, MassageCatalogItem> = {
   [PRICE_1H]: {
-    title: "Massage de 1h00",
-    description: "Carte cadeau pour un massage de 1h00.",
+    title: "Massage de 1h",
+    description: "Carte cadeau pour un massage de 1h.",
     unitPrice: 60,
     massagePriceId: PRICE_1H,
   },
@@ -22,8 +22,8 @@ export const MASSAGE_CATALOG: Record<string, MassageCatalogItem> = {
     massagePriceId: PRICE_1H30,
   },
   [PRICE_2H]: {
-    title: "Massage de 2h00",
-    description: "Carte cadeau pour un massage de 2h00.",
+    title: "Massage de 2h",
+    description: "Carte cadeau pour un massage de 2h.",
     unitPrice: 100,
     massagePriceId: PRICE_2H,
   },
