@@ -80,7 +80,7 @@ export default function CarteCadeauFlow() {
   return (
     <div
       ref={flowRef}
-      className="carte-cadeau-component gift-flow-container mx-auto px-4 px-sm-5 py-4"
+      className="carte-cadeau-component gift-flow-container mx-auto py-4"
     >
       {step !== 4 && step !== 1 && (
         <StepIndicator

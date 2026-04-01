@@ -13,7 +13,15 @@
   align-items: center;
   gap: 12px;
   text-align: center;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
+}
+
+.payment-success__intro-lead {
+  margin: 0 0 18px;
+}
+
+.payment-success__subtitle {
+  margin: 0 0 12px;
 }
 
 .payment-success__steps {
@@ -23,7 +31,9 @@
   border-radius: 14px;
   border: 1px solid #ededed;
   background: #fafafa;
-  margin-bottom: 18px;
+  margin: 15px 0 18px;
+  background: #e6fcff;
+  border: 1px solid #d1edf0;
 }
 
 .payment-success__step {
@@ -114,9 +124,13 @@
 }
 
 .payment-success__title {
-  margin: 0;
+  margin: 0 0 16px;
   font-size: 1.35rem;
-  font-weight: 600;
+  text-align: center;
+}
+
+.payment-success__paragraph {
+  margin: 0;
 }
 
 .payment-success__stack {
@@ -202,7 +216,13 @@
 
 @media (max-width: 640px) {
   .payment-success {
-    padding: 20px;
+    padding: 0;
+  }
+
+  .payment-success__title {
+    font-size: 1.15rem;
+    line-height: 1.2;
+    white-space: nowrap;
   }
 }
 
@@ -576,54 +596,48 @@
   .gift-hero {
     padding: 4rem 0 3.5rem;
   }
-
   .gift-hero__actions {
     flex-direction: column;
     align-items: center;
   }
-
   .gift-hero__visual {
     width: 100%;
   }
-
   .gift-flow__panel {
     padding: 0.9rem;
   }
-
   .gift-info__card {
     padding: 1.25rem;
     border-radius: 18px;
   }
-
   .gift-info__card h3 {
     font-size: 1.1rem;
     line-height: 1.25;
     margin-bottom: 0.75rem;
     text-wrap: balance;
   }
-
   .gift-info__steps {
     gap: 0.5rem;
     margin-bottom: 1rem;
   }
-
   .gift-info__steps li {
     grid-template-columns: 28px 1fr;
     gap: 0.6rem;
   }
-
   .gift-info__steps li::before {
     width: 26px;
     height: 26px;
     font-size: 0.85rem;
   }
-
   .gift-info__eco {
     padding: 0.85rem 1rem;
   }
-
   .gift-flow__panel .carte-cadeau-component {
-    padding: 0.65rem !important;
+    padding: 0 !important;
+  }
+  .gift-flow__panel .gift-flow-container {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
   }
 }
 .gift-info h2,
@@ -631,7 +645,6 @@
   position: relative;
   padding-bottom: 0.35rem;
 }
-
 .gift-info h2::after,
 .gift-flow h2::after {
   content: "";
@@ -643,26 +656,21 @@
   border-radius: 999px;
   background: rgba(198, 165, 107, 0.62);
 }
-
 .gift-flow-container {
   max-width: 32rem;
 }
-
 .gift-step-dot {
   width: 0.75rem;
   height: 0.75rem;
 }
-
 .gift-step-dot--current {
   box-shadow: 0 0 0 0.25rem
     color-mix(in srgb, var(--brand-primary) 20%, transparent);
 }
-
 .checkout-stack {
   display: grid;
   gap: 1.5rem;
 }
-
 .order-summary--divided > * + * {
   border-top: 1px solid #dee2e6;
 }

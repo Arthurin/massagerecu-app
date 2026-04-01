@@ -17,7 +17,7 @@ type PaymentStatus =
 
 type StepState = "pending" | "active" | "done" | "error";
 
-const MAX_RETRIES = 15;
+const MAX_RETRIES = 30;
 const RETRY_DELAY_MS = 1000;
 const INITIAL_DELAY_MS = 1500;
 
@@ -197,18 +197,19 @@ export default function PaymentSuccess({
       className={`payment-success payment-success--${statusTone}`}
       aria-live="polite"
     >
+      <h3 className="payment-success__title">Merci pour votre achat ✅</h3>
       {/* INTRO */}
-      <div className="payment-success__header">
-        <h3 className="payment-success__title">Merci pour votre achat ✅</h3>
-        <p>Votre paiement a bien été pris en compte.</p>
-        <p>
-          Vous pouvez quitter la page et poursuivre votre navigation, votre
-          carte cadeau vous sera envoyée par email une fois prête.
-        </p>
-      </div>
-      <p className="payment-success__hint">
-        <strong>Suivi de l’avancement</strong>
+      <p className="payment-success__intro-lead">
+        <strong>
+          Votre paiement a bien été pris en compte. <br />
+          Votre carte cadeau vous sera envoyée par email une fois prête.
+        </strong>
+        <br />
+        Le traitement de votre commande se fait en arrière-plan. <br />
+        Vous pouvez quitter cette page et poursuivre votre navigation.
       </p>
+
+      <h4>Suivi de l’avancement</h4>
 
       {/* ETAPES */}
       <div className="payment-success__steps" aria-label="Suivi du traitement">
@@ -243,15 +244,14 @@ export default function PaymentSuccess({
       {/* SUCCESS */}
       {isSuccess && (
         <div className="payment-success__stack">
-          <p>Votre carte cadeau est prête.</p>
-
           <div className="payment-success__panel payment-success__panel--success">
-            <p>
+            <p className="payment-success__paragraph">
               {email
-                ? "Elle vient d'être envoyée à :"
-                : "Elle vous sera envoyée par email dans quelques instants."}
+                ? "Votre carte cadeau vient d'être envoyée à : "
+                : "Votre carte cadeau vous a été envoyée par email."}
+
+              {email && <span className="payment-success__email">{email}</span>}
             </p>
-            {email && <p className="payment-success__email">{email}</p>}
           </div>
 
           <p className="payment-success__hint">
