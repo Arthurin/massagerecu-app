@@ -60,7 +60,7 @@ function formatEur(value: number): string {
   if (!Number.isFinite(value) || value <= 0) {
     throw new Error("montantEncaisse doit etre un nombre strictement positif");
   }
-  return `${value.toFixed(2).replace(".", ",")} €`;
+  return `${value.toFixed(0)} €`;
 }
 
 function formatStep(name: string, value?: boolean): string {

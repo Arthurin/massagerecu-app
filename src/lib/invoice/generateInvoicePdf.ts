@@ -1,4 +1,4 @@
-import { PDFDocument, PDFFont, StandardFonts, rgb } from "pdf-lib";
+﻿import { PDFDocument, PDFFont, StandardFonts, rgb } from "pdf-lib";
 
 export type InvoiceAddress = {
   line1: string;
@@ -71,7 +71,7 @@ function formatDate(value: Date): string {
 }
 
 function formatEur(value: number): string {
-  return `${value.toFixed(2)} EUR`;
+  return `${value.toFixed(0)} EUR`;
 }
 
 function sanitizeLine(value: string): string {
@@ -382,7 +382,7 @@ export async function generateInvoicePdf(
     size: 10,
   });
 
-  const totalAmount = Number((input.unitPriceEur * input.quantity).toFixed(2));
+  const totalAmount = Number((input.unitPriceEur * input.quantity).toFixed(0));
   drawTextLine(page, {
     text: formatEur(totalAmount),
     x: tableX + colDesc + colQty + colUnit + 8,

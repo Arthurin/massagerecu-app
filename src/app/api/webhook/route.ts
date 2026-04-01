@@ -422,8 +422,8 @@ function getGiftCardFullData(
   charge: Stripe.Charge,
   paymentId: string,
 ) {
-  const amountEur = Number((safePrice / 100).toFixed(2));
-  const price = amountEur.toFixed(2);
+  const amountEur = Number((safePrice / 100).toFixed(0));
+  const price = amountEur.toFixed(0);
   const dateCreation = new Date();
   const dateExpiration = new Date();
   dateExpiration.setMonth(dateExpiration.getMonth() + 6); // expire dans 6 mois

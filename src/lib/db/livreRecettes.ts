@@ -1,4 +1,4 @@
-import { pool } from "./pool";
+﻿import { pool } from "./pool";
 import { createLogger } from "@/lib/logger";
 
 const logger = createLogger("db.livre_recettes");
@@ -44,7 +44,7 @@ function normalizeAmount(value: number): number {
   if (!Number.isFinite(value) || value <= 0) {
     throw new Error("montantEncaisse doit etre un nombre strictement positif");
   }
-  return Number(value.toFixed(2));
+  return Number(value.toFixed(0));
 }
 
 function isUniqueViolationError(

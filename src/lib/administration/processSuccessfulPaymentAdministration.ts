@@ -1,4 +1,4 @@
-import { uploadInvoicePdfToR2 } from "@/lib/cloudflareR2";
+﻿import { uploadInvoicePdfToR2 } from "@/lib/cloudflareR2";
 import {
   getLivreRecettesByPaymentIntentId,
   insertLivreRecettesEntry,
@@ -70,7 +70,7 @@ function normalizeAmount(value: number): number {
   if (!Number.isFinite(value) || value <= 0) {
     throw new Error("montantEncaisse doit etre un nombre strictement positif");
   }
-  return Number(value.toFixed(2));
+  return Number(value.toFixed(0));
 }
 
 function toSafeFileToken(value: string): string {
