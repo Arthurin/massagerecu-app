@@ -60,7 +60,7 @@ Le livre de recettes est stocké en base de données dans la table `livre_recett
 Colonnes métier :
 
 - `date_encaissement`
-- `identifiant_facture` (numérique uniquement, ex: `000083`)
+- `numero_facture` (entier métier, séquentiel, unique, sans trou)
 - `client_nom`
 - `nature_prestation`
 - `montant_encaisse`
@@ -72,16 +72,28 @@ Colonne technique :
 
 Liaison avec les cartes cadeau :
 
-- le numéro de facture affiché est dérivé de `livre_recettes.id` (format 6 chiffres, ex: `000083`)
+- le numéro de facture est stocké dans `livre_recettes.numero_facture` (entier)
+- le format `000123` est appliqué uniquement dans le code lors du nommage PDF/affichage
 - la table `giftcards` utilise `livre_recettes_id` (FK vers `livre_recettes.id`)
 - cela relie explicitement chaque carte cadeau en ligne à son entrée comptable
 - des entrées `livre_recettes` peuvent exister sans carte cadeau (ex: prestation massage plus tard)
 
+Compteur de numérotation facture :
+
+- table `facture_counter` (ligne `id=1`) utilisée dans une transaction SQL atomique pour générer `numero_facture`
+
 Initialisation :
 
 1. Vérifier que `DATABASE_URL` est bien renseigné
-2. Exécuter `src/lib/db/schema.sql` dans Neon/PostgreSQL
-3. Vérifier que la table `livre_recettes` existe
+2. Si tu veux repartir de zéro (pré-prod/local), exécuter :
+
+```sql
+DROP TABLE IF EXISTS livre_recettes CASCADE;
+DROP TABLE IF EXISTS facture_counter;
+```
+
+3. Exécuter `src/lib/db/schema.sql` dans Neon/PostgreSQL
+4. Vérifier que les tables `livre_recettes` et `facture_counter` existent
 
 Insertion automatisée (test local) :
 

@@ -1,8 +1,8 @@
-﻿import { pool } from "./pool";
+import { pool } from "./pool";
 import { createLogger } from "@/lib/logger";
 
 const logger = createLogger("db.livre_recettes");
-const INVOICE_PAD_LENGTH = 6;
+const NUMERO_FACTURE_PAD_LENGTH = 6;
 
 export type LivreRecettesInsertInput = {
   dateEncaissement: Date;
@@ -17,13 +17,13 @@ export type LivreRecettesInsertResult =
   | {
       inserted: true;
       id: number;
-      identifiantFacture: string;
+      numeroFacture: number;
     }
   | {
       inserted: false;
       reason: "duplicate_payment_intent";
       existingId: number;
-      identifiantFacture: string;
+      numeroFacture: number;
     };
 
 function normalizeRequiredText(value: string, fieldName: string): string {
@@ -58,34 +58,34 @@ function isUniqueViolationError(
   );
 }
 
-export function formatIdentifiantFactureFromId(
-  id: number,
-  padLength = INVOICE_PAD_LENGTH,
+export function formatNumeroFacture(
+  numeroFacture: number,
+  padLength = NUMERO_FACTURE_PAD_LENGTH,
 ): string {
-  if (!Number.isInteger(id) || id <= 0) {
-    throw new Error("id facture invalide");
+  if (!Number.isInteger(numeroFacture) || numeroFacture <= 0) {
+    throw new Error("numeroFacture invalide");
   }
   if (!Number.isInteger(padLength) || padLength < 1 || padLength > 20) {
     throw new Error("padLength invalide");
   }
 
-  return String(id).padStart(padLength, "0");
+  return String(numeroFacture).padStart(padLength, "0");
 }
 
 export async function getLivreRecettesByPaymentIntentId(
   paymentIntentId: string,
-): Promise<{ id: number; identifiantFacture: string } | null> {
+): Promise<{ id: number; numeroFacture: number } | null> {
   const normalized = normalizeRequiredText(paymentIntentId, "paymentIntentId");
-  const result = await pool.query<{ id: number; identifiantFacture: string }>(
+  const result = await pool.query<{ id: number; numeroFacture: number }>(
     `
     SELECT
       id,
-      LPAD(id::text, $2, '0') AS "identifiantFacture"
+      numero_facture AS "numeroFacture"
     FROM livre_recettes
     WHERE payment_intent_id = $1
     LIMIT 1
     `,
-    [normalized, INVOICE_PAD_LENGTH],
+    [normalized],
   );
 
   return result.rows[0] ?? null;
@@ -106,39 +106,64 @@ export async function insertLivreRecettesEntry(
   const paymentIntentId = normalizeOptionalText(input.paymentIntentId);
   const montantEncaisse = normalizeAmount(input.montantEncaisse);
 
-  if (paymentIntentId) {
-    const existingByPaymentIntent =
-      await getLivreRecettesByPaymentIntentId(paymentIntentId);
-    if (existingByPaymentIntent) {
-      logger.audit({
-        event: "livre_recettes.duplicate_payment_intent_skip",
-        message: "Insertion ignoree, payment intent deja present",
-        paymentIntentId,
-        context: {
-          existingId: existingByPaymentIntent.id,
-          identifiantFacture: existingByPaymentIntent.identifiantFacture,
-        },
-      });
-
-      return {
-        inserted: false,
-        reason: "duplicate_payment_intent",
-        existingId: existingByPaymentIntent.id,
-        identifiantFacture: existingByPaymentIntent.identifiantFacture,
-      };
-    }
-  }
+  const client = await pool.connect();
+  let transactionOpen = false;
 
   try {
-    const result = await pool.query<{ id: number; identifiantFacture: string }>(
+    await client.query("BEGIN");
+    transactionOpen = true;
+
+    if (paymentIntentId) {
+      const existing = await client.query<{
+        id: number;
+        numeroFacture: number;
+      }>(
+        `
+        SELECT
+          id,
+          numero_facture AS "numeroFacture"
+        FROM livre_recettes
+        WHERE payment_intent_id = $1
+        LIMIT 1
+        `,
+        [paymentIntentId],
+      );
+
+      const existingRow = existing.rows[0];
+      if (existingRow) {
+        await client.query("ROLLBACK");
+        transactionOpen = false;
+
+        logger.audit({
+          event: "livre_recettes.duplicate_payment_intent_skip",
+          message: "Insertion ignoree, payment intent deja present",
+          paymentIntentId,
+          context: {
+            existingId: existingRow.id,
+            numeroFacture: existingRow.numeroFacture,
+          },
+        });
+
+        return {
+          inserted: false,
+          reason: "duplicate_payment_intent",
+          existingId: existingRow.id,
+          numeroFacture: existingRow.numeroFacture,
+        };
+      }
+    }
+
+    const result = await client.query<{ id: number; numeroFacture: number }>(
       `
-      WITH next_invoice_id AS (
-        SELECT nextval(pg_get_serial_sequence('livre_recettes', 'id')) AS invoice_id
+      WITH next AS (
+        UPDATE facture_counter
+        SET value = value + 1
+        WHERE id = 1
+        RETURNING value
       )
       INSERT INTO livre_recettes (
-        id,
+        numero_facture,
         date_encaissement,
-        identifiant_facture,
         client_nom,
         nature_prestation,
         montant_encaisse,
@@ -146,22 +171,15 @@ export async function insertLivreRecettesEntry(
         payment_intent_id
       )
       SELECT
-        invoice_id,
-        $1,
-        LPAD(invoice_id::text, $2, '0'),
-        $3,
-        $4,
-        $5,
-        $6,
-        $7
-      FROM next_invoice_id
+        value,
+        $1, $2, $3, $4, $5, $6
+      FROM next
       RETURNING
         id,
-        LPAD(id::text, $2, '0') AS "identifiantFacture"
+        numero_facture AS "numeroFacture"
       `,
       [
         input.dateEncaissement,
-        INVOICE_PAD_LENGTH,
         clientNom,
         naturePrestation,
         montantEncaisse,
@@ -171,9 +189,17 @@ export async function insertLivreRecettesEntry(
     );
 
     const inserted = result.rows[0];
-    if (!inserted?.id || !inserted.identifiantFacture) {
+    if (!inserted) {
+      throw new Error(
+        "Insertion livre_recettes impossible: facture_counter non initialise (id=1 manquant)",
+      );
+    }
+    if (!inserted.id || !inserted.numeroFacture) {
       throw new Error("Insertion livre_recettes echouee: valeurs manquantes");
     }
+
+    await client.query("COMMIT");
+    transactionOpen = false;
 
     logger.audit({
       event: "livre_recettes.entry_inserted",
@@ -181,7 +207,7 @@ export async function insertLivreRecettesEntry(
       paymentIntentId: paymentIntentId ?? undefined,
       context: {
         id: inserted.id,
-        identifiantFacture: inserted.identifiantFacture,
+        numeroFacture: inserted.numeroFacture,
         montantEncaisse,
         moyenPaiement,
       },
@@ -190,9 +216,14 @@ export async function insertLivreRecettesEntry(
     return {
       inserted: true,
       id: inserted.id,
-      identifiantFacture: inserted.identifiantFacture,
+      numeroFacture: inserted.numeroFacture,
     };
   } catch (error: unknown) {
+    if (transactionOpen) {
+      await client.query("ROLLBACK");
+      transactionOpen = false;
+    }
+
     if (paymentIntentId && isUniqueViolationError(error)) {
       const existingByPaymentIntent =
         await getLivreRecettesByPaymentIntentId(paymentIntentId);
@@ -204,7 +235,7 @@ export async function insertLivreRecettesEntry(
           paymentIntentId,
           context: {
             existingId: existingByPaymentIntent.id,
-            identifiantFacture: existingByPaymentIntent.identifiantFacture,
+            numeroFacture: existingByPaymentIntent.numeroFacture,
           },
         });
 
@@ -212,11 +243,13 @@ export async function insertLivreRecettesEntry(
           inserted: false,
           reason: "duplicate_payment_intent",
           existingId: existingByPaymentIntent.id,
-          identifiantFacture: existingByPaymentIntent.identifiantFacture,
+          numeroFacture: existingByPaymentIntent.numeroFacture,
         };
       }
     }
 
     throw error;
+  } finally {
+    client.release();
   }
 }

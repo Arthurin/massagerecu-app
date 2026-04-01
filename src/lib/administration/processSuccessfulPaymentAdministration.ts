@@ -1,6 +1,6 @@
-﻿import { uploadInvoicePdfToR2 } from "@/lib/cloudflareR2";
+import { uploadInvoicePdfToR2 } from "@/lib/cloudflareR2";
 import {
-  getLivreRecettesByPaymentIntentId,
+  formatNumeroFacture,
   insertLivreRecettesEntry,
 } from "@/lib/db/livreRecettes";
 import { updateGiftCardLivreRecettesIdByPaymentIntent } from "@/lib/db/cartecadeau";
@@ -33,7 +33,8 @@ export type ProcessSuccessfulPaymentAdministrationInput = {
 
 export type ProcessSuccessfulPaymentAdministrationResult = {
   livreRecettesId: number;
-  identifiantFacture: string;
+  numeroFacture: number;
+  numeroFactureFormate: string;
   r2Bucket: string | null;
   r2Key: string | null;
   processingSteps: AdministrationProcessingSteps;
@@ -42,7 +43,8 @@ export type ProcessSuccessfulPaymentAdministrationResult = {
 export type AdministrationProcessingErrorContext = {
   errorStep: string;
   livreRecettesId: number | null;
-  identifiantFacture: string | null;
+  numeroFacture: number | null;
+  numeroFactureFormate: string | null;
   r2Bucket: string | null;
   r2Key: string | null;
   processingSteps: AdministrationProcessingSteps;
@@ -83,13 +85,13 @@ function toSafeFileToken(value: string): string {
 }
 
 function buildInvoiceFileName(
-  identifiantFacture: string,
+  numeroFactureFormate: string,
   clientNom: string,
 ): string {
-  return `Facture_${identifiantFacture}_Massage_Recu_${toSafeFileToken(clientNom)}.pdf`;
+  return `Facture_${numeroFactureFormate}_Massage_Recu_${toSafeFileToken(clientNom)}.pdf`;
 }
 
-async function reserveIdentifiantFacture({
+async function reserveNumeroFacture({
   paymentIntentId,
   dateEncaissement,
   clientNom,
@@ -105,19 +107,9 @@ async function reserveIdentifiantFacture({
   moyenPaiement: string;
 }): Promise<{
   livreRecettesId: number;
-  identifiantFacture: string;
+  numeroFacture: number;
   livreRecettesInserted: boolean;
 }> {
-  const existingByPaymentIntent =
-    await getLivreRecettesByPaymentIntentId(paymentIntentId);
-  if (existingByPaymentIntent) {
-    return {
-      livreRecettesId: existingByPaymentIntent.id,
-      identifiantFacture: existingByPaymentIntent.identifiantFacture,
-      livreRecettesInserted: true,
-    };
-  }
-
   const insertion = await insertLivreRecettesEntry({
     dateEncaissement,
     clientNom,
@@ -130,7 +122,7 @@ async function reserveIdentifiantFacture({
   if (insertion.inserted) {
     return {
       livreRecettesId: insertion.id,
-      identifiantFacture: insertion.identifiantFacture,
+      numeroFacture: insertion.numeroFacture,
       livreRecettesInserted: true,
     };
   }
@@ -138,12 +130,12 @@ async function reserveIdentifiantFacture({
   if (insertion.reason === "duplicate_payment_intent") {
     return {
       livreRecettesId: insertion.existingId,
-      identifiantFacture: insertion.identifiantFacture,
+      numeroFacture: insertion.numeroFacture,
       livreRecettesInserted: true,
     };
   }
 
-  throw new Error("Reservation de la facture impossible");
+  throw new Error("Reservation du numero de facture impossible");
 }
 
 export function extractAdministrationErrorContext(
@@ -181,14 +173,15 @@ export async function processSuccessfulPaymentAdministration(
     customerEmailSent: input.customerEmailSent,
   };
 
-  let currentStep = "reserve_identifiant_facture";
+  let currentStep = "reserve_numero_facture";
   let livreRecettesId: number | null = null;
-  let identifiantFacture: string | null = null;
+  let numeroFacture: number | null = null;
+  let numeroFactureFormate: string | null = null;
   let r2Bucket: string | null = null;
   let r2Key: string | null = null;
 
   try {
-    const reserved = await reserveIdentifiantFacture({
+    const reserved = await reserveNumeroFacture({
       paymentIntentId,
       dateEncaissement: input.dateEncaissement,
       clientNom,
@@ -197,7 +190,8 @@ export async function processSuccessfulPaymentAdministration(
       moyenPaiement,
     });
     livreRecettesId = reserved.livreRecettesId;
-    identifiantFacture = reserved.identifiantFacture;
+    numeroFacture = reserved.numeroFacture;
+    numeroFactureFormate = formatNumeroFacture(numeroFacture);
     steps.livreRecettesInserted = reserved.livreRecettesInserted;
 
     currentStep = "link_giftcard_to_livre_recettes";
@@ -214,7 +208,7 @@ export async function processSuccessfulPaymentAdministration(
 
     currentStep = "generate_invoice_pdf";
     const invoicePdfBytes = await generateInvoicePdf({
-      invoiceNumber: identifiantFacture,
+      invoiceNumber: numeroFactureFormate,
       issueDate: new Date(),
       saleOrServiceDate: input.dateEncaissement,
       customerName: clientNom,
@@ -227,7 +221,7 @@ export async function processSuccessfulPaymentAdministration(
 
     currentStep = "upload_invoice_to_r2";
     const uploadResult = await uploadInvoicePdfToR2({
-      fileName: buildInvoiceFileName(identifiantFacture, clientNom),
+      fileName: buildInvoiceFileName(numeroFactureFormate, clientNom),
       pdfBytes: invoicePdfBytes,
     });
     steps.invoiceUploadedToR2 = true;
@@ -236,7 +230,8 @@ export async function processSuccessfulPaymentAdministration(
 
     return {
       livreRecettesId,
-      identifiantFacture,
+      numeroFacture,
+      numeroFactureFormate,
       r2Bucket,
       r2Key,
       processingSteps: steps,
@@ -246,7 +241,8 @@ export async function processSuccessfulPaymentAdministration(
     throw new AdministrationProcessingError(message, {
       errorStep: currentStep,
       livreRecettesId,
-      identifiantFacture,
+      numeroFacture,
+      numeroFactureFormate,
       r2Bucket,
       r2Key,
       processingSteps: steps,

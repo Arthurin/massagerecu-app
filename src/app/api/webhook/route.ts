@@ -15,7 +15,7 @@ import { MASSAGE_CATALOG } from "@/lib/catalog/massageCatalog";
 import { extractFromStripeMetadata } from "@/lib/stripe/metaData";
 import { StripeCarteCadeauMetadata } from "@/lib/stripe/types";
 import { MassageCatalogItem } from "@/lib/catalog/types";
-import { formatIdentifiantFactureFromId } from "@/lib/db/livreRecettes";
+import { getLivreRecettesByPaymentIntentId } from "@/lib/db/livreRecettes";
 
 import {
   createGiftcard,
@@ -288,7 +288,7 @@ async function handlePaymentIntentSucceeded(
       await sendAdminPaymentNotification({
         status: "success",
         paymentIntentId,
-        identifiantFacture: administrationResult.identifiantFacture,
+        numeroFacture: administrationResult.numeroFacture,
         clientNom: data.buyerName,
         clientEmail: data.buyerEmail,
         montantEncaisse: data.amountEur,
@@ -321,7 +321,7 @@ async function handlePaymentIntentSucceeded(
         paymentIntentId,
         giftcardId: giftId,
         context: {
-          identifiantFacture: administrationResult.identifiantFacture,
+          numeroFacture: administrationResult.numeroFacture,
         },
       });
     } catch (err: unknown) {
@@ -336,12 +336,12 @@ async function handlePaymentIntentSucceeded(
         customerEmailSent,
       };
 
-      const identifiantFactureForAdmin =
-        administrationContext?.identifiantFacture ??
-        (existingGiftcard?.livreRecettesId
-          ? formatIdentifiantFactureFromId(existingGiftcard.livreRecettesId)
-          : null) ??
-        "INCONNU";
+      let numeroFactureForAdmin = administrationContext?.numeroFacture ?? null;
+      if (numeroFactureForAdmin === null) {
+        const existingLivreRecettes =
+          await getLivreRecettesByPaymentIntentId(paymentIntentId);
+        numeroFactureForAdmin = existingLivreRecettes?.numeroFacture ?? null;
+      }
       const errorStep =
         administrationContext?.errorStep ?? "giftcard_pdf_or_email";
 
@@ -349,7 +349,7 @@ async function handlePaymentIntentSucceeded(
         await sendAdminPaymentNotification({
           status: "error",
           paymentIntentId,
-          identifiantFacture: identifiantFactureForAdmin,
+          numeroFacture: numeroFactureForAdmin,
           clientNom: data.buyerName,
           clientEmail: data.buyerEmail,
           montantEncaisse: data.amountEur,

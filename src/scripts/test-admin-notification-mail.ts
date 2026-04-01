@@ -9,7 +9,7 @@ async function main() {
   await sendAdminPaymentNotification({
     status: "success",
     paymentIntentId: `pi_test_${now.getTime()}`,
-    identifiantFacture: `TEST-${now.getFullYear()}-${now.getTime()}`,
+    numeroFacture: 123,
     clientNom: "Client Test",
     clientEmail: "client.test@example.com",
     montantEncaisse: 60,

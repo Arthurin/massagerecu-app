@@ -1,4 +1,5 @@
 import { sendMail } from "@/lib/email/mailer";
+import { formatNumeroFacture } from "@/lib/db/livreRecettes";
 
 type ProcessingSteps = {
   invoicePdfGenerated?: boolean;
@@ -10,7 +11,7 @@ type ProcessingSteps = {
 
 type BaseInput = {
   paymentIntentId: string;
-  identifiantFacture: string;
+  numeroFacture: number | null;
   clientNom: string;
   clientEmail?: string | null;
   montantEncaisse: number;
@@ -49,6 +50,19 @@ function normalizeText(value: string, fieldName: string): string {
   return normalized;
 }
 
+function normalizeNumeroFacture(value: number | null): number | null {
+  if (value === null) return null;
+  if (!Number.isInteger(value) || value <= 0) {
+    throw new Error("numeroFacture doit etre un entier strictement positif");
+  }
+  return value;
+}
+
+function formatNumeroFactureDisplay(value: number | null): string {
+  if (value === null) return "INCONNU";
+  return formatNumeroFacture(value);
+}
+
 function formatDateFr(date: Date): string {
   const day = String(date.getDate()).padStart(2, "0");
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -70,6 +84,7 @@ function formatStep(name: string, value?: boolean): string {
 }
 
 function buildTextBody(input: AdminPaymentNotificationInput): string {
+  const numeroFactureDisplay = formatNumeroFactureDisplay(input.numeroFacture);
   const lines: string[] = [];
 
   lines.push("Notification de traitement paiement");
@@ -81,7 +96,7 @@ function buildTextBody(input: AdminPaymentNotificationInput): string {
   lines.push(`Email client: ${input.clientEmail || "non renseigne"}`);
   lines.push(`Nature de prestation: ${input.naturePrestation}`);
   lines.push(`Moyen de paiement: ${input.moyenPaiement}`);
-  lines.push(`Identifiant facture: ${input.identifiantFacture}`);
+  lines.push(`Numero facture: ${numeroFactureDisplay}`);
   lines.push(`PaymentIntent: ${input.paymentIntentId}`);
   lines.push(`R2 bucket: ${input.r2Bucket || "non renseigne"}`);
   lines.push(`R2 key: ${input.r2Key || "non renseigne"}`);
@@ -121,18 +136,19 @@ function buildTextBody(input: AdminPaymentNotificationInput): string {
   }
 
   lines.push("");
-  lines.push("Massage Reçu");
+  lines.push("Massage Recu");
 
   return lines.join("\n");
 }
 
 function buildHtmlBody(input: AdminPaymentNotificationInput): string {
+  const numeroFactureDisplay = formatNumeroFactureDisplay(input.numeroFacture);
   const statusColor = input.status === "success" ? "#1f7a3e" : "#a33131";
-  const statusLabel = input.status === "success" ? "SUCCÈS" : "ERREUR";
+  const statusLabel = input.status === "success" ? "SUCCES" : "ERREUR";
   const resultText =
     input.status === "success"
-      ? input.successMessage || "Traitement terminé avec succès."
-      : `Étape en erreur: ${input.errorStep || "non renseignée"}<br/>Erreur: ${input.errorMessage}`;
+      ? input.successMessage || "Traitement termine avec succes."
+      : `Etape en erreur: ${input.errorStep || "non renseignee"}<br/>Erreur: ${input.errorMessage}`;
 
   return `
 <!doctype html>
@@ -150,15 +166,15 @@ function buildHtmlBody(input: AdminPaymentNotificationInput): string {
           <p style="margin:0 0 8px 0;">Date d'encaissement: <strong>${formatDateFr(input.dateEncaissement)}</strong></p>
           <p style="margin:0 0 8px 0;">Montant: <strong>${formatEur(input.montantEncaisse)}</strong></p>
           <p style="margin:0 0 8px 0;">Client: <strong>${input.clientNom}</strong></p>
-          <p style="margin:0 0 8px 0;">Email client: <strong>${input.clientEmail || "non renseigné"}</strong></p>
+          <p style="margin:0 0 8px 0;">Email client: <strong>${input.clientEmail || "non renseigne"}</strong></p>
           <p style="margin:0 0 8px 0;">Nature de prestation: <strong>${input.naturePrestation}</strong></p>
           <p style="margin:0 0 8px 0;">Moyen de paiement: <strong>${input.moyenPaiement}</strong></p>
-          <p style="margin:0 0 8px 0;">Identifiant facture: <strong>${input.identifiantFacture}</strong></p>
+          <p style="margin:0 0 8px 0;">Numero facture: <strong>${numeroFactureDisplay}</strong></p>
           <p style="margin:0 0 8px 0;">PaymentIntent: <strong>${input.paymentIntentId}</strong></p>
-          <p style="margin:0 0 8px 0;">R2 bucket: <strong>${input.r2Bucket || "non renseigné"}</strong></p>
-          <p style="margin:0 0 16px 0;">R2 key: <strong>${input.r2Key || "non renseigné"}</strong></p>
+          <p style="margin:0 0 8px 0;">R2 bucket: <strong>${input.r2Bucket || "non renseigne"}</strong></p>
+          <p style="margin:0 0 16px 0;">R2 key: <strong>${input.r2Key || "non renseigne"}</strong></p>
 
-          <h2 style="margin:0 0 8px 0;font-size:16px;color:#1f2937;">Suivi des étapes</h2>
+          <h2 style="margin:0 0 8px 0;font-size:16px;color:#1f2937;">Suivi des etapes</h2>
           <ul style="margin:0 0 16px 18px;padding:0;">
             <li>${formatStep("Génération PDF facture", input.processingSteps?.invoicePdfGenerated)}</li>
             <li>${formatStep("Upload facture R2", input.processingSteps?.invoiceUploadedToR2)}</li>
@@ -181,24 +197,21 @@ export async function sendAdminPaymentNotification(
 ) {
   const to = requiredEnv("ENV_MAIL_NOTIFICATIONS");
   const normalizedClientName = normalizeText(input.clientNom, "clientNom");
-  const normalizedInvoiceId = normalizeText(
-    input.identifiantFacture,
-    "identifiantFacture",
-  );
   const normalizedPaymentIntent = normalizeText(
     input.paymentIntentId,
     "paymentIntentId",
   );
+  const normalizedNumeroFacture = normalizeNumeroFacture(input.numeroFacture);
 
   const payload: AdminPaymentNotificationInput = {
     ...input,
     clientNom: normalizedClientName,
-    identifiantFacture: normalizedInvoiceId,
     paymentIntentId: normalizedPaymentIntent,
+    numeroFacture: normalizedNumeroFacture,
   };
 
   const prefix = payload.status === "success" ? "SUCCES" : "ERREUR";
-  const subject = `[ADMIN][${prefix}] Paiement ${payload.identifiantFacture}`;
+  const subject = `[ADMIN][${prefix}] Paiement ${formatNumeroFactureDisplay(payload.numeroFacture)}`;
 
   await sendMail({
     to,
