@@ -127,6 +127,35 @@ function drawTextLine(
   });
 }
 
+function drawRightAlignedText(
+  page: import("pdf-lib").PDFPage,
+  {
+    text,
+    rightX,
+    y,
+    font,
+    size,
+    color,
+  }: {
+    text: string;
+    rightX: number;
+    y: number;
+    font: PDFFont;
+    size: number;
+    color?: { red: number; green: number; blue: number };
+  },
+): void {
+  const textWidth = font.widthOfTextAtSize(text, size);
+  drawTextLine(page, {
+    text,
+    x: rightX - textWidth,
+    y,
+    font,
+    size,
+    color,
+  });
+}
+
 function drawBlock(
   page: import("pdf-lib").PDFPage,
   lines: string[],
@@ -217,25 +246,27 @@ export async function generateInvoicePdf(
   });
 
   const headerMetaX = PAGE_WIDTH - RIGHT_MARGIN - 210;
+  const headerMetaSize = 11;
+
   drawTextLine(page, {
-    text: `Facture n°: ${sanitizeLine(input.invoiceNumber)}`,
+    text: `Facture n° : ${sanitizeLine(input.invoiceNumber)}`,
     x: headerMetaX,
     y: y - 4,
     font: fontRegular,
-    size: 11,
+    size: headerMetaSize,
   });
   drawTextLine(page, {
-    text: `Date d'émission: ${formatDate(input.issueDate)}`,
+    text: `Date d'émission : ${formatDate(input.issueDate)}`,
     x: headerMetaX,
     y: y - 20,
     font: fontRegular,
-    size: 11,
+    size: headerMetaSize,
   });
-  const saleDateLabel = "Date de la vente ou de la prestation de services :";
+  const saleDateLabel = "Date de la vente ou de la prestation de";
   const saleDateLabelLines = wrapText({
     text: saleDateLabel,
     font: fontRegular,
-    size: 10,
+    size: headerMetaSize,
     maxWidth: 205,
   });
   let saleDateY = y - 36;
@@ -245,16 +276,16 @@ export async function generateInvoicePdf(
       x: headerMetaX,
       y: saleDateY,
       font: fontRegular,
-      size: 10,
+      size: headerMetaSize,
     });
     saleDateY -= 12;
   }
   drawTextLine(page, {
-    text: formatDate(input.saleOrServiceDate),
+    text: `services : ${formatDate(input.saleOrServiceDate)}`,
     x: headerMetaX,
     y: saleDateY,
     font: fontRegular,
-    size: 11,
+    size: headerMetaSize,
   });
 
   y -= 56;
@@ -394,16 +425,17 @@ export async function generateInvoicePdf(
   y -= rowHeight + 28;
 
   const totalsX = tableX + colDesc + colQty;
+  const totalsValueRightX = tableX + tableWidth - 8;
   drawTextLine(page, {
-    text: "Total HT:",
+    text: "Total HT :",
     x: totalsX,
     y,
     font: fontBold,
     size: 11,
   });
-  drawTextLine(page, {
+  drawRightAlignedText(page, {
     text: formatEur(totalAmount),
-    x: totalsX + 120,
+    rightX: totalsValueRightX,
     y,
     font: fontRegular,
     size: 11,
@@ -411,15 +443,15 @@ export async function generateInvoicePdf(
   y -= 16;
 
   drawTextLine(page, {
-    text: "TVA:",
+    text: "TVA :",
     x: totalsX,
     y,
     font: fontBold,
     size: 11,
   });
-  drawTextLine(page, {
+  drawRightAlignedText(page, {
     text: "0.00 EUR",
-    x: totalsX + 120,
+    rightX: totalsValueRightX,
     y,
     font: fontRegular,
     size: 11,
@@ -427,15 +459,15 @@ export async function generateInvoicePdf(
   y -= 16;
 
   drawTextLine(page, {
-    text: "Total TTC:",
+    text: "Total TTC :",
     x: totalsX,
     y,
     font: fontBold,
     size: 11,
   });
-  drawTextLine(page, {
+  drawRightAlignedText(page, {
     text: formatEur(totalAmount),
-    x: totalsX + 120,
+    rightX: totalsValueRightX,
     y,
     font: fontBold,
     size: 11,
