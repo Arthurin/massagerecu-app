@@ -5,12 +5,9 @@ dotenv.config({ path: ".env.local" });
 
 async function main() {
   const now = new Date();
-  const year = now.getFullYear();
-  const testInvoiceNumber = `TEST-${year}-${now.getTime()}`;
 
   const result = await insertLivreRecettesEntry({
     dateEncaissement: now,
-    identifiantFacture: testInvoiceNumber,
     clientNom: "Client Test",
     naturePrestation: "carte cadeau",
     montantEncaisse: 60,

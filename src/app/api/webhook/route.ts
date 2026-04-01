@@ -15,6 +15,7 @@ import { MASSAGE_CATALOG } from "@/lib/catalog/massageCatalog";
 import { extractFromStripeMetadata } from "@/lib/stripe/metaData";
 import { StripeCarteCadeauMetadata } from "@/lib/stripe/types";
 import { MassageCatalogItem } from "@/lib/catalog/types";
+import { formatIdentifiantFactureFromId } from "@/lib/db/livreRecettes";
 
 import {
   createGiftcard,
@@ -224,7 +225,7 @@ async function handlePaymentIntentSucceeded(
       const giftcard: GiftCardInsert = {
         id: giftId,
         paymentIntentId,
-        identifiantFacture: null,
+        livreRecettesId: null,
         buyerName: data.buyerName,
         recipientName: data.recipientName,
         dateCreation: data.dateCreation,
@@ -271,8 +272,6 @@ async function handlePaymentIntentSucceeded(
       const administrationResult = await processSuccessfulPaymentAdministration(
         {
           paymentIntentId,
-          prefilledIdentifiantFacture:
-            existingGiftcard?.identifiantFacture ?? null,
           clientNom: data.buyerName,
           clientAddress: data.buyerAddress,
           naturePrestation,
@@ -339,7 +338,9 @@ async function handlePaymentIntentSucceeded(
 
       const identifiantFactureForAdmin =
         administrationContext?.identifiantFacture ??
-        existingGiftcard?.identifiantFacture ??
+        (existingGiftcard?.livreRecettesId
+          ? formatIdentifiantFactureFromId(existingGiftcard.livreRecettesId)
+          : null) ??
         "INCONNU";
       const errorStep =
         administrationContext?.errorStep ?? "giftcard_pdf_or_email";

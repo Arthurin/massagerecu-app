@@ -1,4 +1,4 @@
-## Getting Started
+﻿## Getting Started
 
 ```bash
 npm run dev
@@ -60,7 +60,7 @@ Le livre de recettes est stocké en base de données dans la table `livre_recett
 Colonnes métier :
 
 - `date_encaissement`
-- `identifiant_facture`
+- `identifiant_facture` (numérique uniquement, ex: `000083`)
 - `client_nom`
 - `nature_prestation`
 - `montant_encaisse`
@@ -72,7 +72,8 @@ Colonne technique :
 
 Liaison avec les cartes cadeau :
 
-- la table `giftcards` possède aussi `identifiant_facture`
+- le numéro de facture affiché est dérivé de `livre_recettes.id` (format 6 chiffres, ex: `000083`)
+- la table `giftcards` utilise `livre_recettes_id` (FK vers `livre_recettes.id`)
 - cela relie explicitement chaque carte cadeau en ligne à son entrée comptable
 - des entrées `livre_recettes` peuvent exister sans carte cadeau (ex: prestation massage plus tard)
 
@@ -161,14 +162,10 @@ Il y a Verdigris Beam qui est utilisé en local.
 Pour recevoir les webhooks Stripe en local :
 
 ```bash
-stripe listen --forward-to localhost:4242/webhook
-```
-
-et en préprod (pas besoin normalement)
-
-```bash
 stripe listen --forward-to localhost:3000/api/webhook
 ```
+
+et si jamais il y a besois de changer d’environnement de test pour aller sur Turquoise Tunnel par exemple il faut se relogger mais normalement en local on va tester uniquement avec Verdigris Beam.
 
 Connexion (à faire tous les 90 jours environ) :
 

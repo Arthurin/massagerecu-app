@@ -11,7 +11,7 @@ Le livre de recettes est stocké dans la table `livre_recettes`.
 Champs métier :
 
 - `date_encaissement`
-- `identifiant_facture`
+- `identifiant_facture` (numérique uniquement, ex: `000083`)
 - `client_nom`
 - `nature_prestation`
 - `montant_encaisse`
@@ -23,7 +23,8 @@ Champ technique :
 
 Lien avec les cartes cadeau :
 
-- `giftcards.identifiant_facture` référence `livre_recettes.identifiant_facture`
+- numéro de facture affiché dérivé de `livre_recettes.id` (format 6 chiffres)
+- `giftcards.livre_recettes_id` référence `livre_recettes.id`
 - une ligne de `livre_recettes` peut exister sans carte cadeau
 
 Script de test d'insertion :

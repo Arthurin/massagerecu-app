@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS giftcards (
   id TEXT PRIMARY KEY, -- ex: 260127.1
   payment_intent_id TEXT UNIQUE, -- idempotence Stripe, nullable (vente physique possible)
-  identifiant_facture TEXT,
+  livre_recettes_id BIGINT,
   buyer_name TEXT,
   recipient_name TEXT,
   date_creation DATE NOT NULL,
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS giftcards (
 );
 
 ALTER TABLE giftcards
-ADD COLUMN IF NOT EXISTS identifiant_facture TEXT;
+ADD COLUMN IF NOT EXISTS livre_recettes_id BIGINT;
 
 -- Index pour vérifications d’expiration
 CREATE INDEX IF NOT EXISTS idx_cartecadeau_date_expiration
@@ -119,21 +119,73 @@ CREATE UNIQUE INDEX IF NOT EXISTS livre_recette_payment_intent_id_idx
 CREATE INDEX IF NOT EXISTS livre_recette_date_encaissement_idx
   ON livre_recettes(date_encaissement DESC);
 
-CREATE UNIQUE INDEX IF NOT EXISTS giftcards_identifiant_facture_idx
-  ON giftcards(identifiant_facture)
-  WHERE identifiant_facture IS NOT NULL;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'livre_recettes_identifiant_facture_numeric_ck'
+  ) THEN
+    ALTER TABLE livre_recettes
+    ADD CONSTRAINT livre_recettes_identifiant_facture_numeric_ck
+      CHECK (identifiant_facture ~ '^[0-9]{1,20}$')
+      NOT VALID;
+  END IF;
+END
+$$;
+
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'giftcards_identifiant_facture_fk'
+  ) THEN
+    ALTER TABLE giftcards
+    DROP CONSTRAINT giftcards_identifiant_facture_fk;
+  END IF;
+END
+$$;
+
+DROP INDEX IF EXISTS giftcards_identifiant_facture_idx;
+
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'giftcards'
+      AND column_name = 'identifiant_facture'
+  ) THEN
+    UPDATE giftcards AS g
+    SET livre_recettes_id = lr.id
+    FROM livre_recettes AS lr
+    WHERE g.livre_recettes_id IS NULL
+      AND g.identifiant_facture IS NOT NULL
+      AND lr.identifiant_facture = g.identifiant_facture;
+
+    ALTER TABLE giftcards
+    DROP COLUMN identifiant_facture;
+  END IF;
+END
+$$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS giftcards_livre_recettes_id_idx
+  ON giftcards(livre_recettes_id)
+  WHERE livre_recettes_id IS NOT NULL;
 
 DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1
     FROM pg_constraint
-    WHERE conname = 'giftcards_identifiant_facture_fk'
+    WHERE conname = 'giftcards_livre_recettes_id_fk'
   ) THEN
     ALTER TABLE giftcards
-    ADD CONSTRAINT giftcards_identifiant_facture_fk
-      FOREIGN KEY (identifiant_facture)
-      REFERENCES livre_recettes(identifiant_facture)
+    ADD CONSTRAINT giftcards_livre_recettes_id_fk
+      FOREIGN KEY (livre_recettes_id)
+      REFERENCES livre_recettes(id)
       ON UPDATE CASCADE
       ON DELETE SET NULL;
   END IF;

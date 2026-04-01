@@ -3,7 +3,7 @@ import { pool } from "./pool";
 export interface GiftCardInsert {
   id: string;
   paymentIntentId: string | null;
-  identifiantFacture?: string | null;
+  livreRecettesId?: number | null;
 
   buyerName: string | null;
   recipientName: string | null;
@@ -62,7 +62,7 @@ export async function createGiftcard(data: GiftCardInsert) {
     INSERT INTO giftcards (
       id,
       payment_intent_id,
-      identifiant_facture,
+      livre_recettes_id,
       buyer_name,
       recipient_name,
       date_creation,
@@ -87,7 +87,7 @@ export async function createGiftcard(data: GiftCardInsert) {
     [
       data.id,
       data.paymentIntentId,
-      data.identifiantFacture ?? null,
+      data.livreRecettesId ?? null,
 
       data.buyerName,
       data.recipientName,
@@ -121,7 +121,7 @@ export async function getGiftcardByPaymentIntent(paymentIntentId: string) {
       id,
       email,
       status,
-      identifiant_facture AS "identifiantFacture"
+      livre_recettes_id AS "livreRecettesId"
     FROM giftcards
     WHERE payment_intent_id = $1
     `,
@@ -131,17 +131,17 @@ export async function getGiftcardByPaymentIntent(paymentIntentId: string) {
   return res.rows[0] ?? null;
 }
 
-export async function updateGiftCardInvoiceIdentifierByPaymentIntent(
+export async function updateGiftCardLivreRecettesIdByPaymentIntent(
   paymentIntentId: string,
-  identifiantFacture: string,
+  livreRecettesId: number,
 ) {
   const res = await pool.query(
     `
     UPDATE giftcards
-    SET identifiant_facture = $1
+    SET livre_recettes_id = $1
     WHERE payment_intent_id = $2
     `,
-    [identifiantFacture, paymentIntentId],
+    [livreRecettesId, paymentIntentId],
   );
 
   return res.rowCount ?? 0;

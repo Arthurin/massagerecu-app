@@ -2,9 +2,8 @@ import { uploadInvoicePdfToR2 } from "@/lib/cloudflareR2";
 import {
   getLivreRecettesByPaymentIntentId,
   insertLivreRecettesEntry,
-  insertLivreRecettesEntryWithAutoIdentifiant,
 } from "@/lib/db/livreRecettes";
-import { updateGiftCardInvoiceIdentifierByPaymentIntent } from "@/lib/db/cartecadeau";
+import { updateGiftCardLivreRecettesIdByPaymentIntent } from "@/lib/db/cartecadeau";
 import {
   InvoiceAddress,
   generateInvoicePdf,
@@ -20,7 +19,6 @@ export type AdministrationProcessingSteps = {
 
 export type ProcessSuccessfulPaymentAdministrationInput = {
   paymentIntentId: string;
-  prefilledIdentifiantFacture?: string | null;
   clientNom: string;
   clientAddress?: InvoiceAddress | null;
   naturePrestation: string;
@@ -34,6 +32,7 @@ export type ProcessSuccessfulPaymentAdministrationInput = {
 };
 
 export type ProcessSuccessfulPaymentAdministrationResult = {
+  livreRecettesId: number;
   identifiantFacture: string;
   r2Bucket: string | null;
   r2Key: string | null;
@@ -42,6 +41,7 @@ export type ProcessSuccessfulPaymentAdministrationResult = {
 
 export type AdministrationProcessingErrorContext = {
   errorStep: string;
+  livreRecettesId: number | null;
   identifiantFacture: string | null;
   r2Bucket: string | null;
   r2Key: string | null;
@@ -64,12 +64,6 @@ function normalizeRequiredText(value: string, fieldName: string): string {
     throw new Error(`${fieldName} est obligatoire`);
   }
   return normalized;
-}
-
-function normalizeOptionalText(value?: string | null): string | null {
-  if (!value) return null;
-  const normalized = value.replace(/\s+/g, " ").trim();
-  return normalized || null;
 }
 
 function normalizeAmount(value: number): number {
@@ -97,7 +91,6 @@ function buildInvoiceFileName(
 
 async function reserveIdentifiantFacture({
   paymentIntentId,
-  prefilledIdentifiantFacture,
   dateEncaissement,
   clientNom,
   naturePrestation,
@@ -105,59 +98,27 @@ async function reserveIdentifiantFacture({
   moyenPaiement,
 }: {
   paymentIntentId: string;
-  prefilledIdentifiantFacture?: string | null;
   dateEncaissement: Date;
   clientNom: string;
   naturePrestation: string;
   montantEncaisse: number;
   moyenPaiement: string;
-}): Promise<{ identifiantFacture: string; livreRecettesInserted: boolean }> {
+}): Promise<{
+  livreRecettesId: number;
+  identifiantFacture: string;
+  livreRecettesInserted: boolean;
+}> {
   const existingByPaymentIntent =
     await getLivreRecettesByPaymentIntentId(paymentIntentId);
   if (existingByPaymentIntent) {
     return {
+      livreRecettesId: existingByPaymentIntent.id,
       identifiantFacture: existingByPaymentIntent.identifiantFacture,
       livreRecettesInserted: true,
     };
   }
 
-  const prefilledCandidate = normalizeOptionalText(prefilledIdentifiantFacture);
-  if (prefilledCandidate) {
-    const prefilledInsertion = await insertLivreRecettesEntry({
-      dateEncaissement,
-      identifiantFacture: prefilledCandidate,
-      clientNom,
-      naturePrestation,
-      montantEncaisse,
-      moyenPaiement,
-      paymentIntentId,
-    });
-
-    if (prefilledInsertion.inserted) {
-      return {
-        identifiantFacture: prefilledCandidate,
-        livreRecettesInserted: true,
-      };
-    }
-
-    if (prefilledInsertion.reason === "duplicate_payment_intent") {
-      const existing = await getLivreRecettesByPaymentIntentId(paymentIntentId);
-      if (existing?.identifiantFacture) {
-        return {
-          identifiantFacture: existing.identifiantFacture,
-          livreRecettesInserted: true,
-        };
-      }
-    }
-
-    if (prefilledInsertion.reason === "duplicate_identifiant_facture") {
-      throw new Error(
-        `Identifiant facture pre-rempli deja utilise: ${prefilledCandidate}`,
-      );
-    }
-  }
-
-  const autoInsertion = await insertLivreRecettesEntryWithAutoIdentifiant({
+  const insertion = await insertLivreRecettesEntry({
     dateEncaissement,
     clientNom,
     naturePrestation,
@@ -166,21 +127,23 @@ async function reserveIdentifiantFacture({
     paymentIntentId,
   });
 
-  if (autoInsertion.inserted) {
+  if (insertion.inserted) {
     return {
-      identifiantFacture: autoInsertion.identifiantFacture,
+      livreRecettesId: insertion.id,
+      identifiantFacture: insertion.identifiantFacture,
       livreRecettesInserted: true,
     };
   }
 
-  if (autoInsertion.reason === "duplicate_payment_intent") {
+  if (insertion.reason === "duplicate_payment_intent") {
     return {
-      identifiantFacture: autoInsertion.identifiantFacture,
+      livreRecettesId: insertion.existingId,
+      identifiantFacture: insertion.identifiantFacture,
       livreRecettesInserted: true,
     };
   }
 
-  throw new Error("Reservation de l'identifiant_facture impossible");
+  throw new Error("Reservation de la facture impossible");
 }
 
 export function extractAdministrationErrorContext(
@@ -219,6 +182,7 @@ export async function processSuccessfulPaymentAdministration(
   };
 
   let currentStep = "reserve_identifiant_facture";
+  let livreRecettesId: number | null = null;
   let identifiantFacture: string | null = null;
   let r2Bucket: string | null = null;
   let r2Key: string | null = null;
@@ -226,24 +190,24 @@ export async function processSuccessfulPaymentAdministration(
   try {
     const reserved = await reserveIdentifiantFacture({
       paymentIntentId,
-      prefilledIdentifiantFacture: input.prefilledIdentifiantFacture,
       dateEncaissement: input.dateEncaissement,
       clientNom,
       naturePrestation,
       montantEncaisse,
       moyenPaiement,
     });
+    livreRecettesId = reserved.livreRecettesId;
     identifiantFacture = reserved.identifiantFacture;
     steps.livreRecettesInserted = reserved.livreRecettesInserted;
 
-    currentStep = "link_giftcard_to_invoice";
-    const updatedRows = await updateGiftCardInvoiceIdentifierByPaymentIntent(
+    currentStep = "link_giftcard_to_livre_recettes";
+    const updatedRows = await updateGiftCardLivreRecettesIdByPaymentIntent(
       paymentIntentId,
-      identifiantFacture,
+      livreRecettesId,
     );
     if (updatedRows < 1) {
       throw new Error(
-        "Aucune giftcard trouvee pour lier l'identifiant_facture au payment intent",
+        "Aucune giftcard trouvee pour lier la facture au payment intent",
       );
     }
     steps.giftcardLinkedToInvoice = true;
@@ -271,6 +235,7 @@ export async function processSuccessfulPaymentAdministration(
     r2Key = uploadResult.key;
 
     return {
+      livreRecettesId,
       identifiantFacture,
       r2Bucket,
       r2Key,
@@ -280,6 +245,7 @@ export async function processSuccessfulPaymentAdministration(
     const message = error instanceof Error ? error.message : String(error);
     throw new AdministrationProcessingError(message, {
       errorStep: currentStep,
+      livreRecettesId,
       identifiantFacture,
       r2Bucket,
       r2Key,
