@@ -100,9 +100,8 @@ export default function CarteCadeauPage() {
             </h2>
             <p>Carte valable 6 mois à compter de l’achat.</p>
           </div>
-          <div className="gift-flow__panel">
-            <CarteCadeauFlow />
-          </div>
+
+          <CarteCadeauFlow />
         </div>
       </section>
     </div>
