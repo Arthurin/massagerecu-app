@@ -16,9 +16,11 @@ type BaseInput = {
   clientEmail?: string | null;
   montantEncaisse: number;
   moyenPaiement: string;
-  naturePrestation: string;
+  giftId: string;
   dateEncaissement: Date;
-  r2Bucket?: string | null;
+  giftTitle: string;
+  giftExpiration: Date;
+  benefiaire: string;
   r2Key?: string | null;
   processingSteps?: ProcessingSteps;
 };
@@ -84,7 +86,6 @@ function formatStep(name: string, value?: boolean): string {
 }
 
 function buildTextBody(input: AdminPaymentNotificationInput): string {
-  const numeroFactureDisplay = formatNumeroFactureDisplay(input.numeroFacture);
   const lines: string[] = [];
 
   lines.push("Notification de traitement paiement");
@@ -94,12 +95,13 @@ function buildTextBody(input: AdminPaymentNotificationInput): string {
   lines.push(`Montant: ${formatEur(input.montantEncaisse)}`);
   lines.push(`Client: ${input.clientNom}`);
   lines.push(`Email client: ${input.clientEmail || "non renseigne"}`);
-  lines.push(`Nature de prestation: ${input.naturePrestation}`);
+  lines.push(`Numéro de la carte cadeau: ${input.giftId}`);
+  lines.push(`Bénéficiaire: ${input.benefiaire}`);
+  lines.push(`Description: ${input.giftTitle}`);
+  lines.push(`Date d’expiration: ${formatDateFr(input.giftExpiration)}`);
   lines.push(`Moyen de paiement: ${input.moyenPaiement}`);
-  lines.push(`Numero facture: ${numeroFactureDisplay}`);
   lines.push(`PaymentIntent: ${input.paymentIntentId}`);
-  lines.push(`R2 bucket: ${input.r2Bucket || "non renseigne"}`);
-  lines.push(`R2 key: ${input.r2Key || "non renseigne"}`);
+  lines.push(`Facture uploadée: ${input.r2Key || "non renseigne"}`);
   lines.push("");
   lines.push("Suivi des etapes:");
   lines.push(
@@ -142,7 +144,6 @@ function buildTextBody(input: AdminPaymentNotificationInput): string {
 }
 
 function buildHtmlBody(input: AdminPaymentNotificationInput): string {
-  const numeroFactureDisplay = formatNumeroFactureDisplay(input.numeroFacture);
   const statusColor = input.status === "success" ? "#1f7a3e" : "#a33131";
   const statusLabel = input.status === "success" ? "SUCCES" : "ERREUR";
   const resultText =
@@ -167,11 +168,12 @@ function buildHtmlBody(input: AdminPaymentNotificationInput): string {
           <p style="margin:0 0 8px 0;">Montant: <strong>${formatEur(input.montantEncaisse)}</strong></p>
           <p style="margin:0 0 8px 0;">Client: <strong>${input.clientNom}</strong></p>
           <p style="margin:0 0 8px 0;">Email client: <strong>${input.clientEmail || "non renseigne"}</strong></p>
-          <p style="margin:0 0 8px 0;">Nature de prestation: <strong>${input.naturePrestation}</strong></p>
+          <p style="margin:0 0 8px 0;">Numéro de la carte cadeau: <strong>${input.giftId}</strong></p>
+          <p style="margin:0 0 8px 0;">Bénéficiaire: <strong>${input.benefiaire}</strong></p>
+          <p style="margin:0 0 8px 0;">Description: <strong>${input.giftTitle}</strong></p>
           <p style="margin:0 0 8px 0;">Moyen de paiement: <strong>${input.moyenPaiement}</strong></p>
-          <p style="margin:0 0 8px 0;">Numero facture: <strong>${numeroFactureDisplay}</strong></p>
+          <p style="margin:0 0 8px 0;">Date d’expiration: <strong>${formatDateFr(input.giftExpiration)}</strong></p>
           <p style="margin:0 0 8px 0;">PaymentIntent: <strong>${input.paymentIntentId}</strong></p>
-          <p style="margin:0 0 8px 0;">R2 bucket: <strong>${input.r2Bucket || "non renseigne"}</strong></p>
           <p style="margin:0 0 16px 0;">R2 key: <strong>${input.r2Key || "non renseigne"}</strong></p>
 
           <h2 style="margin:0 0 8px 0;font-size:16px;color:#1f2937;">Suivi des etapes</h2>
@@ -192,9 +194,7 @@ function buildHtmlBody(input: AdminPaymentNotificationInput): string {
   `;
 }
 
-export async function sendAdminPaymentNotification(
-  input: AdminPaymentNotificationInput,
-) {
+export async function sendAdminMail(input: AdminPaymentNotificationInput) {
   const to = requiredEnv("ENV_MAIL_NOTIFICATIONS");
   const normalizedClientName = normalizeText(input.clientNom, "clientNom");
   const normalizedPaymentIntent = normalizeText(

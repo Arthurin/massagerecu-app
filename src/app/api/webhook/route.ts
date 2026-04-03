@@ -9,7 +9,7 @@ import {
   extractAdministrationErrorContext,
   processSuccessfulPaymentAdministration,
 } from "@/lib/administration/processSuccessfulPaymentAdministration";
-import { sendAdminPaymentNotification } from "@/lib/email/sendAdminPaymentNotification";
+import { sendAdminMail } from "@/lib/email/sendAdminPaymentNotification";
 
 import { MASSAGE_CATALOG } from "@/lib/catalog/massageCatalog";
 import { extractFromStripeMetadata } from "@/lib/stripe/metaData";
@@ -285,7 +285,7 @@ async function handlePaymentIntentSucceeded(
         },
       );
 
-      await sendAdminPaymentNotification({
+      await sendAdminMail({
         status: "success",
         paymentIntentId,
         numeroFacture: administrationResult.numeroFacture,
@@ -293,13 +293,15 @@ async function handlePaymentIntentSucceeded(
         clientEmail: data.buyerEmail,
         montantEncaisse: data.amountEur,
         moyenPaiement,
-        naturePrestation,
+        giftId,
+        giftExpiration: data.dateExpiration,
+        benefiaire: data.recipientName,
         dateEncaissement: data.dateCreation,
-        r2Bucket: administrationResult.r2Bucket,
+        giftTitle: data.giftTitle,
         r2Key: administrationResult.r2Key,
         processingSteps: administrationResult.processingSteps,
         successMessage:
-          "Traitement administratif terminé: facture générée, uploadée sur R2 et livre_recettes mis à jour.",
+          "Traitement administratif terminé: facture générée, uploadée sur cloudflare et livre_recettes mis à jour.",
       });
 
       // gestion de l'idempotence : on marque le PaymentIntent comme traité si tout s'est bien passé
@@ -346,7 +348,7 @@ async function handlePaymentIntentSucceeded(
         administrationContext?.errorStep ?? "giftcard_pdf_or_email";
 
       try {
-        await sendAdminPaymentNotification({
+        await sendAdminMail({
           status: "error",
           paymentIntentId,
           numeroFacture: numeroFactureForAdmin,
@@ -354,9 +356,11 @@ async function handlePaymentIntentSucceeded(
           clientEmail: data.buyerEmail,
           montantEncaisse: data.amountEur,
           moyenPaiement,
-          naturePrestation,
+          giftId,
+          giftExpiration: data.dateExpiration,
+          benefiaire: data.recipientName,
           dateEncaissement: data.dateCreation,
-          r2Bucket: administrationContext?.r2Bucket ?? null,
+          giftTitle: data.giftTitle,
           r2Key: administrationContext?.r2Key ?? null,
           processingSteps,
           errorStep,
