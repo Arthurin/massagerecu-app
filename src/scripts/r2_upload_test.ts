@@ -20,7 +20,7 @@ async function main() {
       country: "France",
     },
     serviceLabel: "Carte cadeau massage de 1h00",
-    quantity: 1,
+    quantity: 2,
     unitPriceEur: 60,
   });
 

@@ -278,7 +278,7 @@ async function handlePaymentIntentSucceeded(
           montantEncaisse: data.amountEur,
           moyenPaiement,
           dateEncaissement: data.dateCreation,
-          serviceLabel: data.giftTitle,
+          serviceLabel: data.massageTitle,
           quantity: data.quantity,
           unitPriceEur: data.unitPriceEur,
           customerEmailSent,
@@ -429,7 +429,7 @@ function getGiftCardFullData(
   dateExpiration.setMonth(dateExpiration.getMonth() + 6); // expire dans 6 mois
   const title =
     metadata.quantity !== "1"
-      ? `${catalogItem.title} (x${metadata.quantity})`
+      ? `${metadata.quantity}x ${catalogItem.title}`
       : catalogItem.title;
 
   const email = charge.billing_details.email;
@@ -451,6 +451,7 @@ function getGiftCardFullData(
   return {
     giftId: id,
     giftTitle: title,
+    massageTitle: catalogItem.title,
     recipientName: metadata.recipientName ?? "",
     buyerName,
     buyerEmail: email,
