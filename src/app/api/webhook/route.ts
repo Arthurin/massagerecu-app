@@ -299,6 +299,10 @@ async function handlePaymentIntentSucceeded(
         dateEncaissement: data.dateCreation,
         giftTitle: data.giftTitle,
         r2Key: administrationResult.r2Key,
+        invoiceAttachment: {
+          pdfBytes: administrationResult.invoicePdfBytes,
+          fileName: administrationResult.invoiceFileName,
+        },
         processingSteps: administrationResult.processingSteps,
         successMessage:
           "Traitement administratif terminé: facture générée, uploadée sur cloudflare et livre_recettes mis à jour.",

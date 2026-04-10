@@ -35,6 +35,8 @@ export type ProcessSuccessfulPaymentAdministrationResult = {
   livreRecettesId: number;
   numeroFacture: number;
   numeroFactureFormate: string;
+  invoiceFileName: string;
+  invoicePdfBytes: Uint8Array;
   r2Bucket: string | null;
   r2Key: string | null;
   processingSteps: AdministrationProcessingSteps;
@@ -218,10 +220,14 @@ export async function processSuccessfulPaymentAdministration(
       unitPriceEur: input.unitPriceEur,
     });
     steps.invoicePdfGenerated = true;
+    const invoiceFileName = buildInvoiceFileName(
+      numeroFactureFormate,
+      clientNom,
+    );
 
     currentStep = "upload_invoice_to_r2";
     const uploadResult = await uploadInvoicePdfToR2({
-      fileName: buildInvoiceFileName(numeroFactureFormate, clientNom),
+      fileName: invoiceFileName,
       pdfBytes: invoicePdfBytes,
     });
     steps.invoiceUploadedToR2 = true;
@@ -232,6 +238,8 @@ export async function processSuccessfulPaymentAdministration(
       livreRecettesId,
       numeroFacture,
       numeroFactureFormate,
+      invoiceFileName,
+      invoicePdfBytes,
       r2Bucket,
       r2Key,
       processingSteps: steps,

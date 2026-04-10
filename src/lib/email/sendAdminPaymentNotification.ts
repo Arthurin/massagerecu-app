@@ -9,6 +9,11 @@ type ProcessingSteps = {
   customerEmailSent?: boolean;
 };
 
+type InvoiceAttachment = {
+  pdfBytes: Uint8Array;
+  fileName?: string;
+};
+
 type BaseInput = {
   paymentIntentId: string;
   numeroFacture: number | null;
@@ -23,6 +28,7 @@ type BaseInput = {
   benefiaire: string;
   r2Key?: string | null;
   processingSteps?: ProcessingSteps;
+  invoiceAttachment?: InvoiceAttachment;
 };
 
 export type AdminPaymentNotificationInput =
@@ -212,11 +218,25 @@ export async function sendAdminMail(input: AdminPaymentNotificationInput) {
 
   const prefix = payload.status === "success" ? "SUCCES" : "ERREUR";
   const subject = `[ADMIN][${prefix}] Paiement ${formatNumeroFactureDisplay(payload.numeroFacture)}`;
+  const invoiceAttachment = payload.invoiceAttachment;
+  const attachments =
+    invoiceAttachment && invoiceAttachment.pdfBytes.length > 0
+      ? [
+          {
+            filename:
+              invoiceAttachment.fileName ||
+              `Facture_${formatNumeroFactureDisplay(payload.numeroFacture)}.pdf`,
+            content: Buffer.from(invoiceAttachment.pdfBytes),
+            contentType: "application/pdf",
+          },
+        ]
+      : undefined;
 
   await sendMail({
     to,
     subject,
     text: buildTextBody(payload),
     html: buildHtmlBody(payload),
+    attachments,
   });
 }
