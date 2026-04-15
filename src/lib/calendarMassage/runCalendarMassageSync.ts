@@ -51,9 +51,15 @@ export type CalendarMassageSyncDetail = {
   message: string;
 };
 
+export type CalendarMassageSyncAttachment = {
+  fileName: string;
+  pdfBytes: Uint8Array;
+};
+
 export type CalendarMassageSyncResult = {
   summary: CalendarMassageSyncSummary;
   details: CalendarMassageSyncDetail[];
+  attachments: CalendarMassageSyncAttachment[];
 };
 
 type FetchCalendarChangesResult = {
@@ -289,6 +295,7 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
 
   const changes = await fetchCalendarChanges(calendarId, timeZone);
   const details: CalendarMassageSyncDetail[] = [];
+  const attachments: CalendarMassageSyncAttachment[] = [];
 
   const summary: CalendarMassageSyncSummary = {
     calendarId,
@@ -440,11 +447,10 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
       if (parsedEvent.kind === "giftcard") {
         const consumption: ConsumeGiftcardFromCalendarResult =
           await consumeGiftcardFromCalendarEvent({
-            giftcardId: parsedEvent.giftcardId || "",
+            giftcardId: parsedEvent.giftcardId,
             calendarEventId: event.id,
             massageDate: event.startDate,
             prestationLabel: parsedEvent.prestationLabel,
-            clientNom: parsedEvent.clientNom,
             montantConsomme: parsedEvent.montantEur,
           });
 
@@ -516,6 +522,10 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
       });
 
       summary.processedMassages += 1;
+      attachments.push({
+        fileName: administration.invoiceFileName,
+        pdfBytes: administration.invoicePdfBytes,
+      });
       details.push({
         eventId: event.id,
         summary: eventSummary,
@@ -552,5 +562,6 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
   return {
     summary,
     details,
+    attachments,
   };
 }

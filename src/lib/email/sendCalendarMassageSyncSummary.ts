@@ -1,5 +1,6 @@
-﻿import { sendMail } from "@/lib/email/mailer";
+import { sendMail } from "@/lib/email/mailer";
 import {
+  CalendarMassageSyncAttachment,
   CalendarMassageSyncDetail,
   CalendarMassageSyncSummary,
 } from "@/lib/calendarMassage/runCalendarMassageSync";
@@ -7,6 +8,7 @@ import {
 type SendCalendarMassageSyncSummaryInput = {
   summary: CalendarMassageSyncSummary;
   details: CalendarMassageSyncDetail[];
+  attachments?: CalendarMassageSyncAttachment[];
 };
 
 function requiredEnv(name: string): string {
@@ -34,22 +36,28 @@ function buildTextBody(
 
   lines.push("Synchronisation Google Calendar - massages");
   lines.push("");
-  lines.push(`Date: ${formatDateTimeFr(new Date())}`);
-  lines.push(`Agenda: ${summary.calendarId}`);
-  lines.push(`Evenements detectes: ${summary.detectedEvents}`);
-  lines.push(`Cartes cadeau traitees: ${summary.processedGiftcards}`);
-  lines.push(`Massages factures: ${summary.processedMassages}`);
-  lines.push(`Ignorés (invalides): ${summary.ignoredInvalid}`);
-  lines.push(`Ignorés (deja traites): ${summary.skippedAlreadyProcessed}`);
-  lines.push(`Annules: ${summary.skippedCancelled}`);
-  lines.push(`Warnings: ${summary.warnings}`);
-  lines.push(`Erreurs: ${summary.errors}`);
-  lines.push(`Sync token utilise: ${summary.usedSyncToken ? "oui" : "non"}`);
+  lines.push(`Date : ${formatDateTimeFr(new Date())}`);
+  lines.push(`Agenda : ${summary.calendarId}`);
   lines.push(
-    `Sync token mis a jour: ${summary.syncTokenUpdated ? "oui" : "non"}`,
+    `\u00C9v\u00E9nements d\u00E9tect\u00E9s : ${summary.detectedEvents}`,
+  );
+  lines.push(`Cartes cadeaux trait\u00E9es : ${summary.processedGiftcards}`);
+  lines.push(`Massages factur\u00E9s : ${summary.processedMassages}`);
+  lines.push(`Ignor\u00E9s (invalides) : ${summary.ignoredInvalid}`);
+  lines.push(
+    `Ignor\u00E9s (d\u00E9j\u00E0 trait\u00E9s) : ${summary.skippedAlreadyProcessed}`,
+  );
+  lines.push(`Annul\u00E9s : ${summary.skippedCancelled}`);
+  lines.push(`Avertissements : ${summary.warnings}`);
+  lines.push(`Erreurs : ${summary.errors}`);
+  lines.push(
+    `Sync token utilis\u00E9 : ${summary.usedSyncToken ? "oui" : "non"}`,
+  );
+  lines.push(
+    `Sync token mis \u00E0 jour : ${summary.syncTokenUpdated ? "oui" : "non"}`,
   );
   lines.push("");
-  lines.push("Details:");
+  lines.push("D\u00E9tails :");
 
   for (const detail of details.slice(0, 80)) {
     lines.push(
@@ -58,7 +66,9 @@ function buildTextBody(
   }
 
   if (details.length > 80) {
-    lines.push(`- ... (${details.length - 80} detail(s) supplementaire(s))`);
+    lines.push(
+      `- ... (${details.length - 80} d\u00E9tail(s) suppl\u00E9mentaire(s))`,
+    );
   }
 
   return lines.join("\n");
@@ -86,7 +96,7 @@ function buildHtmlBody(
 
   const extraDetails =
     details.length > 80
-      ? `<p style=\"margin:12px 0 0 0;\">... ${details.length - 80} detail(s) supplementaire(s)</p>`
+      ? `<p style="margin:12px 0 0 0;">... ${details.length - 80} d\u00E9tail(s) suppl\u00E9mentaire(s)</p>`
       : "";
 
   return `
@@ -97,24 +107,24 @@ function buildHtmlBody(
       <tr>
         <td style="padding:20px 24px;border-bottom:1px solid #eee4d4;">
           <h1 style="margin:0;font-size:22px;color:#1f2937;">Synchronisation Google Calendar - massages</h1>
-          <p style="margin:10px 0 0 0;font-size:14px;color:#4b5563;">Date: ${escapeHtml(formatDateTimeFr(new Date()))}</p>
+          <p style="margin:10px 0 0 0;font-size:14px;color:#4b5563;">Date : ${escapeHtml(formatDateTimeFr(new Date()))}</p>
         </td>
       </tr>
       <tr>
         <td style="padding:20px 24px;">
-          <p style="margin:0 0 8px 0;">Agenda: <strong>${escapeHtml(summary.calendarId)}</strong></p>
-          <p style="margin:0 0 8px 0;">Evenements detectes: <strong>${summary.detectedEvents}</strong></p>
-          <p style="margin:0 0 8px 0;">Cartes cadeau traitees: <strong>${summary.processedGiftcards}</strong></p>
-          <p style="margin:0 0 8px 0;">Massages factures: <strong>${summary.processedMassages}</strong></p>
-          <p style="margin:0 0 8px 0;">Ignores invalides: <strong>${summary.ignoredInvalid}</strong></p>
-          <p style="margin:0 0 8px 0;">Ignores deja traites: <strong>${summary.skippedAlreadyProcessed}</strong></p>
-          <p style="margin:0 0 8px 0;">Annules: <strong>${summary.skippedCancelled}</strong></p>
-          <p style="margin:0 0 8px 0;">Warnings: <strong>${summary.warnings}</strong></p>
-          <p style="margin:0 0 8px 0;">Erreurs: <strong>${summary.errors}</strong></p>
-          <p style="margin:0 0 8px 0;">Sync token utilise: <strong>${summary.usedSyncToken ? "oui" : "non"}</strong></p>
-          <p style="margin:0 0 16px 0;">Sync token mis a jour: <strong>${summary.syncTokenUpdated ? "oui" : "non"}</strong></p>
+          <p style="margin:0 0 8px 0;">Agenda : <strong>${escapeHtml(summary.calendarId)}</strong></p>
+          <p style="margin:0 0 8px 0;">\u00C9v\u00E9nements d\u00E9tect\u00E9s : <strong>${summary.detectedEvents}</strong></p>
+          <p style="margin:0 0 8px 0;">Cartes cadeaux trait\u00E9es : <strong>${summary.processedGiftcards}</strong></p>
+          <p style="margin:0 0 8px 0;">Massages factur\u00E9s : <strong>${summary.processedMassages}</strong></p>
+          <p style="margin:0 0 8px 0;">Ignor\u00E9s invalides : <strong>${summary.ignoredInvalid}</strong></p>
+          <p style="margin:0 0 8px 0;">Ignor\u00E9s d\u00E9j\u00E0 trait\u00E9s : <strong>${summary.skippedAlreadyProcessed}</strong></p>
+          <p style="margin:0 0 8px 0;">Annul\u00E9s : <strong>${summary.skippedCancelled}</strong></p>
+          <p style="margin:0 0 8px 0;">Avertissements : <strong>${summary.warnings}</strong></p>
+          <p style="margin:0 0 8px 0;">Erreurs : <strong>${summary.errors}</strong></p>
+          <p style="margin:0 0 8px 0;">Sync token utilis\u00E9 : <strong>${summary.usedSyncToken ? "oui" : "non"}</strong></p>
+          <p style="margin:0 0 16px 0;">Sync token mis \u00E0 jour : <strong>${summary.syncTokenUpdated ? "oui" : "non"}</strong></p>
 
-          <h2 style="margin:0 0 8px 0;font-size:16px;color:#1f2937;">Details</h2>
+          <h2 style="margin:0 0 8px 0;font-size:16px;color:#1f2937;">D\u00E9tails</h2>
           <ul style="margin:0 0 16px 18px;padding:0;">${detailItems}</ul>
           ${extraDetails}
         </td>
@@ -132,10 +142,20 @@ export async function sendCalendarMassageSyncSummary(
   const now = new Date();
   const subject = `[ADMIN][SYNC CALENDAR] Massages ${formatDateTimeFr(now)}`;
 
+  const attachments =
+    input.attachments && input.attachments.length > 0
+      ? input.attachments.map((attachment) => ({
+          filename: attachment.fileName,
+          content: Buffer.from(attachment.pdfBytes),
+          contentType: "application/pdf",
+        }))
+      : undefined;
+
   await sendMail({
     to,
     subject,
     text: buildTextBody(input.summary, input.details),
     html: buildHtmlBody(input.summary, input.details),
+    attachments,
   });
 }

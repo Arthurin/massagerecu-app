@@ -33,11 +33,11 @@ export async function GET(req: NextRequest) {
 
   try {
     const syncResult = await runCalendarMassageSync();
-    const { summary, details } = syncResult;
+    const { summary, details, attachments } = syncResult;
 
     let notificationSent = false;
     if (summary.detectedEvents > 0 || summary.errors > 0) {
-      await sendCalendarMassageSyncSummary({ summary, details });
+      await sendCalendarMassageSyncSummary({ summary, details, attachments });
       notificationSent = true;
     }
 

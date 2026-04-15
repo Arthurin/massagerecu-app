@@ -1,9 +1,9 @@
-﻿import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { parseCalendarMassageTitle } from "./parseCalendarMassageTitle";
 
 describe("parseCalendarMassageTitle", () => {
   it("parse un evenement carte cadeau standard", () => {
-    const parsed = parseCalendarMassageTitle("CC 260127.1 / 1h / Jane Doe");
+    const parsed = parseCalendarMassageTitle("CC 260127.1 / 1h");
 
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
@@ -12,7 +12,6 @@ describe("parseCalendarMassageTitle", () => {
     expect(parsed.value.giftcardId).toBe("260127.1");
     expect(parsed.value.montantEur).toBe(60);
     expect(parsed.value.prestationLabel).toBe("Massage de 1h");
-    expect(parsed.value.clientNom).toBe("Jane Doe");
   });
 
   it("parse un evenement massage standard", () => {
@@ -43,6 +42,17 @@ describe("parseCalendarMassageTitle", () => {
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
 
+    expect(parsed.value.montantEur).toBe(75);
+    expect(parsed.value.hasCustomAmount).toBe(true);
+  });
+
+  it("supporte un montant custom sur carte cadeau", () => {
+    const parsed = parseCalendarMassageTitle("CC 260127.1 / 1h / 75");
+
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+
+    expect(parsed.value.kind).toBe("giftcard");
     expect(parsed.value.montantEur).toBe(75);
     expect(parsed.value.hasCustomAmount).toBe(true);
   });

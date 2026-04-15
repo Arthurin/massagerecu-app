@@ -36,21 +36,19 @@ DROP VIEW IF EXISTS giftcards_not_expired;
 CREATE VIEW giftcards_not_expired AS
 SELECT
   id,
-  payment_intent_id,
+  title,
+  amount_left,
   buyer_name,
   recipient_name,
   date_creation,
   date_expiration,
   date_massage_done,
-  title,
   quantity,
   email,
   message,
-  status,
-  amount_left,
-  is_tax_collected,
   (date_expiration < CURRENT_DATE) AS is_expired
-FROM giftcards;
+FROM giftcards
+WHERE amount_left > 0;
 
 CREATE TABLE IF NOT EXISTS giftcard_usages (
   id BIGSERIAL PRIMARY KEY,

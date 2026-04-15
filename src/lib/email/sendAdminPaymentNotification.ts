@@ -82,7 +82,7 @@ function formatEur(value: number): string {
   if (!Number.isFinite(value) || value <= 0) {
     throw new Error("montantEncaisse doit etre un nombre strictement positif");
   }
-  return `${value.toFixed(0)} €`;
+  return `${value.toFixed(0)} \u20AC`;
 }
 
 function formatStep(name: string, value?: boolean): string {
@@ -101,18 +101,18 @@ function buildTextBody(input: AdminPaymentNotificationInput): string {
   lines.push(`Montant: ${formatEur(input.montantEncaisse)}`);
   lines.push(`Client: ${input.clientNom}`);
   lines.push(`Email client: ${input.clientEmail || "non renseigne"}`);
-  lines.push(`Numéro de la carte cadeau: ${input.giftId}`);
-  lines.push(`Bénéficiaire: ${input.benefiaire}`);
+  lines.push(`Num\u00E9ro de la carte cadeau: ${input.giftId}`);
+  lines.push(`B\u00E9n\u00E9ficiaire: ${input.benefiaire}`);
   lines.push(`Description: ${input.giftTitle}`);
-  lines.push(`Date d’expiration: ${formatDateFr(input.giftExpiration)}`);
+  lines.push(`Date d'expiration: ${formatDateFr(input.giftExpiration)}`);
   lines.push(`Moyen de paiement: ${input.moyenPaiement}`);
   lines.push(`PaymentIntent: ${input.paymentIntentId}`);
-  lines.push(`Facture uploadée: ${input.r2Key || "non renseigne"}`);
+  lines.push(`Facture upload\u00E9e: ${input.r2Key || "non renseigne"}`);
   lines.push("");
-  lines.push("Suivi des etapes:");
+  lines.push("Suivi des \u00E9tapes:");
   lines.push(
     formatStep(
-      "Generation PDF facture",
+      "G\u00E9n\u00E9ration PDF facture",
       input.processingSteps?.invoicePdfGenerated,
     ),
   );
@@ -174,17 +174,17 @@ function buildHtmlBody(input: AdminPaymentNotificationInput): string {
           <p style="margin:0 0 8px 0;">Montant: <strong>${formatEur(input.montantEncaisse)}</strong></p>
           <p style="margin:0 0 8px 0;">Client: <strong>${input.clientNom}</strong></p>
           <p style="margin:0 0 8px 0;">Email client: <strong>${input.clientEmail || "non renseigne"}</strong></p>
-          <p style="margin:0 0 8px 0;">Numéro de la carte cadeau: <strong>${input.giftId}</strong></p>
-          <p style="margin:0 0 8px 0;">Bénéficiaire: <strong>${input.benefiaire}</strong></p>
+          <p style="margin:0 0 8px 0;">Num\u00E9ro de la carte cadeau: <strong>${input.giftId}</strong></p>
+          <p style="margin:0 0 8px 0;">B\u00E9n\u00E9ficiaire: <strong>${input.benefiaire}</strong></p>
           <p style="margin:0 0 8px 0;">Description: <strong>${input.giftTitle}</strong></p>
           <p style="margin:0 0 8px 0;">Moyen de paiement: <strong>${input.moyenPaiement}</strong></p>
-          <p style="margin:0 0 8px 0;">Date d’expiration: <strong>${formatDateFr(input.giftExpiration)}</strong></p>
+          <p style="margin:0 0 8px 0;">Date d'expiration: <strong>${formatDateFr(input.giftExpiration)}</strong></p>
           <p style="margin:0 0 8px 0;">PaymentIntent: <strong>${input.paymentIntentId}</strong></p>
           <p style="margin:0 0 16px 0;">R2 key: <strong>${input.r2Key || "non renseigne"}</strong></p>
 
-          <h2 style="margin:0 0 8px 0;font-size:16px;color:#1f2937;">Suivi des etapes</h2>
+          <h2 style="margin:0 0 8px 0;font-size:16px;color:#1f2937;">Suivi des \u00E9tapes</h2>
           <ul style="margin:0 0 16px 18px;padding:0;">
-            <li>${formatStep("Génération PDF facture", input.processingSteps?.invoicePdfGenerated)}</li>
+            <li>${formatStep("G\u00E9n\u00E9ration PDF facture", input.processingSteps?.invoicePdfGenerated)}</li>
             <li>${formatStep("Upload facture R2", input.processingSteps?.invoiceUploadedToR2)}</li>
             <li>${formatStep("Insertion livre_recettes", input.processingSteps?.livreRecettesInserted)}</li>
             <li>${formatStep("Liaison giftcard/facture", input.processingSteps?.giftcardLinkedToInvoice)}</li>

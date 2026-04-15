@@ -1,12 +1,25 @@
-﻿export type ParsedCalendarMassageEvent = {
-  kind: "giftcard" | "massage";
-  giftcardId: string | null;
+export type ParsedCalendarGiftcardEvent = {
+  kind: "giftcard";
+  giftcardId: string;
+  prestationRaw: string;
+  prestationLabel: string;
+  montantEur: number;
+  hasCustomAmount: boolean;
+};
+
+export type ParsedCalendarMassageDirectEvent = {
+  kind: "massage";
+  giftcardId: null;
   prestationRaw: string;
   prestationLabel: string;
   montantEur: number;
   clientNom: string;
   hasCustomAmount: boolean;
 };
+
+export type ParsedCalendarMassageEvent =
+  | ParsedCalendarGiftcardEvent
+  | ParsedCalendarMassageDirectEvent;
 
 export type ParseCalendarMassageTitleResult =
   | {
@@ -83,11 +96,11 @@ export function parseCalendarMassageTitle(
   const isGiftcard = Boolean(ccMatch);
 
   if (isGiftcard) {
-    if (chunks.length !== 3 && chunks.length !== 4) {
+    if (chunks.length !== 2 && chunks.length !== 3) {
       return {
         ok: false,
         reason:
-          "Format carte cadeau invalide. Attendu: CC <id> / <prestation> / <prenom nom>[/<montant>]",
+          "Format carte cadeau invalide. Attendu: CC <id> / <prestation>[/<montant>]",
       };
     }
 
@@ -109,9 +122,8 @@ export function parseCalendarMassageTitle(
       };
     }
 
-    const clientNom = chunks[2];
-    const customAmount = chunks[3] ? parseCustomAmount(chunks[3]) : null;
-    if (chunks[3] && customAmount === null) {
+    const customAmount = chunks[2] ? parseCustomAmount(chunks[2]) : null;
+    if (chunks[2] && customAmount === null) {
       return {
         ok: false,
         reason: "Montant custom invalide",
@@ -126,7 +138,6 @@ export function parseCalendarMassageTitle(
         prestationRaw,
         prestationLabel: prestationConfig.label,
         montantEur: customAmount ?? prestationConfig.amountEur,
-        clientNom,
         hasCustomAmount: customAmount !== null,
       },
     };
