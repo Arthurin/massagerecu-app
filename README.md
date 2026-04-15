@@ -106,6 +106,58 @@ Ajout manuel de l'historique (recommandé) :
 - Faire l'ajout directement dans Neon SQL Editor ou dans ton client SQL
 - Avantage : aucune donnée client sensible dans le code versionné
 
+### Automatisation massages via Google Calendar (V1)
+
+Un agenda Google dédié peut servir de source pour déclarer les massages réalisés.
+
+Format strict du titre d'événement :
+
+- carte cadeau : `CC <id_carte_cadeau> / <prestation> / <Prénom Nom>[/<montant_custom>]`
+- hors carte cadeau : `<prestation> / <Prénom Nom>[/<montant_custom>]`
+
+Prestations reconnues par défaut :
+
+- `45min` -> `50 €`
+- `1h` -> `60 €`
+- `1h30` -> `80 €`
+- `2h` -> `100 €`
+
+Flux métier :
+
+- `CC ...` : consommation de la carte cadeau (`amount_left`) + ajout d'un historique dans `giftcard_usages`
+- hors `CC` : création facture PDF + upload R2 + insertion `livre_recettes` (`nature_prestation = prestation massage`)
+- idempotence : suivi des versions d'événements dans `calendar_event_ingestions`
+
+Cron :
+
+- endpoint sécurisé : `GET /api/cron/calendar-massages-sync`
+- auth : `Authorization: Bearer <CRON_SECRET>` ou header `x-cron-secret`
+- mail admin quotidien envoyé seulement si au moins un événement est détecté ou si une erreur survient
+- test local (PowerShell) :
+
+```powershell
+$headers = @{ "x-cron-secret" = $env:CRON_SECRET }
+Invoke-RestMethod -Method GET -Uri "http://localhost:3000/api/cron/calendar-massages-sync" -Headers $headers
+```
+
+- test local (curl, dans une invite de commande) :
+
+```bash
+curl -H "x-cron-secret: $CRON_SECRET" "http://localhost:3000/api/cron/calendar-massages-sync"
+```
+
+Variables d'environnement Google :
+
+- `GOOGLE_CALENDAR_MASSAGE_CALENDAR_ID`
+- `GOOGLE_SERVICE_ACCOUNT_EMAIL`
+- `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`
+- `GOOGLE_CALENDAR_TIMEZONE` (optionnel, défaut : `Europe/Paris`)
+
+Service account :
+
+- créer un service account dans Google Cloud
+- partager l'agenda dédié avec l'email du service account (lecture)
+
 ### Cloudflare R2 (stockage factures)
 
 Les factures PDF sont uploadées vers Cloudflare R2 (S3-compatible), ce qui évite les limites de quota Google Drive pour les service accounts.

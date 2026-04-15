@@ -23,7 +23,8 @@ function isBypassedPath(pathname: string) {
     pathname === "/favicon.ico" ||
     pathname === "/robots.txt" ||
     pathname === "/sitemap.xml" ||
-    pathname === "/api/webhook"
+    pathname === "/api/webhook" ||
+    pathname.startsWith("/api/cron/")
   );
 }
 

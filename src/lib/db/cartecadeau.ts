@@ -21,6 +21,7 @@ export interface GiftCardInsert {
   status: string;
   isTaxCollected: boolean;
   isExpired: boolean;
+  amountLeft: number;
 }
 
 /**
@@ -74,13 +75,14 @@ export async function createGiftcard(data: GiftCardInsert) {
       message,
       status,
       is_tax_collected,
-      is_expired
+      is_expired,
+      amount_left
     )
     VALUES (
       $1, $2, $3, $4, $5,
       $6, $7, $8,
       $9, $10, $11,
-      $12, $13, $14, $15
+      $12, $13, $14, $15, $16
     )
     RETURNING id
     `,
@@ -105,6 +107,7 @@ export async function createGiftcard(data: GiftCardInsert) {
       data.status,
       data.isTaxCollected,
       data.isExpired,
+      data.amountLeft,
     ],
   );
 

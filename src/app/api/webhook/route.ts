@@ -237,6 +237,7 @@ async function handlePaymentIntentSucceeded(
         status: "processing",
         isTaxCollected: false,
         isExpired: false,
+        amountLeft: data.amountEur,
       };
 
       await createGiftcard(giftcard);

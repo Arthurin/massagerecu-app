@@ -17,8 +17,12 @@
   last_error_code TEXT,
   last_error_message TEXT,
   last_error_at TIMESTAMPTZ,
+  amount_left NUMERIC(10, 0) NOT NULL DEFAULT 0 CHECK (amount_left >= -999999),
   failure_count INTEGER NOT NULL DEFAULT 0 CHECK (failure_count >= 0)
 );
+
+ALTER TABLE giftcards
+ADD COLUMN IF NOT EXISTS amount_left NUMERIC(10, 0) NOT NULL DEFAULT 0;
 
 CREATE INDEX IF NOT EXISTS idx_cartecadeau_date_expiration
   ON giftcards(date_expiration);
@@ -26,6 +30,8 @@ CREATE INDEX IF NOT EXISTS idx_cartecadeau_date_expiration
 CREATE UNIQUE INDEX IF NOT EXISTS giftcards_payment_intent_id_idx
   ON giftcards(payment_intent_id)
   WHERE payment_intent_id IS NOT NULL;
+
+DROP VIEW IF EXISTS giftcards_not_expired;
 
 CREATE VIEW giftcards_not_expired AS
 SELECT
@@ -41,9 +47,44 @@ SELECT
   email,
   message,
   status,
+  amount_left,
   is_tax_collected,
   (date_expiration < CURRENT_DATE) AS is_expired
 FROM giftcards;
+
+CREATE TABLE IF NOT EXISTS giftcard_usages (
+  id BIGSERIAL PRIMARY KEY,
+  giftcard_id TEXT NOT NULL,
+  calendar_event_id TEXT NOT NULL,
+  massage_date DATE NOT NULL,
+  prestation_label TEXT NOT NULL,
+  client_nom TEXT NOT NULL,
+  montant_consomme NUMERIC(10, 0) NOT NULL CHECK (montant_consomme > 0),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS giftcard_usages_calendar_event_id_idx
+  ON giftcard_usages(calendar_event_id);
+
+CREATE INDEX IF NOT EXISTS giftcard_usages_giftcard_id_idx
+  ON giftcard_usages(giftcard_id);
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'giftcard_usages_giftcard_id_fk'
+  ) THEN
+    ALTER TABLE giftcard_usages
+    ADD CONSTRAINT giftcard_usages_giftcard_id_fk
+      FOREIGN KEY (giftcard_id)
+      REFERENCES giftcards(id)
+      ON UPDATE CASCADE
+      ON DELETE CASCADE;
+  END IF;
+END
+$$;
 
 CREATE TABLE IF NOT EXISTS app_logs (
   id BIGSERIAL PRIMARY KEY,
@@ -119,6 +160,89 @@ CREATE TABLE IF NOT EXISTS facture_counter (
 INSERT INTO facture_counter (id, value)
 VALUES (1, 82)
 ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS calendar_sync_states (
+  source TEXT PRIMARY KEY,
+  sync_token TEXT,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS calendar_event_ingestions (
+  id BIGSERIAL PRIMARY KEY,
+  calendar_id TEXT NOT NULL,
+  calendar_event_id TEXT NOT NULL,
+  calendar_event_updated TIMESTAMPTZ NOT NULL,
+  event_start_date DATE,
+  event_summary TEXT,
+  event_kind TEXT,
+  status TEXT NOT NULL,
+  message TEXT,
+  giftcard_id TEXT,
+  giftcard_usage_id BIGINT,
+  livre_recettes_id BIGINT,
+  numero_facture INT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS calendar_event_ingestions_event_version_idx
+  ON calendar_event_ingestions(calendar_event_id, calendar_event_updated);
+
+CREATE INDEX IF NOT EXISTS calendar_event_ingestions_event_id_idx
+  ON calendar_event_ingestions(calendar_event_id);
+
+CREATE INDEX IF NOT EXISTS calendar_event_ingestions_created_at_idx
+  ON calendar_event_ingestions(created_at DESC);
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'calendar_event_ingestions_giftcard_id_fk'
+  ) THEN
+    ALTER TABLE calendar_event_ingestions
+    ADD CONSTRAINT calendar_event_ingestions_giftcard_id_fk
+      FOREIGN KEY (giftcard_id)
+      REFERENCES giftcards(id)
+      ON UPDATE CASCADE
+      ON DELETE SET NULL;
+  END IF;
+END
+$$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'calendar_event_ingestions_giftcard_usage_id_fk'
+  ) THEN
+    ALTER TABLE calendar_event_ingestions
+    ADD CONSTRAINT calendar_event_ingestions_giftcard_usage_id_fk
+      FOREIGN KEY (giftcard_usage_id)
+      REFERENCES giftcard_usages(id)
+      ON UPDATE CASCADE
+      ON DELETE SET NULL;
+  END IF;
+END
+$$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'calendar_event_ingestions_livre_recettes_id_fk'
+  ) THEN
+    ALTER TABLE calendar_event_ingestions
+    ADD CONSTRAINT calendar_event_ingestions_livre_recettes_id_fk
+      FOREIGN KEY (livre_recettes_id)
+      REFERENCES livre_recettes(id)
+      ON UPDATE CASCADE
+      ON DELETE SET NULL;
+  END IF;
+END
+$$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS giftcards_livre_recettes_id_idx
   ON giftcards(livre_recettes_id)

@@ -30,6 +30,10 @@ Lien avec les cartes cadeau :
 - format `000123` appliqué seulement dans le code (nom fichier PDF / affichage)
 - `giftcards.livre_recettes_id` référence `livre_recettes.id`
 - une ligne de `livre_recettes` peut exister sans carte cadeau
+- `giftcards.amount_left` suit le montant restant de la carte cadeau
+- chaque consommation est historisée dans `giftcard_usages`
+- les événements Google Calendar traités sont suivis dans `calendar_event_ingestions`
+- le curseur de sync Google Calendar est stocké dans `calendar_sync_states`
 
 Compteur de numérotation :
 
