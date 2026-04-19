@@ -1,68 +1,142 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
 import { parseCalendarMassageTitle } from "./parseCalendarMassageTitle";
 
-describe("parseCalendarMassageTitle", () => {
-  it("parse un evenement carte cadeau standard", () => {
-    const parsed = parseCalendarMassageTitle("CC 260127.1 / 1h");
+type TestCase = {
+  name: string;
+  run: () => void;
+};
 
-    expect(parsed.ok).toBe(true);
-    if (!parsed.ok) return;
+const TEST_CLIENT_NAME = "Henry Dort";
 
-    expect(parsed.value.kind).toBe("giftcard");
-    expect(parsed.value.giftcardId).toBe("260127.1");
-    expect(parsed.value.montantEur).toBe(60);
-    expect(parsed.value.prestationLabel).toBe("Massage de 1h");
-  });
+const tests: TestCase[] = [
+  {
+    name: "parse un evenement carte cadeau standard avec duree",
+    run: () => {
+      const parsed = parseCalendarMassageTitle("1h / CC 260127.1");
 
-  it("parse un evenement massage standard", () => {
-    const parsed = parseCalendarMassageTitle("1h30 / John Doe");
+      assert.equal(parsed.ok, true);
+      if (!parsed.ok) return;
 
-    expect(parsed.ok).toBe(true);
-    if (!parsed.ok) return;
+      assert.equal(parsed.value.kind, "giftcard");
+      if (parsed.value.kind !== "giftcard") return;
 
-    expect(parsed.value.kind).toBe("massage");
-    expect(parsed.value.giftcardId).toBeNull();
-    expect(parsed.value.montantEur).toBe(80);
-    expect(parsed.value.prestationLabel).toBe("Massage de 1h30");
-  });
+      assert.equal(parsed.value.giftcardId, "260127.1");
+      assert.equal(parsed.value.montantEur, 60);
+      assert.equal(parsed.value.prestationLabel, "Massage de 1h");
+      assert.equal(parsed.value.massageName, null);
+      assert.equal(parsed.value.massageDurationRaw, "1h");
+    },
+  },
+  {
+    name: "supporte un massage_name optionnel sur carte cadeau",
+    run: () => {
+      const parsed = parseCalendarMassageTitle(
+        "1h / CC 260127.1 / Deep Tissue",
+      );
 
-  it("supporte 45min", () => {
-    const parsed = parseCalendarMassageTitle("45min / Client Test");
+      assert.equal(parsed.ok, true);
+      if (!parsed.ok) return;
 
-    expect(parsed.ok).toBe(true);
-    if (!parsed.ok) return;
+      assert.equal(parsed.value.kind, "giftcard");
+      if (parsed.value.kind !== "giftcard") return;
 
-    expect(parsed.value.montantEur).toBe(50);
-    expect(parsed.value.prestationLabel).toBe("Massage de 45min");
-  });
+      assert.equal(parsed.value.montantEur, 60);
+      assert.equal(parsed.value.hasCustomAmount, false);
+      assert.equal(parsed.value.massageName, "Deep Tissue");
+      assert.equal(parsed.value.prestationLabel, "Deep Tissue");
+    },
+  },
+  {
+    name: "supporte montant custom sur carte cadeau",
+    run: () => {
+      const parsed = parseCalendarMassageTitle("75 / CC 260127.1");
 
-  it("supporte un montant custom", () => {
-    const parsed = parseCalendarMassageTitle("1h / Client Test / 75");
+      assert.equal(parsed.ok, true);
+      if (!parsed.ok) return;
 
-    expect(parsed.ok).toBe(true);
-    if (!parsed.ok) return;
+      assert.equal(parsed.value.kind, "giftcard");
+      if (parsed.value.kind !== "giftcard") return;
 
-    expect(parsed.value.montantEur).toBe(75);
-    expect(parsed.value.hasCustomAmount).toBe(true);
-  });
+      assert.equal(parsed.value.montantEur, 75);
+      assert.equal(parsed.value.hasCustomAmount, true);
+      assert.equal(parsed.value.massageDurationRaw, null);
+      assert.equal(parsed.value.prestationLabel, "Massage");
+    },
+  },
+  {
+    name: "parse un evenement massage standard",
+    run: () => {
+      const parsed = parseCalendarMassageTitle(`1h30 / ${TEST_CLIENT_NAME}`);
 
-  it("supporte un montant custom sur carte cadeau", () => {
-    const parsed = parseCalendarMassageTitle("CC 260127.1 / 1h / 75");
+      assert.equal(parsed.ok, true);
+      if (!parsed.ok) return;
 
-    expect(parsed.ok).toBe(true);
-    if (!parsed.ok) return;
+      assert.equal(parsed.value.kind, "massage");
+      if (parsed.value.kind !== "massage") return;
 
-    expect(parsed.value.kind).toBe("giftcard");
-    expect(parsed.value.montantEur).toBe(75);
-    expect(parsed.value.hasCustomAmount).toBe(true);
-  });
+      assert.equal(parsed.value.giftcardId, null);
+      assert.equal(parsed.value.montantEur, 80);
+      assert.equal(parsed.value.clientNom, TEST_CLIENT_NAME);
+      assert.equal(parsed.value.prestationLabel, "Massage de 1h30");
+    },
+  },
+  {
+    name: "supporte montant custom hors carte cadeau",
+    run: () => {
+      const parsed = parseCalendarMassageTitle(
+        `75 / ${TEST_CLIENT_NAME} / Massage cocooning`,
+      );
 
-  it("retourne invalide si format non strict", () => {
-    const parsed = parseCalendarMassageTitle("CC / 1h / Client Test");
+      assert.equal(parsed.ok, true);
+      if (!parsed.ok) return;
 
-    expect(parsed.ok).toBe(false);
-    if (parsed.ok) return;
+      assert.equal(parsed.value.kind, "massage");
+      if (parsed.value.kind !== "massage") return;
 
-    expect(parsed.reason.length).toBeGreaterThan(0);
-  });
-});
+      assert.equal(parsed.value.montantEur, 75);
+      assert.equal(parsed.value.hasCustomAmount, true);
+      assert.equal(parsed.value.prestationLabel, "Massage cocooning");
+    },
+  },
+  {
+    name: "retourne invalide sur ancien format carte cadeau",
+    run: () => {
+      const parsed = parseCalendarMassageTitle("CC 260127.1 / 1h");
+
+      assert.equal(parsed.ok, false);
+      if (parsed.ok) return;
+
+      assert.ok(parsed.reason.length > 0);
+    },
+  },
+  {
+    name: "retourne invalide si premier segment n'est ni duree ni montant",
+    run: () => {
+      const parsed = parseCalendarMassageTitle(`blabla / ${TEST_CLIENT_NAME}`);
+
+      assert.equal(parsed.ok, false);
+      if (parsed.ok) return;
+
+      assert.ok(parsed.reason.length > 0);
+    },
+  },
+];
+
+function runAllTests() {
+  let passed = 0;
+
+  for (const test of tests) {
+    try {
+      test.run();
+      passed += 1;
+      console.log(`OK - ${test.name}`);
+    } catch (error) {
+      console.error(`KO - ${test.name}`);
+      throw error;
+    }
+  }
+
+  console.log(`\\n${passed}/${tests.length} tests passed.`);
+}
+
+runAllTests();

@@ -26,6 +26,7 @@ type CalendarEventLite = {
   id: string;
   updated: Date;
   summary: string;
+  description: string | null;
   status: string;
   startDate: Date | null;
 };
@@ -46,6 +47,7 @@ export type CalendarMassageSyncSummary = {
 
 export type CalendarMassageSyncDetail = {
   eventId: string;
+  eventStartDate?: Date | null;
   summary: string;
   status: string;
   message: string;
@@ -78,6 +80,30 @@ function requiredEnv(name: string): string {
 
 function normalizeText(value: string): string {
   return value.replace(/\s+/g, " ").trim();
+}
+
+function normalizeOptionalText(
+  value: string | null | undefined,
+): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed ? trimmed : null;
+}
+
+function sanitizeEventNotes(value: string | null | undefined): string | null {
+  const normalized = normalizeOptionalText(value);
+  if (!normalized) return null;
+
+  const compareValue = normalized
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+  if (compareValue.startsWith("je vous invite a")) {
+    return null;
+  }
+
+  return normalized;
 }
 
 function toDateOnlyFromYmd(ymd: string): Date {
@@ -176,6 +202,7 @@ async function fetchCalendarChanges(
           id?: string | null;
           updated?: string | null;
           summary?: string | null;
+          description?: string | null;
           status?: string | null;
           start?: { date?: string | null; dateTime?: string | null };
         }>
@@ -201,6 +228,7 @@ async function fetchCalendarChanges(
         id,
         updated: updatedDate,
         summary: item.summary ?? "",
+        description: sanitizeEventNotes(item.description),
         status: item.status ?? "confirmed",
         startDate: parseEventStartDate(item.start, timeZone),
       });
@@ -322,6 +350,7 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
         calendarEventUpdated: event.updated,
         eventStartDate: event.startDate,
         eventSummary: event.summary,
+        eventNotes: event.description,
         eventKind: null,
         status: "skipped_already_processed",
         message: "Evenement ignore: deja traite precedemment",
@@ -330,6 +359,7 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
       summary.skippedAlreadyProcessed += 1;
       details.push({
         eventId: event.id,
+        eventStartDate: event.startDate,
         summary: eventSummary,
         status: "skipped_already_processed",
         message: "Evenement ignore: deja traite precedemment",
@@ -351,6 +381,7 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
         summary.skippedAlreadyProcessed += 1;
         details.push({
           eventId: event.id,
+          eventStartDate: event.startDate,
           summary: eventSummary,
           status: "skipped_already_processed",
           message: "Version evenement deja traitee",
@@ -370,6 +401,7 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
         calendarEventUpdated: event.updated,
         eventStartDate: event.startDate,
         eventSummary: event.summary,
+        eventNotes: event.description,
         eventKind: null,
         status: "processing",
         message: "Traitement en cours",
@@ -379,6 +411,7 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
         summary.skippedAlreadyProcessed += 1;
         details.push({
           eventId: event.id,
+          eventStartDate: event.startDate,
           summary: eventSummary,
           status: "skipped_already_processed",
           message: "Version evenement deja traitee",
@@ -400,6 +433,7 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
         summary.skippedCancelled += 1;
         details.push({
           eventId: event.id,
+          eventStartDate: event.startDate,
           summary: eventSummary,
           status: "skipped_cancelled",
           message: "Evenement annule",
@@ -417,6 +451,7 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
         summary.ignoredInvalid += 1;
         details.push({
           eventId: event.id,
+          eventStartDate: event.startDate,
           summary: eventSummary,
           status: "ignored_invalid",
           message: "Date de debut manquante",
@@ -435,6 +470,7 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
         summary.ignoredInvalid += 1;
         details.push({
           eventId: event.id,
+          eventStartDate: event.startDate,
           summary: eventSummary,
           status: "ignored_invalid",
           message: parsed.reason,
@@ -466,6 +502,7 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
           summary.skippedAlreadyProcessed += 1;
           details.push({
             eventId: event.id,
+            eventStartDate: event.startDate,
             summary: eventSummary,
             status: "skipped_already_processed",
             message: "Evenement carte cadeau deja consomme",
@@ -496,6 +533,7 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
 
         details.push({
           eventId: event.id,
+          eventStartDate: event.startDate,
           summary: eventSummary,
           status: finalStatus,
           message: finalMessage,
@@ -528,6 +566,7 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
       });
       details.push({
         eventId: event.id,
+        eventStartDate: event.startDate,
         summary: eventSummary,
         status: "processed_massage",
         message: `Facture ${administration.numeroFactureFormate} generee`,
@@ -547,6 +586,7 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
       summary.errors += 1;
       details.push({
         eventId: event.id,
+        eventStartDate: event.startDate,
         summary: eventSummary,
         status: "error",
         message,

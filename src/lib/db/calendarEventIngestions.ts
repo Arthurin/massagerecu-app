@@ -16,6 +16,7 @@ export type CreateCalendarIngestionInput = {
   calendarEventUpdated: Date;
   eventStartDate: Date | null;
   eventSummary: string | null;
+  eventNotes?: string | null;
   eventKind: string | null;
   status?: CalendarEventIngestionStatus;
   message?: string | null;
@@ -75,11 +76,12 @@ export async function createCalendarIngestion(
       calendar_event_updated,
       event_start_date,
       event_summary,
+      event_notes,
       event_kind,
       status,
       message
     )
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
     ON CONFLICT (calendar_event_id, calendar_event_updated)
     DO NOTHING
     RETURNING id
@@ -90,6 +92,7 @@ export async function createCalendarIngestion(
       input.calendarEventUpdated,
       input.eventStartDate,
       input.eventSummary,
+      input.eventNotes ?? null,
       input.eventKind,
       input.status ?? "processing",
       input.message ?? null,

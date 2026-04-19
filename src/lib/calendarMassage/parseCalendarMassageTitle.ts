@@ -1,7 +1,8 @@
 export type ParsedCalendarGiftcardEvent = {
   kind: "giftcard";
   giftcardId: string;
-  prestationRaw: string;
+  massageDurationRaw: string | null;
+  massageName: string | null;
   prestationLabel: string;
   montantEur: number;
   hasCustomAmount: boolean;
@@ -10,7 +11,8 @@ export type ParsedCalendarGiftcardEvent = {
 export type ParsedCalendarMassageDirectEvent = {
   kind: "massage";
   giftcardId: null;
-  prestationRaw: string;
+  massageDurationRaw: string | null;
+  massageName: string | null;
   prestationLabel: string;
   montantEur: number;
   clientNom: string;
@@ -31,29 +33,29 @@ export type ParseCalendarMassageTitleResult =
       reason: string;
     };
 
-type PrestationConfig = {
+type MassageDurationConfig = {
   amountEur: number;
-  label: string;
+  defaultLabel: string;
 };
 
-const PRESTATION_MAP: Record<string, PrestationConfig> = {
-  "45min": { amountEur: 50, label: "Massage de 45min" },
-  "1h": { amountEur: 60, label: "Massage de 1h" },
-  "1h30": { amountEur: 80, label: "Massage de 1h30" },
-  "2h": { amountEur: 100, label: "Massage de 2h" },
+const MASSAGE_DURATION_MAP: Record<string, MassageDurationConfig> = {
+  "45min": { amountEur: 50, defaultLabel: "Massage de 45min" },
+  "1h": { amountEur: 60, defaultLabel: "Massage de 1h" },
+  "1h30": { amountEur: 80, defaultLabel: "Massage de 1h30" },
+  "2h": { amountEur: 100, defaultLabel: "Massage de 2h" },
 };
 
 function normalizeText(value: string): string {
   return value.replace(/\s+/g, " ").trim();
 }
 
-function normalizePrestationKey(value: string): string {
+function normalizeMassageDurationKey(value: string): string {
   return normalizeText(value).toLowerCase().replace(/\s+/g, "");
 }
 
 function parseCustomAmount(raw: string): number | null {
   const clean = normalizeText(raw)
-    .replace(/€/g, "")
+    .replace(/\u20AC/g, "")
     .replace(/eur/gi, "")
     .replace(/,/g, ".")
     .trim();
@@ -71,6 +73,52 @@ function parseCustomAmount(raw: string): number | null {
   return Number(parsed.toFixed(0));
 }
 
+type ParsedDurationOrAmount = {
+  massageDurationRaw: string | null;
+  montantEur: number;
+  hasCustomAmount: boolean;
+  defaultLabel: string;
+};
+
+function parseDurationOrAmountToken(
+  rawToken: string,
+): ParsedDurationOrAmount | null {
+  const normalizedToken = normalizeText(rawToken);
+  const durationConfig =
+    MASSAGE_DURATION_MAP[normalizeMassageDurationKey(normalizedToken)];
+
+  if (durationConfig) {
+    return {
+      massageDurationRaw: normalizedToken,
+      montantEur: durationConfig.amountEur,
+      hasCustomAmount: false,
+      defaultLabel: durationConfig.defaultLabel,
+    };
+  }
+
+  const customAmount = parseCustomAmount(normalizedToken);
+  if (customAmount === null) {
+    return null;
+  }
+
+  return {
+    massageDurationRaw: null,
+    montantEur: customAmount,
+    hasCustomAmount: true,
+    defaultLabel: "Massage",
+  };
+}
+
+function parseGiftcardSegment(rawToken: string): string | null {
+  const match = /^CC\s+(.+)$/i.exec(rawToken);
+  if (!match) {
+    return null;
+  }
+
+  const giftcardId = normalizeText(match[1] ?? "");
+  return giftcardId || null;
+}
+
 export function parseCalendarMassageTitle(
   summary: string,
 ): ParseCalendarMassageTitleResult {
@@ -85,6 +133,7 @@ export function parseCalendarMassageTitle(
   const chunks = normalizedSummary
     .split("/")
     .map((part) => normalizeText(part));
+
   if (chunks.some((part) => !part)) {
     return {
       ok: false,
@@ -92,81 +141,54 @@ export function parseCalendarMassageTitle(
     };
   }
 
-  const ccMatch = /^CC\s+(.+)$/i.exec(chunks[0]);
-  const isGiftcard = Boolean(ccMatch);
+  if (chunks.length < 2 || chunks.length > 3) {
+    return {
+      ok: false,
+      reason:
+        "Format invalide. Attendu: <massage_duration||montant_custom> / CC <id_carte_cadeau> [/<massage_name>] ou <massage_duration||montant_custom> / <prenom nom> [/<massage_name>]",
+    };
+  }
 
-  if (isGiftcard) {
-    if (chunks.length !== 2 && chunks.length !== 3) {
-      return {
-        ok: false,
-        reason:
-          "Format carte cadeau invalide. Attendu: CC <id> / <prestation>[/<montant>]",
-      };
-    }
+  const durationOrAmount = parseDurationOrAmountToken(chunks[0]);
+  if (!durationOrAmount) {
+    return {
+      ok: false,
+      reason:
+        "1er segment invalide. Attendu: massage_duration (45min, 1h, 1h30, 2h) ou montant_custom",
+    };
+  }
 
-    const giftcardId = normalizeText(ccMatch?.[1] ?? "");
-    if (!giftcardId) {
-      return {
-        ok: false,
-        reason: "ID carte cadeau manquant apres le prefixe CC",
-      };
-    }
+  const hasCcPrefixInSecondSegment = /^CC\b/i.test(chunks[1]);
+  const giftcardId = parseGiftcardSegment(chunks[1]);
+  if (hasCcPrefixInSecondSegment && !giftcardId) {
+    return {
+      ok: false,
+      reason: "ID carte cadeau manquant apres le prefixe CC",
+    };
+  }
+  const massageName = chunks[2] ?? null;
+  const prestationLabel = massageName || durationOrAmount.defaultLabel;
 
-    const prestationRaw = chunks[1];
-    const prestationKey = normalizePrestationKey(prestationRaw);
-    const prestationConfig = PRESTATION_MAP[prestationKey];
-    if (!prestationConfig) {
-      return {
-        ok: false,
-        reason: `Prestation inconnue: ${prestationRaw}`,
-      };
-    }
-
-    const customAmount = chunks[2] ? parseCustomAmount(chunks[2]) : null;
-    if (chunks[2] && customAmount === null) {
-      return {
-        ok: false,
-        reason: "Montant custom invalide",
-      };
-    }
-
+  if (giftcardId) {
     return {
       ok: true,
       value: {
         kind: "giftcard",
         giftcardId,
-        prestationRaw,
-        prestationLabel: prestationConfig.label,
-        montantEur: customAmount ?? prestationConfig.amountEur,
-        hasCustomAmount: customAmount !== null,
+        massageDurationRaw: durationOrAmount.massageDurationRaw,
+        massageName,
+        prestationLabel,
+        montantEur: durationOrAmount.montantEur,
+        hasCustomAmount: durationOrAmount.hasCustomAmount,
       },
     };
   }
 
-  if (chunks.length !== 2 && chunks.length !== 3) {
+  const clientNom = normalizeText(chunks[1]);
+  if (!clientNom) {
     return {
       ok: false,
-      reason:
-        "Format massage invalide. Attendu: <prestation> / <prenom nom>[/<montant>]",
-    };
-  }
-
-  const prestationRaw = chunks[0];
-  const prestationKey = normalizePrestationKey(prestationRaw);
-  const prestationConfig = PRESTATION_MAP[prestationKey];
-  if (!prestationConfig) {
-    return {
-      ok: false,
-      reason: `Prestation inconnue: ${prestationRaw}`,
-    };
-  }
-
-  const clientNom = chunks[1];
-  const customAmount = chunks[2] ? parseCustomAmount(chunks[2]) : null;
-  if (chunks[2] && customAmount === null) {
-    return {
-      ok: false,
-      reason: "Montant custom invalide",
+      reason: "Nom client manquant",
     };
   }
 
@@ -175,11 +197,12 @@ export function parseCalendarMassageTitle(
     value: {
       kind: "massage",
       giftcardId: null,
-      prestationRaw,
-      prestationLabel: prestationConfig.label,
-      montantEur: customAmount ?? prestationConfig.amountEur,
+      massageDurationRaw: durationOrAmount.massageDurationRaw,
+      massageName,
+      prestationLabel,
+      montantEur: durationOrAmount.montantEur,
       clientNom,
-      hasCustomAmount: customAmount !== null,
+      hasCustomAmount: durationOrAmount.hasCustomAmount,
     },
   };
 }

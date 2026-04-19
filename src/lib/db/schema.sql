@@ -172,6 +172,7 @@ CREATE TABLE IF NOT EXISTS calendar_event_ingestions (
   calendar_event_updated TIMESTAMPTZ NOT NULL,
   event_start_date DATE,
   event_summary TEXT,
+  event_notes TEXT,
   event_kind TEXT,
   status TEXT NOT NULL,
   message TEXT,
@@ -181,6 +182,9 @@ CREATE TABLE IF NOT EXISTS calendar_event_ingestions (
   numero_facture INT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE calendar_event_ingestions
+ADD COLUMN IF NOT EXISTS event_notes TEXT;
 
 CREATE UNIQUE INDEX IF NOT EXISTS calendar_event_ingestions_event_version_idx
   ON calendar_event_ingestions(calendar_event_id, calendar_event_updated);

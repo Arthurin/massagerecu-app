@@ -216,8 +216,10 @@ export async function sendAdminMail(input: AdminPaymentNotificationInput) {
     numeroFacture: normalizedNumeroFacture,
   };
 
-  const prefix = payload.status === "success" ? "SUCCES" : "ERREUR";
-  const subject = `[ADMIN][${prefix}] Paiement ${formatNumeroFactureDisplay(payload.numeroFacture)}`;
+  const subject =
+    payload.status === "success"
+      ? `[ADMIN] Nouvelle vente CC${payload.giftId} - ${formatEur(payload.montantEncaisse)}`
+      : "[ADMIN] Vente d\u2019une carte cadeau avec erreur";
   const invoiceAttachment = payload.invoiceAttachment;
   const attachments =
     invoiceAttachment && invoiceAttachment.pdfBytes.length > 0

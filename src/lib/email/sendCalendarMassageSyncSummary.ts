@@ -28,6 +28,60 @@ function formatDateTimeFr(value: Date): string {
   return `${day}/${month}/${year} ${hour}:${minute}`;
 }
 
+function formatDateFr(value: Date): string {
+  const day = String(value.getDate()).padStart(2, "0");
+  const month = String(value.getMonth() + 1).padStart(2, "0");
+  const year = value.getFullYear();
+  return `${day}/${month}/${year}`;
+}
+
+function formatDayMonthFr(value: Date): string {
+  const day = String(value.getDate()).padStart(2, "0");
+  const month = String(value.getMonth() + 1).padStart(2, "0");
+  return `${day}/${month}`;
+}
+
+function normalizeTitleForSubject(value: string): string {
+  return value.replace(/\s+/g, " ").trim();
+}
+
+function shorten(value: string, maxLength: number): string {
+  if (value.length <= maxLength) return value;
+  return `${value.slice(0, Math.max(0, maxLength - 3))}...`;
+}
+
+function buildProcessedTitlesLabel(
+  details: CalendarMassageSyncDetail[],
+): string {
+  const processedTitles = details
+    .filter((detail) => detail.status.startsWith("processed_"))
+    .map((detail) => normalizeTitleForSubject(detail.summary))
+    .filter((title) => title.length > 0);
+
+  const uniqueTitles: string[] = [];
+  for (const title of processedTitles) {
+    if (!uniqueTitles.includes(title)) {
+      uniqueTitles.push(title);
+    }
+  }
+
+  if (uniqueTitles.length === 0) {
+    return "Aucun \u00E9v\u00E9nement trait\u00E9";
+  }
+
+  const maxTitlesInSubject = 3;
+  const visibleTitles = uniqueTitles
+    .slice(0, maxTitlesInSubject)
+    .map((title) => shorten(title, 42));
+
+  const suffix =
+    uniqueTitles.length > maxTitlesInSubject
+      ? ` +${uniqueTitles.length - maxTitlesInSubject}`
+      : "";
+
+  return `${visibleTitles.join(" | ")}${suffix}`;
+}
+
 function buildTextBody(
   summary: CalendarMassageSyncSummary,
   details: CalendarMassageSyncDetail[],
@@ -37,7 +91,6 @@ function buildTextBody(
   lines.push("Synchronisation Google Calendar - massages");
   lines.push("");
   lines.push(`Date : ${formatDateTimeFr(new Date())}`);
-  lines.push(`Agenda : ${summary.calendarId}`);
   lines.push(
     `\u00C9v\u00E9nements d\u00E9tect\u00E9s : ${summary.detectedEvents}`,
   );
@@ -60,9 +113,10 @@ function buildTextBody(
   lines.push("D\u00E9tails :");
 
   for (const detail of details.slice(0, 80)) {
-    lines.push(
-      `- [${detail.status}] ${detail.eventId} | ${detail.summary} | ${detail.message}`,
-    );
+    const eventDateLabel = detail.eventStartDate
+      ? formatDateFr(detail.eventStartDate)
+      : "date inconnue";
+    lines.push(`- ${eventDateLabel} | ${detail.summary} : ${detail.message}`);
   }
 
   if (details.length > 80) {
@@ -90,7 +144,10 @@ function buildHtmlBody(
   const detailItems = details
     .slice(0, 80)
     .map((detail) => {
-      return `<li><strong>${escapeHtml(detail.status)}</strong> - ${escapeHtml(detail.eventId)} - ${escapeHtml(detail.summary)} - ${escapeHtml(detail.message)}</li>`;
+      const eventDateLabel = detail.eventStartDate
+        ? formatDateFr(detail.eventStartDate)
+        : "date inconnue";
+      return `<li>${escapeHtml(eventDateLabel)} | ${escapeHtml(detail.summary)} : ${escapeHtml(detail.message)}</li>`;
     })
     .join("");
 
@@ -112,7 +169,6 @@ function buildHtmlBody(
       </tr>
       <tr>
         <td style="padding:20px 24px;">
-          <p style="margin:0 0 8px 0;">Agenda : <strong>${escapeHtml(summary.calendarId)}</strong></p>
           <p style="margin:0 0 8px 0;">\u00C9v\u00E9nements d\u00E9tect\u00E9s : <strong>${summary.detectedEvents}</strong></p>
           <p style="margin:0 0 8px 0;">Cartes cadeaux trait\u00E9es : <strong>${summary.processedGiftcards}</strong></p>
           <p style="margin:0 0 8px 0;">Massages factur\u00E9s : <strong>${summary.processedMassages}</strong></p>
@@ -135,12 +191,37 @@ function buildHtmlBody(
 `;
 }
 
+function buildErrorAlertText(
+  summary: CalendarMassageSyncSummary,
+  details: CalendarMassageSyncDetail[],
+): string {
+  const lines: string[] = [];
+  const errors = details.filter((detail) => detail.status === "error");
+
+  lines.push(
+    "Erreur de traitement detectee pendant la synchronisation Google Calendar.",
+  );
+  lines.push("");
+  lines.push(`Date : ${formatDateTimeFr(new Date())}`);
+  lines.push(`Agenda : ${summary.calendarId}`);
+  lines.push(`Erreurs : ${summary.errors}`);
+  lines.push("");
+
+  for (const error of errors.slice(0, 20)) {
+    lines.push(`- ${error.summary} (${error.eventId}) : ${error.message}`);
+  }
+
+  return lines.join("\n");
+}
+
 export async function sendCalendarMassageSyncSummary(
   input: SendCalendarMassageSyncSummaryInput,
 ): Promise<void> {
   const to = requiredEnv("ENV_MAIL_NOTIFICATIONS");
   const now = new Date();
-  const subject = `[ADMIN][SYNC CALENDAR] Massages ${formatDateTimeFr(now)}`;
+  const dayMonth = formatDayMonthFr(now);
+  const processedTitlesLabel = buildProcessedTitlesLabel(input.details);
+  const summarySubject = `[ADMIN][SYNC ${dayMonth}] ${processedTitlesLabel}`;
 
   const attachments =
     input.attachments && input.attachments.length > 0
@@ -153,9 +234,21 @@ export async function sendCalendarMassageSyncSummary(
 
   await sendMail({
     to,
-    subject,
+    subject: summarySubject,
     text: buildTextBody(input.summary, input.details),
     html: buildHtmlBody(input.summary, input.details),
     attachments,
   });
+
+  if (input.summary.errors > 0) {
+    const errorSubject = `[ADMIN][SYNC ${dayMonth}] Erreur de traitement`;
+    const errorText = buildErrorAlertText(input.summary, input.details);
+
+    await sendMail({
+      to,
+      subject: errorSubject,
+      text: errorText,
+      html: `<pre style="font-family:Arial,Helvetica,sans-serif;white-space:pre-wrap;">${escapeHtml(errorText)}</pre>`,
+    });
+  }
 }

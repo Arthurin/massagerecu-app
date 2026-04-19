@@ -112,8 +112,8 @@ Un agenda Google dédié peut servir de source pour déclarer les massages réal
 
 Format strict du titre d'événement :
 
-- carte cadeau : `CC <id_carte_cadeau> / <prestation>[/<montant_custom>]`
-- hors carte cadeau : `<prestation> / <Prénom Nom>[/<montant_custom>]`
+- carte cadeau : `<massage_duration||montant_custom> / CC <id_carte_cadeau> [/<massage_name>]`
+- hors carte cadeau : `<massage_duration||montant_custom> / <Prénom Nom> [/<massage_name>]`
 
 Prestations reconnues par défaut :
 
@@ -127,6 +127,7 @@ Flux métier :
 - `CC ...` : consommation de la carte cadeau (`amount_left`) + ajout d'un historique dans `giftcard_usages`
 - hors `CC` : création facture PDF + upload R2 + insertion `livre_recettes` (`nature_prestation = prestation massage`) + facture envoyée en pièce jointe du mail admin quotidien
 - idempotence : suivi des versions d'événements dans `calendar_event_ingestions`
+- les notes saisies dans la description de l'événement Google Calendar sont stockées en base dans `calendar_event_ingestions.event_notes`
 
 Cron :
 
