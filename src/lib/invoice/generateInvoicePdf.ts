@@ -34,10 +34,10 @@ const FOOTER_LINES = [
 ];
 
 const FALLBACK_CUSTOMER_ADDRESS: InvoiceAddress = {
-  line1: "Adresse client à compléter",
-  postalCode: "00000",
-  city: "Ville de test",
-  country: "France",
+  line1: "France",
+  postalCode: "",
+  city: "",
+  country: "",
 };
 
 const PAGE_WIDTH = 595.28;

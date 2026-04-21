@@ -172,15 +172,11 @@ function buildHtmlBody(input: AdminPaymentNotificationInput): string {
         <td style="padding:20px 24px;">
           <p style="margin:0 0 8px 0;">Date d'encaissement: <strong>${formatDateFr(input.dateEncaissement)}</strong></p>
           <p style="margin:0 0 8px 0;">Montant: <strong>${formatEur(input.montantEncaisse)}</strong></p>
-          <p style="margin:0 0 8px 0;">Client: <strong>${input.clientNom}</strong></p>
-          <p style="margin:0 0 8px 0;">Email client: <strong>${input.clientEmail || "non renseigne"}</strong></p>
-          <p style="margin:0 0 8px 0;">Num\u00E9ro de la carte cadeau: <strong>${input.giftId}</strong></p>
+          <p style="margin:0 0 8px 0;">Num\u00E9ro de la carte cadeau: <strong>CC ${input.giftId}</strong></p>
           <p style="margin:0 0 8px 0;">B\u00E9n\u00E9ficiaire: <strong>${input.benefiaire}</strong></p>
           <p style="margin:0 0 8px 0;">Description: <strong>${input.giftTitle}</strong></p>
-          <p style="margin:0 0 8px 0;">Moyen de paiement: <strong>${input.moyenPaiement}</strong></p>
           <p style="margin:0 0 8px 0;">Date d'expiration: <strong>${formatDateFr(input.giftExpiration)}</strong></p>
-          <p style="margin:0 0 8px 0;">PaymentIntent: <strong>${input.paymentIntentId}</strong></p>
-          <p style="margin:0 0 16px 0;">R2 key: <strong>${input.r2Key || "non renseigne"}</strong></p>
+
 
           <h2 style="margin:0 0 8px 0;font-size:16px;color:#1f2937;">Suivi des \u00E9tapes</h2>
           <ul style="margin:0 0 16px 18px;padding:0;">
@@ -191,7 +187,12 @@ function buildHtmlBody(input: AdminPaymentNotificationInput): string {
             <li>${formatStep("Envoi email client", input.processingSteps?.customerEmailSent)}</li>
           </ul>
 
-          <p style="margin:0;font-size:14px;line-height:1.6;">${resultText}</p>
+          <p style="margin:0;font-size:14px;line-height:1.6;">${resultText}</p>          
+          <p style="margin:0 0 8px 0;">Client: <strong>${input.clientNom}</strong></p>
+          <p style="margin:0 0 8px 0;">Email client: <strong>${input.clientEmail || "non renseigne"}</strong></p>
+
+          <p style="margin:0 0 8px 0;">PaymentIntent: <strong>${input.paymentIntentId}</strong></p>
+          <p style="margin:0 0 16px 0;">Sauvegarde Cloudflare: <strong>${input.r2Key || "non renseigne"}</strong></p>
         </td>
       </tr>
     </table>

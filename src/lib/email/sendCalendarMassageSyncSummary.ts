@@ -168,7 +168,12 @@ function buildHtmlBody(
         </td>
       </tr>
       <tr>
-        <td style="padding:20px 24px;">
+        <td style="padding:20px 24px;"> 
+        
+          <h2 style="margin:0 0 8px 0;font-size:16px;color:#1f2937;">D\u00E9tails</h2>
+            <ul style="margin:0 0 16px 18px;padding:0;">${detailItems}</ul>
+          ${extraDetails}
+          
           <p style="margin:0 0 8px 0;">\u00C9v\u00E9nements d\u00E9tect\u00E9s : <strong>${summary.detectedEvents}</strong></p>
           <p style="margin:0 0 8px 0;">Cartes cadeaux trait\u00E9es : <strong>${summary.processedGiftcards}</strong></p>
           <p style="margin:0 0 8px 0;">Massages factur\u00E9s : <strong>${summary.processedMassages}</strong></p>
@@ -180,9 +185,7 @@ function buildHtmlBody(
           <p style="margin:0 0 8px 0;">Sync token utilis\u00E9 : <strong>${summary.usedSyncToken ? "oui" : "non"}</strong></p>
           <p style="margin:0 0 16px 0;">Sync token mis \u00E0 jour : <strong>${summary.syncTokenUpdated ? "oui" : "non"}</strong></p>
 
-          <h2 style="margin:0 0 8px 0;font-size:16px;color:#1f2937;">D\u00E9tails</h2>
-          <ul style="margin:0 0 16px 18px;padding:0;">${detailItems}</ul>
-          ${extraDetails}
+         
         </td>
       </tr>
     </table>
