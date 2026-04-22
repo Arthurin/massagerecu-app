@@ -12,15 +12,6 @@
    DROP TABLE IF EXISTS massage_durations CASCADE;
    DROP TABLE IF EXISTS app_settings CASCADE;
    DROP TABLE IF EXISTS facture_counter CASCADE;`
-   - `DROP TABLE IF EXISTS calendar_event_ingestions CASCADE;`
-   - `DROP TABLE IF EXISTS calendar_sync_states CASCADE;`
-   - `DROP TABLE IF EXISTS giftcard_usages CASCADE;`
-   - `DROP TABLE IF EXISTS giftcards CASCADE;`
-   - `DROP TABLE IF EXISTS livre_recettes CASCADE;`
-   - `DROP TABLE IF EXISTS clients CASCADE;`
-   - `DROP TABLE IF EXISTS massage_durations CASCADE;`
-   - `DROP TABLE IF EXISTS app_settings CASCADE;`
-   - `DROP TABLE IF EXISTS facture_counter CASCADE;`
 
 4. Exécuter `schema.sql` dans la console Neon.
 
