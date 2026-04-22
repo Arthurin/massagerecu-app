@@ -1,4 +1,4 @@
-import { pool } from "./pool";
+﻿import { pool } from "./pool";
 import { createLogger } from "@/lib/logger";
 
 const logger = createLogger("db.livre_recettes");
@@ -7,6 +7,7 @@ const NUMERO_FACTURE_PAD_LENGTH = 6;
 export type LivreRecettesInsertInput = {
   dateEncaissement: Date;
   clientNom: string;
+  clientId?: number | null;
   naturePrestation: string;
   montantEncaisse: number;
   moyenPaiement: string;
@@ -47,6 +48,22 @@ function normalizeAmount(value: number): number {
   return Number(value.toFixed(0));
 }
 
+function normalizeClientId(value?: number | null): number | null {
+  if (value === undefined || value === null) return null;
+  if (!Number.isInteger(value) || value <= 0) {
+    throw new Error("clientId invalide");
+  }
+  return value;
+}
+
+function toPositiveInt(value: unknown, fieldName: string): number {
+  const parsed = typeof value === "number" ? value : Number(value);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    throw new Error(`${fieldName} invalide`);
+  }
+  return parsed;
+}
+
 function isUniqueViolationError(
   error: unknown,
 ): error is { code: string; constraint?: string } {
@@ -76,7 +93,7 @@ export async function getLivreRecettesByPaymentIntentId(
   paymentIntentId: string,
 ): Promise<{ id: number; numeroFacture: number } | null> {
   const normalized = normalizeRequiredText(paymentIntentId, "paymentIntentId");
-  const result = await pool.query<{ id: number; numeroFacture: number }>(
+  const result = await pool.query<{ id: unknown; numeroFacture: unknown }>(
     `
     SELECT
       id,
@@ -88,7 +105,13 @@ export async function getLivreRecettesByPaymentIntentId(
     [normalized],
   );
 
-  return result.rows[0] ?? null;
+  const row = result.rows[0];
+  if (!row) return null;
+
+  return {
+    id: toPositiveInt(row.id, "id"),
+    numeroFacture: toPositiveInt(row.numeroFacture, "numeroFacture"),
+  };
 }
 
 export async function insertLivreRecettesEntry(
@@ -105,6 +128,7 @@ export async function insertLivreRecettesEntry(
   );
   const paymentIntentId = normalizeOptionalText(input.paymentIntentId);
   const montantEncaisse = normalizeAmount(input.montantEncaisse);
+  const clientId = normalizeClientId(input.clientId);
 
   const client = await pool.connect();
   let transactionOpen = false;
@@ -115,8 +139,8 @@ export async function insertLivreRecettesEntry(
 
     if (paymentIntentId) {
       const existing = await client.query<{
-        id: number;
-        numeroFacture: number;
+        id: unknown;
+        numeroFacture: unknown;
       }>(
         `
         SELECT
@@ -131,6 +155,12 @@ export async function insertLivreRecettesEntry(
 
       const existingRow = existing.rows[0];
       if (existingRow) {
+        const existingId = toPositiveInt(existingRow.id, "existingId");
+        const existingNumeroFacture = toPositiveInt(
+          existingRow.numeroFacture,
+          "existingNumeroFacture",
+        );
+
         await client.query("ROLLBACK");
         transactionOpen = false;
 
@@ -139,21 +169,21 @@ export async function insertLivreRecettesEntry(
           message: "Insertion ignoree, payment intent deja present",
           paymentIntentId,
           context: {
-            existingId: existingRow.id,
-            numeroFacture: existingRow.numeroFacture,
+            existingId,
+            numeroFacture: existingNumeroFacture,
           },
         });
 
         return {
           inserted: false,
           reason: "duplicate_payment_intent",
-          existingId: existingRow.id,
-          numeroFacture: existingRow.numeroFacture,
+          existingId,
+          numeroFacture: existingNumeroFacture,
         };
       }
     }
 
-    const result = await client.query<{ id: number; numeroFacture: number }>(
+    const result = await client.query<{ id: unknown; numeroFacture: unknown }>(
       `
       WITH next AS (
         UPDATE facture_counter
@@ -165,6 +195,7 @@ export async function insertLivreRecettesEntry(
         numero_facture,
         date_encaissement,
         client_nom,
+        client_id,
         nature_prestation,
         montant_encaisse,
         moyen_paiement,
@@ -172,7 +203,7 @@ export async function insertLivreRecettesEntry(
       )
       SELECT
         value,
-        $1, $2, $3, $4, $5, $6
+        $1, $2, $3, $4, $5, $6, $7
       FROM next
       RETURNING
         id,
@@ -181,6 +212,7 @@ export async function insertLivreRecettesEntry(
       [
         input.dateEncaissement,
         clientNom,
+        clientId,
         naturePrestation,
         montantEncaisse,
         moyenPaiement,
@@ -194,9 +226,11 @@ export async function insertLivreRecettesEntry(
         "Insertion livre_recettes impossible: facture_counter non initialise (id=1 manquant)",
       );
     }
-    if (!inserted.id || !inserted.numeroFacture) {
-      throw new Error("Insertion livre_recettes echouee: valeurs manquantes");
-    }
+    const insertedId = toPositiveInt(inserted.id, "insertedId");
+    const insertedNumeroFacture = toPositiveInt(
+      inserted.numeroFacture,
+      "insertedNumeroFacture",
+    );
 
     await client.query("COMMIT");
     transactionOpen = false;
@@ -206,17 +240,18 @@ export async function insertLivreRecettesEntry(
       message: "Ligne ajoutee dans livre_recettes",
       paymentIntentId: paymentIntentId ?? undefined,
       context: {
-        id: inserted.id,
-        numeroFacture: inserted.numeroFacture,
+        id: insertedId,
+        numeroFacture: insertedNumeroFacture,
         montantEncaisse,
         moyenPaiement,
+        hasClientId: Boolean(clientId),
       },
     });
 
     return {
       inserted: true,
-      id: inserted.id,
-      numeroFacture: inserted.numeroFacture,
+      id: insertedId,
+      numeroFacture: insertedNumeroFacture,
     };
   } catch (error: unknown) {
     if (transactionOpen) {
@@ -252,4 +287,25 @@ export async function insertLivreRecettesEntry(
   } finally {
     client.release();
   }
+}
+
+export async function attachClientIdToLivreRecettesEntry(
+  livreRecettesId: number,
+  clientId: number,
+): Promise<void> {
+  if (!Number.isInteger(livreRecettesId) || livreRecettesId <= 0) {
+    throw new Error("livreRecettesId invalide");
+  }
+  if (!Number.isInteger(clientId) || clientId <= 0) {
+    throw new Error("clientId invalide");
+  }
+
+  await pool.query(
+    `
+    UPDATE livre_recettes
+    SET client_id = COALESCE(client_id, $1)
+    WHERE id = $2
+    `,
+    [clientId, livreRecettesId],
+  );
 }

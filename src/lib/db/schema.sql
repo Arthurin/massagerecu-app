@@ -1,9 +1,26 @@
-﻿CREATE TABLE IF NOT EXISTS giftcards (
+﻿CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
+CREATE TABLE IF NOT EXISTS clients (
+  id BIGSERIAL PRIMARY KEY,
+  nom_complet TEXT NOT NULL,
+  nom_normalise TEXT NOT NULL,
+  notes_perso TEXT
+);
+
+CREATE INDEX IF NOT EXISTS clients_nom_normalise_idx
+  ON clients (nom_normalise);
+
+CREATE INDEX IF NOT EXISTS clients_nom_normalise_trgm_idx
+  ON clients USING gin (nom_normalise gin_trgm_ops);
+
+CREATE TABLE IF NOT EXISTS giftcards (
   id TEXT PRIMARY KEY, -- ex: 260127.1
   payment_intent_id TEXT UNIQUE, -- idempotence Stripe, nullable (vente physique possible)
   livre_recettes_id BIGINT,
   buyer_name TEXT,
   recipient_name TEXT,
+  buyer_client_id BIGINT,
+  recipient_client_id BIGINT,
   date_creation DATE NOT NULL,
   date_expiration DATE NOT NULL,
   date_massage_done DATE,
@@ -23,6 +40,15 @@
 
 ALTER TABLE giftcards
 ADD COLUMN IF NOT EXISTS amount_left NUMERIC(10, 0) NOT NULL DEFAULT 0;
+
+ALTER TABLE giftcards
+ADD COLUMN IF NOT EXISTS buyer_client_id BIGINT;
+
+ALTER TABLE giftcards
+ADD COLUMN IF NOT EXISTS recipient_client_id BIGINT;
+
+ALTER TABLE giftcards
+DROP COLUMN IF EXISTS identifiant_facture;
 
 CREATE INDEX IF NOT EXISTS idx_cartecadeau_date_expiration
   ON giftcards(date_expiration);
@@ -56,10 +82,12 @@ CREATE TABLE IF NOT EXISTS giftcard_usages (
   calendar_event_id TEXT NOT NULL,
   massage_date DATE NOT NULL,
   prestation_label TEXT NOT NULL,
-  client_nom TEXT NOT NULL,
   montant_consomme NUMERIC(10, 0) NOT NULL CHECK (montant_consomme > 0),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE giftcard_usages
+DROP COLUMN IF EXISTS client_nom;
 
 CREATE UNIQUE INDEX IF NOT EXISTS giftcard_usages_calendar_event_id_idx
   ON giftcard_usages(calendar_event_id);
@@ -136,12 +164,22 @@ CREATE TABLE IF NOT EXISTS livre_recettes (
   numero_facture INT NOT NULL UNIQUE CHECK (numero_facture > 0),
   date_encaissement DATE NOT NULL,
   client_nom TEXT NOT NULL,
+  client_id BIGINT,
   nature_prestation TEXT NOT NULL,
   montant_encaisse NUMERIC(10, 0) NOT NULL CHECK (montant_encaisse > 0),
   moyen_paiement TEXT NOT NULL,
   payment_intent_id TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE livre_recettes
+DROP COLUMN IF EXISTS identifiant_facture;
+
+ALTER TABLE livre_recettes
+ADD COLUMN IF NOT EXISTS client_nom TEXT;
+
+ALTER TABLE livre_recettes
+ADD COLUMN IF NOT EXISTS client_id BIGINT;
 
 CREATE UNIQUE INDEX IF NOT EXISTS livre_recettes_payment_intent_id_idx
   ON livre_recettes(payment_intent_id)
@@ -156,8 +194,32 @@ CREATE TABLE IF NOT EXISTS facture_counter (
 );
 
 INSERT INTO facture_counter (id, value)
-VALUES (1, 82)
+VALUES (1, 0)
 ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS massage_durations (
+  code TEXT PRIMARY KEY,
+  label TEXT NOT NULL,
+  amount_eur NUMERIC(10, 0) NOT NULL CHECK (amount_eur > 0),
+  active BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+INSERT INTO massage_durations (code, label, amount_eur, active)
+VALUES
+  ('45min', 'Massage de 45min', 50, TRUE),
+  ('1h', 'Massage de 1h', 60, TRUE),
+  ('1h30', 'Massage de 1h30', 80, TRUE),
+  ('2h', 'Massage de 2h', 100, TRUE)
+ON CONFLICT (code) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS app_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+INSERT INTO app_settings (key, value)
+VALUES ('calendar_description_ignore_prefix', 'Je vous invite à')
+ON CONFLICT (key) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS calendar_sync_states (
   source TEXT PRIMARY KEY,
@@ -173,6 +235,11 @@ CREATE TABLE IF NOT EXISTS calendar_event_ingestions (
   event_start_date DATE,
   event_summary TEXT,
   event_notes TEXT,
+  parsed_client_name TEXT,
+  resolved_client_id BIGINT,
+  client_resolution_status TEXT,
+  client_resolution_suggestions JSONB,
+  client_resolution_fingerprint TEXT,
   event_kind TEXT,
   status TEXT NOT NULL,
   message TEXT,
@@ -185,6 +252,21 @@ CREATE TABLE IF NOT EXISTS calendar_event_ingestions (
 
 ALTER TABLE calendar_event_ingestions
 ADD COLUMN IF NOT EXISTS event_notes TEXT;
+
+ALTER TABLE calendar_event_ingestions
+ADD COLUMN IF NOT EXISTS parsed_client_name TEXT;
+
+ALTER TABLE calendar_event_ingestions
+ADD COLUMN IF NOT EXISTS resolved_client_id BIGINT;
+
+ALTER TABLE calendar_event_ingestions
+ADD COLUMN IF NOT EXISTS client_resolution_status TEXT;
+
+ALTER TABLE calendar_event_ingestions
+ADD COLUMN IF NOT EXISTS client_resolution_suggestions JSONB;
+
+ALTER TABLE calendar_event_ingestions
+ADD COLUMN IF NOT EXISTS client_resolution_fingerprint TEXT;
 
 CREATE UNIQUE INDEX IF NOT EXISTS calendar_event_ingestions_event_version_idx
   ON calendar_event_ingestions(calendar_event_id, calendar_event_updated);
@@ -261,6 +343,74 @@ BEGIN
     ADD CONSTRAINT giftcards_livre_recettes_id_fk
       FOREIGN KEY (livre_recettes_id)
       REFERENCES livre_recettes(id)
+      ON UPDATE CASCADE
+      ON DELETE SET NULL;
+  END IF;
+END
+$$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'giftcards_buyer_client_id_fk'
+  ) THEN
+    ALTER TABLE giftcards
+    ADD CONSTRAINT giftcards_buyer_client_id_fk
+      FOREIGN KEY (buyer_client_id)
+      REFERENCES clients(id)
+      ON UPDATE CASCADE
+      ON DELETE SET NULL;
+  END IF;
+END
+$$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'giftcards_recipient_client_id_fk'
+  ) THEN
+    ALTER TABLE giftcards
+    ADD CONSTRAINT giftcards_recipient_client_id_fk
+      FOREIGN KEY (recipient_client_id)
+      REFERENCES clients(id)
+      ON UPDATE CASCADE
+      ON DELETE SET NULL;
+  END IF;
+END
+$$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'livre_recettes_client_id_fk'
+  ) THEN
+    ALTER TABLE livre_recettes
+    ADD CONSTRAINT livre_recettes_client_id_fk
+      FOREIGN KEY (client_id)
+      REFERENCES clients(id)
+      ON UPDATE CASCADE
+      ON DELETE SET NULL;
+  END IF;
+END
+$$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'calendar_event_ingestions_resolved_client_id_fk'
+  ) THEN
+    ALTER TABLE calendar_event_ingestions
+    ADD CONSTRAINT calendar_event_ingestions_resolved_client_id_fk
+      FOREIGN KEY (resolved_client_id)
+      REFERENCES clients(id)
       ON UPDATE CASCADE
       ON DELETE SET NULL;
   END IF;

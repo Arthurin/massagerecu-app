@@ -47,6 +47,23 @@ const tests: TestCase[] = [
     },
   },
   {
+    name: "supporte un texte optionnel libre apres l'id de carte cadeau",
+    run: () => {
+      const parsed = parseCalendarMassageTitle(
+        "1h / CC 260127.1 / Camille ROGER verification",
+      );
+
+      assert.equal(parsed.ok, true);
+      if (!parsed.ok) return;
+
+      assert.equal(parsed.value.kind, "giftcard");
+      if (parsed.value.kind !== "giftcard") return;
+
+      assert.equal(parsed.value.giftcardId, "260127.1");
+      assert.equal(parsed.value.prestationLabel, "Camille ROGER verification");
+    },
+  },
+  {
     name: "supporte montant custom sur carte cadeau",
     run: () => {
       const parsed = parseCalendarMassageTitle("75 / CC 260127.1");

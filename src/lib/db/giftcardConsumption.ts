@@ -1,4 +1,4 @@
-import { pool } from "./pool";
+﻿import { pool } from "./pool";
 
 export type ConsumeGiftcardFromCalendarInput = {
   giftcardId: string;
@@ -36,32 +36,11 @@ function normalizeRequiredText(value: string, fieldName: string): string {
   return normalized;
 }
 
-function normalizeOptionalText(value: string | null | undefined): string {
-  return (value || "").replace(/\s+/g, " ").trim();
-}
-
 function normalizeAmount(value: number): number {
   if (!Number.isFinite(value) || value <= 0) {
     throw new Error("montantConsomme doit etre un nombre strictement positif");
   }
   return Number(value.toFixed(0));
-}
-
-function resolveUsageClientName(input: {
-  recipientName: string | null;
-  buyerName: string | null;
-}): string {
-  const recipientName = normalizeOptionalText(input.recipientName);
-  if (recipientName) {
-    return recipientName;
-  }
-
-  const buyerName = normalizeOptionalText(input.buyerName);
-  if (buyerName) {
-    return buyerName;
-  }
-
-  return "Client carte cadeau";
 }
 
 function isUniqueViolation(error: unknown): error is { code: string } {
@@ -125,15 +104,11 @@ export async function consumeGiftcardFromCalendarEvent(
     const giftcardResult = await client.query<{
       amountLeft: string;
       dateMassageDone: Date | null;
-      recipientName: string | null;
-      buyerName: string | null;
     }>(
       `
       SELECT
         amount_left AS "amountLeft",
-        date_massage_done AS "dateMassageDone",
-        recipient_name AS "recipientName",
-        buyer_name AS "buyerName"
+        date_massage_done AS "dateMassageDone"
       FROM giftcards
       WHERE id = $1
       FOR UPDATE
@@ -152,7 +127,6 @@ export async function consumeGiftcardFromCalendarEvent(
     );
     const overConsumed = nextAmountLeft < 0;
     const firstMassageDateSet = giftcard.dateMassageDone === null;
-    const usageClientName = resolveUsageClientName(giftcard);
 
     await client.query(
       `
@@ -182,10 +156,9 @@ export async function consumeGiftcardFromCalendarEvent(
         calendar_event_id,
         massage_date,
         prestation_label,
-        client_nom,
         montant_consomme
       )
-      VALUES ($1, $2, $3, $4, $5, $6)
+      VALUES ($1, $2, $3, $4, $5)
       RETURNING id
       `,
       [
@@ -193,7 +166,6 @@ export async function consumeGiftcardFromCalendarEvent(
         calendarEventId,
         input.massageDate,
         prestationLabel,
-        usageClientName,
         montantConsomme,
       ],
     );

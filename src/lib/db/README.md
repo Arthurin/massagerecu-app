@@ -1,80 +1,112 @@
 ﻿# Database setup (Neon / Postgres)
 
-1. Créer une base Neon
-2. Renseigner `DATABASE_URL` dans Vercel / `.env`
-3. Optionnel (si reset local/pré-prod):
+1. Créer une base Neon.
+2. Renseigner `DATABASE_URL` dans Vercel / `.env`.
+3. Optionnel (si reset local/pré-prod) :
+   DROP TABLE IF EXISTS calendar_event_ingestions CASCADE;
+   DROP TABLE IF EXISTS calendar_sync_states CASCADE;
+   DROP TABLE IF EXISTS giftcard_usages CASCADE;
+   DROP TABLE IF EXISTS giftcards CASCADE;
+   DROP TABLE IF EXISTS livre_recettes CASCADE;
+   DROP TABLE IF EXISTS clients CASCADE;
+   DROP TABLE IF EXISTS massage_durations CASCADE;
+   DROP TABLE IF EXISTS app_settings CASCADE;
+   DROP TABLE IF EXISTS facture_counter CASCADE;`
+   - `DROP TABLE IF EXISTS calendar_event_ingestions CASCADE;`
+   - `DROP TABLE IF EXISTS calendar_sync_states CASCADE;`
+   - `DROP TABLE IF EXISTS giftcard_usages CASCADE;`
+   - `DROP TABLE IF EXISTS giftcards CASCADE;`
    - `DROP TABLE IF EXISTS livre_recettes CASCADE;`
-   - `DROP TABLE IF EXISTS facture_counter;`
-4. Exécuter le fichier `schema.sql` dans la console Neon
+   - `DROP TABLE IF EXISTS clients CASCADE;`
+   - `DROP TABLE IF EXISTS massage_durations CASCADE;`
+   - `DROP TABLE IF EXISTS app_settings CASCADE;`
+   - `DROP TABLE IF EXISTS facture_counter CASCADE;`
+
+4. Exécuter `schema.sql` dans la console Neon.
 
 ## Livre de recettes
 
-Le livre de recettes est stocké dans la table `livre_recettes`.
+Le livre de recettes est stocké dans `livre_recettes`.
 
 Champs métier :
 
 - `date_encaissement`
 - `numero_facture` (entier métier, séquentiel, unique, sans trou)
-- `client_nom`
+- `client_nom` (texte saisi lors du traitement)
 - `nature_prestation`
 - `montant_encaisse`
 - `moyen_paiement`
 
-Champ technique :
+Champs techniques :
 
+- `client_id` (nullable, lien vers `clients`, non bloquant)
 - `payment_intent_id` (nullable, anti-doublon webhook)
 
-Lien avec les cartes cadeau :
+## Clients
 
-- numéro de facture stocké dans `livre_recettes.numero_facture`
-- format `000123` appliqué seulement dans le code (nom fichier PDF / affichage)
-- `giftcards.livre_recettes_id` référence `livre_recettes.id`
-- une ligne de `livre_recettes` peut exister sans carte cadeau
-- `giftcards.amount_left` suit le montant restant de la carte cadeau
-- chaque consommation est historisée dans `giftcard_usages`
-- les événements Google Calendar traités sont suivis dans `calendar_event_ingestions`
-- le curseur de sync Google Calendar est stocké dans `calendar_sync_states`
+La table `clients` sert aux statistiques et au regroupement d'historique.
 
-Compteur de numérotation :
+- `id` : clé technique (`BIGSERIAL`).
+- `nom_complet` : valeur d'affichage (ex: `Camille ROGER`).
+- `nom_normalise` : forme normalisée (minuscule, sans accents, espaces nettoyés) pour faire les correspondances automatiques.
+- `notes_perso` : champ libre.
 
-- table `facture_counter` utilisée pour incrémenter `numero_facture` en transaction atomique
+Pourquoi `nom_normalise` est non unique :
 
-Si besoin de changer la valeur de la prochaine facture
-`UPDATE facture_counter
-SET value = 80
-WHERE id = 1;  `
+- Cela évite de bloquer la production si deux fiches ont le même nom.
+- En cas de doublon, la résolution client reste non bloquante et peut remonter une ambiguïté.
 
-Si tu dois vraiment corriger un numéro du livre de recettes:
+## Cartes cadeau
 
-`BEGIN;
+- `giftcards.livre_recettes_id` référence `livre_recettes.id`.
+- `giftcards.buyer_client_id` et `giftcards.recipient_client_id` sont des liens facultatifs vers `clients`.
+- `giftcards.amount_left` suit le solde restant.
+- `giftcards_not_expired` n'affiche que les cartes avec `amount_left > 0`.
 
-UPDATE livre_recettes
-SET numero_facture = 80
-WHERE numero_facture = 1;
+Chaque consommation est historisée dans `giftcard_usages` (sans duplication de nom client, le lien se fait via `giftcard_id`).
 
-COMMIT;
+## Synchronisation agenda
 
-Puis obligatoirement :
+`calendar_event_ingestions` conserve l'audit de traitement des événements Google Calendar :
 
+- statut métier (`processed_*`, `ignored_*`, `error`, etc.)
+- références créées (`giftcard_usage_id`, `livre_recettes_id`, `numero_facture`)
+- résolution client (`parsed_client_name`, `resolved_client_id`, `client_resolution_status`, suggestions, fingerprint)
+
+Le curseur de sync est stocké dans `calendar_sync_states`.
+
+## Configuration en base
+
+- `massage_durations` : mapping durée -> montant/libellé (`45min`, `1h`, `1h30`, `2h`).
+- `app_settings` : paramètres globaux (ex: `calendar_description_ignore_prefix`).
+
+## Compteur de numérotation facture
+
+`facture_counter` est utilisé en transaction atomique pour générer `numero_facture` sans trou.
+
+Initialisation :
+
+- `id = 1`
+- `value = 0`
+
+Si besoin d'ajuster la prochaine facture :
+
+```sql
 UPDATE facture_counter
-SET value = (
-SELECT MAX(numero_facture)
-FROM livre_recettes
-)
-WHERE id = 1;`
+SET value = 80
+WHERE id = 1;
+```
 
-Toujours faire les opérations sensibles dans une transaction (BEGIN / COMMIT)!
+## Scripts utiles
 
-Script de test d'insertion :
-
-- `npx tsx .\src\scripts\livre_recettes_insert_test.ts`
+- Test insertion livre recettes : `npx tsx .\src\scripts\livre_recettes_insert_test.ts`
 
 ## Newsletter
 
 - Les inscriptions newsletter sont stockées dans `newsletter_subscribers`.
-- Endpoint inscription: `POST /api/subscribe-newsletter` (validation serveur + anti-bot via honeypot).
-- Export CSV protégé: `GET /api/admin/newsletter/export`.
+- Endpoint inscription : `POST /api/subscribe-newsletter`.
+- Export CSV protégé : `GET /api/admin/newsletter/export`.
 
-Variables recommandées:
+Variables recommandées :
 
-- `NEWSLETTER_EXPORT_SECRET`: secret requis pour exporter le CSV (header `x-newsletter-export-secret` ou `Authorization: Bearer ...`).
+- `NEWSLETTER_EXPORT_SECRET` : secret requis pour exporter le CSV (header `x-newsletter-export-secret` ou `Authorization: Bearer ...`).

@@ -206,7 +206,6 @@ function buildErrorAlertText(
   );
   lines.push("");
   lines.push(`Date : ${formatDateTimeFr(new Date())}`);
-  lines.push(`Agenda : ${summary.calendarId}`);
   lines.push(`Erreurs : ${summary.errors}`);
   lines.push("");
 

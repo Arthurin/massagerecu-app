@@ -17,6 +17,11 @@ export type CreateCalendarIngestionInput = {
   eventStartDate: Date | null;
   eventSummary: string | null;
   eventNotes?: string | null;
+  parsedClientName?: string | null;
+  resolvedClientId?: number | null;
+  clientResolutionStatus?: string | null;
+  clientResolutionSuggestions?: unknown;
+  clientResolutionFingerprint?: string | null;
   eventKind: string | null;
   status?: CalendarEventIngestionStatus;
   message?: string | null;
@@ -31,6 +36,11 @@ export type FinalizeCalendarIngestionInput = {
   giftcardUsageId?: number | null;
   livreRecettesId?: number | null;
   numeroFacture?: number | null;
+  parsedClientName?: string | null;
+  resolvedClientId?: number | null;
+  clientResolutionStatus?: string | null;
+  clientResolutionSuggestions?: unknown;
+  clientResolutionFingerprint?: string | null;
 };
 
 export type CalendarEventVersionIngestion = {
@@ -77,11 +87,16 @@ export async function createCalendarIngestion(
       event_start_date,
       event_summary,
       event_notes,
+      parsed_client_name,
+      resolved_client_id,
+      client_resolution_status,
+      client_resolution_suggestions,
+      client_resolution_fingerprint,
       event_kind,
       status,
       message
     )
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14)
     ON CONFLICT (calendar_event_id, calendar_event_updated)
     DO NOTHING
     RETURNING id
@@ -93,6 +108,13 @@ export async function createCalendarIngestion(
       input.eventStartDate,
       input.eventSummary,
       input.eventNotes ?? null,
+      input.parsedClientName ?? null,
+      input.resolvedClientId ?? null,
+      input.clientResolutionStatus ?? null,
+      input.clientResolutionSuggestions
+        ? JSON.stringify(input.clientResolutionSuggestions)
+        : null,
+      input.clientResolutionFingerprint ?? null,
       input.eventKind,
       input.status ?? "processing",
       input.message ?? null,
@@ -124,6 +146,28 @@ export async function getCalendarIngestionByEventVersion(
   return result.rows[0] ?? null;
 }
 
+export async function getLatestAmbiguityFingerprintForEvent(
+  calendarEventId: string,
+): Promise<string | null> {
+  const eventId = normalizeRequiredText(calendarEventId, "calendarEventId");
+
+  const result = await pool.query<{ fingerprint: string | null }>(
+    `
+    SELECT
+      client_resolution_fingerprint AS fingerprint
+    FROM calendar_event_ingestions
+    WHERE calendar_event_id = $1
+      AND client_resolution_status = 'ambiguous'
+      AND client_resolution_fingerprint IS NOT NULL
+    ORDER BY id DESC
+    LIMIT 1
+    `,
+    [eventId],
+  );
+
+  return result.rows[0]?.fingerprint ?? null;
+}
+
 export async function markCalendarIngestionProcessing(
   ingestionId: number,
   message = "Retry de traitement",
@@ -153,8 +197,13 @@ export async function finalizeCalendarIngestion(
       giftcard_id = $4,
       giftcard_usage_id = $5,
       livre_recettes_id = $6,
-      numero_facture = $7
-    WHERE id = $8
+      numero_facture = $7,
+      parsed_client_name = COALESCE($8, parsed_client_name),
+      resolved_client_id = COALESCE($9, resolved_client_id),
+      client_resolution_status = COALESCE($10, client_resolution_status),
+      client_resolution_suggestions = COALESCE($11::jsonb, client_resolution_suggestions),
+      client_resolution_fingerprint = COALESCE($12, client_resolution_fingerprint)
+    WHERE id = $13
     `,
     [
       input.status,
@@ -164,6 +213,13 @@ export async function finalizeCalendarIngestion(
       input.giftcardUsageId ?? null,
       input.livreRecettesId ?? null,
       input.numeroFacture ?? null,
+      input.parsedClientName ?? null,
+      input.resolvedClientId ?? null,
+      input.clientResolutionStatus ?? null,
+      input.clientResolutionSuggestions
+        ? JSON.stringify(input.clientResolutionSuggestions)
+        : null,
+      input.clientResolutionFingerprint ?? null,
       input.ingestionId,
     ],
   );

@@ -317,7 +317,7 @@ export async function generateInvoicePdf(
     customerAddress.line1,
     ...(customerAddress.line2 ? [customerAddress.line2] : []),
     `${customerAddress.postalCode} ${customerAddress.city}`,
-    customerAddress.country || "France",
+    customerAddress.country || "",
   ];
   y = drawBlock(page, customerLines, LEFT_MARGIN, y, fontRegular, 11);
   y -= 22;

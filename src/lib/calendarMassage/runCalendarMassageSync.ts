@@ -4,6 +4,7 @@ import {
   createCalendarIngestion,
   finalizeCalendarIngestion,
   getCalendarIngestionByEventVersion,
+  getLatestAmbiguityFingerprintForEvent,
   hasSuccessfulIngestionForEvent,
   markCalendarIngestionProcessing,
 } from "@/lib/db/calendarEventIngestions";
@@ -16,6 +17,18 @@ import {
   upsertCalendarSyncToken,
 } from "@/lib/db/calendarSyncState";
 import { parseCalendarMassageTitle } from "./parseCalendarMassageTitle";
+import { getMassageDurationMap } from "@/lib/db/massageDurations";
+import { getCalendarDescriptionIgnorePrefix } from "@/lib/db/appSettings";
+import {
+  resolveOrCreateClientByName,
+  type ClientResolutionResult,
+} from "@/lib/db/clients";
+import { attachClientIdToLivreRecettesEntry } from "@/lib/db/livreRecettes";
+import {
+  attachGiftcardBuyerClientId,
+  attachGiftcardRecipientClientId,
+  getGiftcardClientResolutionData,
+} from "@/lib/db/cartecadeau";
 
 const GOOGLE_CALENDAR_SCOPE =
   "https://www.googleapis.com/auth/calendar.readonly";
@@ -70,6 +83,30 @@ type FetchCalendarChangesResult = {
   usedSyncToken: boolean;
 };
 
+type ClientResolutionSnapshot = {
+  parsedClientName: string | null;
+  resolvedClientId: number | null;
+  clientResolutionStatus: string | null;
+  clientResolutionSuggestions: unknown;
+  clientResolutionFingerprint: string | null;
+  warningMessage: string | null;
+  warningShouldNotify: boolean;
+};
+
+function createEmptyResolutionSnapshot(
+  parsedClientName: string | null,
+): ClientResolutionSnapshot {
+  return {
+    parsedClientName,
+    resolvedClientId: null,
+    clientResolutionStatus: "empty",
+    clientResolutionSuggestions: [],
+    clientResolutionFingerprint: null,
+    warningMessage: null,
+    warningShouldNotify: false,
+  };
+}
+
 function requiredEnv(name: string): string {
   const value = process.env[name];
   if (!value || !value.trim()) {
@@ -90,16 +127,24 @@ function normalizeOptionalText(
   return trimmed ? trimmed : null;
 }
 
-function sanitizeEventNotes(value: string | null | undefined): string | null {
-  const normalized = normalizeOptionalText(value);
-  if (!normalized) return null;
-
-  const compareValue = normalized
+function normalizeForComparison(value: string): string {
+  return normalizeText(value)
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
+}
 
-  if (compareValue.startsWith("je vous invite a")) {
+function sanitizeEventNotes(
+  value: string | null | undefined,
+  ignorePrefix: string,
+): string | null {
+  const normalized = normalizeOptionalText(value);
+  if (!normalized) return null;
+
+  const compareValue = normalizeForComparison(normalized);
+  const comparePrefix = normalizeForComparison(ignorePrefix);
+
+  if (comparePrefix && compareValue.startsWith(comparePrefix)) {
     return null;
   }
 
@@ -178,9 +223,162 @@ function isSyncTokenExpiredError(error: unknown): boolean {
   return false;
 }
 
+function formatClientSuggestions(
+  suggestions: Array<{ id: number; nomComplet: string }>,
+): string {
+  return suggestions
+    .slice(0, 5)
+    .map((suggestion) => `${suggestion.nomComplet} (#${suggestion.id})`)
+    .join(", ");
+}
+
+function buildMassageClientResolutionSnapshot(
+  parsedClientName: string,
+  resolution: ClientResolutionResult,
+  shouldNotifyAmbiguity: boolean,
+): ClientResolutionSnapshot {
+  if (resolution.status === "matched" || resolution.status === "created") {
+    return {
+      parsedClientName,
+      resolvedClientId: resolution.clientId,
+      clientResolutionStatus: resolution.status,
+      clientResolutionSuggestions: resolution.suggestions,
+      clientResolutionFingerprint: resolution.fingerprint,
+      warningMessage: null,
+      warningShouldNotify: false,
+    };
+  }
+
+  if (resolution.status === "ambiguous") {
+    const warningMessage = shouldNotifyAmbiguity
+      ? `Ambiguite client (${parsedClientName}) : ${formatClientSuggestions(resolution.suggestions)}`
+      : null;
+
+    return {
+      parsedClientName,
+      resolvedClientId: null,
+      clientResolutionStatus: "ambiguous",
+      clientResolutionSuggestions: resolution.suggestions,
+      clientResolutionFingerprint: resolution.fingerprint,
+      warningMessage,
+      warningShouldNotify: shouldNotifyAmbiguity,
+    };
+  }
+
+  return {
+    ...createEmptyResolutionSnapshot(parsedClientName),
+    clientResolutionStatus: "empty",
+  };
+}
+
+async function resolveGiftcardClientsSnapshot(
+  eventId: string,
+  giftcardId: string,
+): Promise<ClientResolutionSnapshot> {
+  const giftcard = await getGiftcardClientResolutionData(giftcardId);
+  if (!giftcard) {
+    return {
+      parsedClientName: null,
+      resolvedClientId: null,
+      clientResolutionStatus: "not_found",
+      clientResolutionSuggestions: [],
+      clientResolutionFingerprint: null,
+      warningMessage: null,
+      warningShouldNotify: false,
+    };
+  }
+
+  const recipientResolution = await resolveOrCreateClientByName(
+    giftcard.recipientName ?? "",
+  );
+  if (
+    (recipientResolution.status === "matched" ||
+      recipientResolution.status === "created") &&
+    giftcard.recipientClientId === null
+  ) {
+    await attachGiftcardRecipientClientId(
+      giftcardId,
+      recipientResolution.clientId,
+    );
+  }
+
+  const buyerResolution = await resolveOrCreateClientByName(
+    giftcard.buyerName ?? "",
+  );
+  if (
+    (buyerResolution.status === "matched" ||
+      buyerResolution.status === "created") &&
+    giftcard.buyerClientId === null
+  ) {
+    await attachGiftcardBuyerClientId(giftcardId, buyerResolution.clientId);
+  }
+
+  const ambiguityParts: string[] = [];
+  if (recipientResolution.status === "ambiguous") {
+    ambiguityParts.push(`recipient:${recipientResolution.fingerprint}`);
+  }
+  if (buyerResolution.status === "ambiguous") {
+    ambiguityParts.push(`buyer:${buyerResolution.fingerprint}`);
+  }
+
+  const combinedFingerprint =
+    ambiguityParts.length > 0 ? ambiguityParts.sort().join("|") : null;
+  const previousFingerprint = combinedFingerprint
+    ? await getLatestAmbiguityFingerprintForEvent(eventId)
+    : null;
+  const warningShouldNotify =
+    Boolean(combinedFingerprint) && combinedFingerprint !== previousFingerprint;
+
+  const warnings: string[] = [];
+  if (warningShouldNotify && recipientResolution.status === "ambiguous") {
+    warnings.push(
+      `Ambiguite beneficiaire (${giftcard.recipientName || "inconnu"}) : ${formatClientSuggestions(recipientResolution.suggestions)}`,
+    );
+  }
+  if (warningShouldNotify && buyerResolution.status === "ambiguous") {
+    warnings.push(
+      `Ambiguite acheteur (${giftcard.buyerName || "inconnu"}) : ${formatClientSuggestions(buyerResolution.suggestions)}`,
+    );
+  }
+
+  const resolvedClientId =
+    recipientResolution.status === "matched" ||
+    recipientResolution.status === "created"
+      ? recipientResolution.clientId
+      : null;
+
+  const recipientSuggestions =
+    recipientResolution.status === "ambiguous"
+      ? recipientResolution.suggestions
+      : [];
+  const buyerSuggestions =
+    buyerResolution.status === "ambiguous" ? buyerResolution.suggestions : [];
+
+  const clientResolutionStatus = combinedFingerprint
+    ? "ambiguous"
+    : recipientResolution.status === "matched" ||
+        recipientResolution.status === "created"
+      ? recipientResolution.status
+      : "empty";
+
+  return {
+    parsedClientName: giftcard.recipientName,
+    resolvedClientId,
+    clientResolutionStatus,
+    clientResolutionSuggestions: {
+      recipient: recipientSuggestions,
+      buyer: buyerSuggestions,
+    },
+    clientResolutionFingerprint: combinedFingerprint,
+    warningMessage: warnings.length > 0 ? warnings.join(" | ") : null,
+    warningShouldNotify,
+  };
+}
+
 async function fetchCalendarChanges(
   calendarId: string,
   timeZone: string,
+  ignorePrefix: string,
 ): Promise<FetchCalendarChangesResult> {
   const serviceEmail = requiredEnv("GOOGLE_SERVICE_ACCOUNT_EMAIL");
   const privateKeyRaw = requiredEnv("GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY");
@@ -228,7 +426,7 @@ async function fetchCalendarChanges(
         id,
         updated: updatedDate,
         summary: item.summary ?? "",
-        description: sanitizeEventNotes(item.description),
+        description: sanitizeEventNotes(item.description, ignorePrefix),
         status: item.status ?? "confirmed",
         startDate: parseEventStartDate(item.start, timeZone),
       });
@@ -320,8 +518,14 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
   const timeZone =
     process.env.GOOGLE_CALENDAR_TIMEZONE?.trim() || DEFAULT_TIMEZONE;
   const syncSource = `${CALENDAR_SYNC_SOURCE_PREFIX}:${calendarId}`;
+  const massageDurationMap = await getMassageDurationMap();
+  const ignorePrefix = await getCalendarDescriptionIgnorePrefix();
 
-  const changes = await fetchCalendarChanges(calendarId, timeZone);
+  const changes = await fetchCalendarChanges(
+    calendarId,
+    timeZone,
+    ignorePrefix,
+  );
   const details: CalendarMassageSyncDetail[] = [];
   const attachments: CalendarMassageSyncAttachment[] = [];
 
@@ -459,7 +663,9 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
         continue;
       }
 
-      const parsed = parseCalendarMassageTitle(event.summary);
+      const parsed = parseCalendarMassageTitle(event.summary, {
+        massageDurationMap,
+      });
       if (!parsed.ok) {
         await finalizeCalendarIngestion({
           ingestionId,
@@ -510,12 +716,35 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
           continue;
         }
 
+        const clientResolution = await resolveGiftcardClientsSnapshot(
+          event.id,
+          consumption.giftcardId,
+        ).catch((error) => {
+          const message =
+            error instanceof Error
+              ? error.message
+              : "Erreur inconnue de resolution client carte cadeau";
+
+          return {
+            ...createEmptyResolutionSnapshot(null),
+            clientResolutionStatus: "resolution_error",
+            warningMessage: `Resolution client non bloquante en echec: ${message}`,
+            warningShouldNotify: true,
+          } satisfies ClientResolutionSnapshot;
+        });
+
         const finalStatus = consumption.overConsumed
           ? "processed_cc_warning"
           : "processed_cc";
-        const finalMessage = consumption.overConsumed
-          ? `Carte cadeau consommee avec avertissement (montant restant: ${consumption.amountLeft} EUR)`
-          : `Carte cadeau consommee (montant restant: ${consumption.amountLeft} EUR)`;
+
+        const finalMessage = [
+          consumption.overConsumed
+            ? `Carte cadeau consommee avec avertissement (montant restant: ${consumption.amountLeft} EUR)`
+            : `Carte cadeau consommee (montant restant: ${consumption.amountLeft} EUR)`,
+          clientResolution.warningMessage,
+        ]
+          .filter(Boolean)
+          .join(" | ");
 
         await finalizeCalendarIngestion({
           ingestionId,
@@ -524,10 +753,17 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
           eventKind: "giftcard",
           giftcardId: consumption.giftcardId,
           giftcardUsageId: consumption.usageId,
+          parsedClientName: clientResolution.parsedClientName,
+          resolvedClientId: clientResolution.resolvedClientId,
+          clientResolutionStatus: clientResolution.clientResolutionStatus,
+          clientResolutionSuggestions:
+            clientResolution.clientResolutionSuggestions,
+          clientResolutionFingerprint:
+            clientResolution.clientResolutionFingerprint,
         });
 
         summary.processedGiftcards += 1;
-        if (consumption.overConsumed) {
+        if (consumption.overConsumed || clientResolution.warningShouldNotify) {
           summary.warnings += 1;
         }
 
@@ -550,16 +786,68 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
         moyenPaiement: "Carte bancaire",
       });
 
+      let clientSnapshot = createEmptyResolutionSnapshot(parsedEvent.clientNom);
+      try {
+        const clientResolution = await resolveOrCreateClientByName(
+          parsedEvent.clientNom,
+        );
+
+        let shouldNotifyAmbiguity = false;
+        if (clientResolution.status === "ambiguous") {
+          const previousFingerprint =
+            await getLatestAmbiguityFingerprintForEvent(event.id);
+          shouldNotifyAmbiguity =
+            previousFingerprint !== clientResolution.fingerprint;
+        }
+
+        clientSnapshot = buildMassageClientResolutionSnapshot(
+          parsedEvent.clientNom,
+          clientResolution,
+          shouldNotifyAmbiguity,
+        );
+
+        if (clientSnapshot.resolvedClientId) {
+          await attachClientIdToLivreRecettesEntry(
+            administration.livreRecettesId,
+            clientSnapshot.resolvedClientId,
+          );
+        }
+      } catch (error) {
+        const message =
+          error instanceof Error
+            ? error.message
+            : "Erreur inconnue de resolution client";
+        clientSnapshot = {
+          ...createEmptyResolutionSnapshot(parsedEvent.clientNom),
+          clientResolutionStatus: "resolution_error",
+          warningMessage: `Resolution client non bloquante en echec: ${message}`,
+          warningShouldNotify: true,
+        };
+      }
+
+      const messageParts = [
+        `Facture ${administration.numeroFactureFormate} generee et upload R2`,
+        clientSnapshot.warningMessage,
+      ].filter(Boolean);
+
       await finalizeCalendarIngestion({
         ingestionId,
         status: "processed_massage",
-        message: `Facture ${administration.numeroFactureFormate} generee et upload R2`,
+        message: messageParts.join(" | "),
         eventKind: "massage",
         livreRecettesId: administration.livreRecettesId,
         numeroFacture: administration.numeroFacture,
+        parsedClientName: clientSnapshot.parsedClientName,
+        resolvedClientId: clientSnapshot.resolvedClientId,
+        clientResolutionStatus: clientSnapshot.clientResolutionStatus,
+        clientResolutionSuggestions: clientSnapshot.clientResolutionSuggestions,
+        clientResolutionFingerprint: clientSnapshot.clientResolutionFingerprint,
       });
 
       summary.processedMassages += 1;
+      if (clientSnapshot.warningShouldNotify) {
+        summary.warnings += 1;
+      }
       attachments.push({
         fileName: administration.invoiceFileName,
         pdfBytes: administration.invoicePdfBytes,
@@ -569,7 +857,12 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
         eventStartDate: event.startDate,
         summary: eventSummary,
         status: "processed_massage",
-        message: `Facture ${administration.numeroFactureFormate} generee`,
+        message: [
+          `Facture ${administration.numeroFactureFormate} generee`,
+          clientSnapshot.warningMessage,
+        ]
+          .filter(Boolean)
+          .join(" | "),
       });
     } catch (error) {
       const message =

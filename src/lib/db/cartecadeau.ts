@@ -1,4 +1,4 @@
-import { pool } from "./pool";
+﻿import { pool } from "./pool";
 
 export interface GiftCardInsert {
   id: string;
@@ -25,7 +25,7 @@ export interface GiftCardInsert {
 }
 
 /**
- * Vérifie si un paymentIntentId existe déjà (idempotence Stripe)
+ * Verifie si un paymentIntentId existe deja (idempotence Stripe)
  */
 export async function giftcardExistsByPaymentIntent(
   paymentIntentId: string,
@@ -39,7 +39,7 @@ export async function giftcardExistsByPaymentIntent(
 }
 
 /**
- * Génère l'id métier aammjj.n
+ * Genere l'id metier aammjj.n
  */
 export async function generateGiftcardId(dateCreation: Date): Promise<string> {
   const y = dateCreation.getFullYear().toString().slice(2);
@@ -115,7 +115,7 @@ export async function createGiftcard(data: GiftCardInsert) {
 }
 
 /**
- * Récupération d'une carte cadeau par paymentIntentId
+ * Recuperation d'une carte cadeau par paymentIntentId
  */
 export async function getGiftcardByPaymentIntent(paymentIntentId: string) {
   const res = await pool.query(
@@ -132,6 +132,63 @@ export async function getGiftcardByPaymentIntent(paymentIntentId: string) {
   );
 
   return res.rows[0] ?? null;
+}
+
+export type GiftcardClientResolutionData = {
+  id: string;
+  buyerName: string | null;
+  recipientName: string | null;
+  buyerClientId: number | null;
+  recipientClientId: number | null;
+};
+
+export async function getGiftcardClientResolutionData(
+  giftcardId: string,
+): Promise<GiftcardClientResolutionData | null> {
+  const res = await pool.query<GiftcardClientResolutionData>(
+    `
+    SELECT
+      id,
+      buyer_name AS "buyerName",
+      recipient_name AS "recipientName",
+      buyer_client_id AS "buyerClientId",
+      recipient_client_id AS "recipientClientId"
+    FROM giftcards
+    WHERE id = $1
+    LIMIT 1
+    `,
+    [giftcardId],
+  );
+
+  return res.rows[0] ?? null;
+}
+
+export async function attachGiftcardBuyerClientId(
+  giftcardId: string,
+  clientId: number,
+): Promise<void> {
+  await pool.query(
+    `
+    UPDATE giftcards
+    SET buyer_client_id = COALESCE(buyer_client_id, $1)
+    WHERE id = $2
+    `,
+    [clientId, giftcardId],
+  );
+}
+
+export async function attachGiftcardRecipientClientId(
+  giftcardId: string,
+  clientId: number,
+): Promise<void> {
+  await pool.query(
+    `
+    UPDATE giftcards
+    SET recipient_client_id = COALESCE(recipient_client_id, $1)
+    WHERE id = $2
+    `,
+    [clientId, giftcardId],
+  );
 }
 
 export async function updateGiftCardLivreRecettesIdByPaymentIntent(
