@@ -219,7 +219,7 @@ export async function sendAdminMail(input: AdminPaymentNotificationInput) {
 
   const subject =
     payload.status === "success"
-      ? `[ADMIN] Nouvelle vente CC${payload.giftId} - ${formatEur(payload.montantEncaisse)}`
+      ? `[ADMIN] Nouvelle vente CC ${payload.giftId} - ${formatEur(payload.montantEncaisse)}`
       : "[ADMIN] Vente d\u2019une carte cadeau avec erreur";
   const invoiceAttachment = payload.invoiceAttachment;
   const attachments =

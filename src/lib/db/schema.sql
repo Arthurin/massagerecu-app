@@ -246,7 +246,6 @@ CREATE TABLE IF NOT EXISTS calendar_event_ingestions (
   giftcard_id TEXT,
   giftcard_usage_id BIGINT,
   livre_recettes_id BIGINT,
-  numero_facture INT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

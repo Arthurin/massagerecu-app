@@ -35,7 +35,6 @@ export type FinalizeCalendarIngestionInput = {
   giftcardId?: string | null;
   giftcardUsageId?: number | null;
   livreRecettesId?: number | null;
-  numeroFacture?: number | null;
   parsedClientName?: string | null;
   resolvedClientId?: number | null;
   clientResolutionStatus?: string | null;
@@ -197,13 +196,12 @@ export async function finalizeCalendarIngestion(
       giftcard_id = $4,
       giftcard_usage_id = $5,
       livre_recettes_id = $6,
-      numero_facture = $7,
-      parsed_client_name = COALESCE($8, parsed_client_name),
-      resolved_client_id = COALESCE($9, resolved_client_id),
-      client_resolution_status = COALESCE($10, client_resolution_status),
-      client_resolution_suggestions = COALESCE($11::jsonb, client_resolution_suggestions),
-      client_resolution_fingerprint = COALESCE($12, client_resolution_fingerprint)
-    WHERE id = $13
+      parsed_client_name = COALESCE($7, parsed_client_name),
+      resolved_client_id = COALESCE($8, resolved_client_id),
+      client_resolution_status = COALESCE($9, client_resolution_status),
+      client_resolution_suggestions = COALESCE($10::jsonb, client_resolution_suggestions),
+      client_resolution_fingerprint = COALESCE($11, client_resolution_fingerprint)
+    WHERE id = $12
     `,
     [
       input.status,
@@ -212,7 +210,6 @@ export async function finalizeCalendarIngestion(
       input.giftcardId ?? null,
       input.giftcardUsageId ?? null,
       input.livreRecettesId ?? null,
-      input.numeroFacture ?? null,
       input.parsedClientName ?? null,
       input.resolvedClientId ?? null,
       input.clientResolutionStatus ?? null,

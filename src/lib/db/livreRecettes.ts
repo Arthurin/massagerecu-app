@@ -309,3 +309,127 @@ export async function attachClientIdToLivreRecettesEntry(
     [clientId, livreRecettesId],
   );
 }
+
+export type LinkLivreRecettesClientFromGiftcardBuyerResult =
+  | {
+      status: "linked";
+      livreRecettesId: number;
+      clientId: number;
+    }
+  | {
+      status: "already_same";
+      livreRecettesId: number;
+      clientId: number;
+    }
+  | {
+      status: "conflict_existing";
+      livreRecettesId: number;
+      clientId: number;
+      existingClientId: number;
+    }
+  | {
+      status: "missing_livre_recettes";
+      livreRecettesId: number;
+      clientId: number;
+    };
+
+export async function linkLivreRecettesClientFromGiftcardBuyer(params: {
+  livreRecettesId: number;
+  clientId: number;
+}): Promise<LinkLivreRecettesClientFromGiftcardBuyerResult> {
+  const livreRecettesId = toPositiveInt(
+    params.livreRecettesId,
+    "livreRecettesId",
+  );
+  const clientId = toPositiveInt(params.clientId, "clientId");
+
+  const row = await pool.query<{ clientId: unknown }>(
+    `
+    SELECT client_id AS "clientId"
+    FROM livre_recettes
+    WHERE id = $1
+    LIMIT 1
+    `,
+    [livreRecettesId],
+  );
+
+  if (!row.rows[0]) {
+    return {
+      status: "missing_livre_recettes",
+      livreRecettesId,
+      clientId,
+    };
+  }
+
+  const existingRaw = row.rows[0].clientId;
+  if (existingRaw === null || existingRaw === undefined) {
+    const update = await pool.query(
+      `
+      UPDATE livre_recettes
+      SET client_id = $1
+      WHERE id = $2
+        AND client_id IS NULL
+      `,
+      [clientId, livreRecettesId],
+    );
+
+    if ((update.rowCount ?? 0) > 0) {
+      return {
+        status: "linked",
+        livreRecettesId,
+        clientId,
+      };
+    }
+
+    const recheck = await pool.query<{ clientId: unknown }>(
+      `
+      SELECT client_id AS "clientId"
+      FROM livre_recettes
+      WHERE id = $1
+      LIMIT 1
+      `,
+      [livreRecettesId],
+    );
+
+    const recheckedRaw = recheck.rows[0]?.clientId;
+    if (recheckedRaw === null || recheckedRaw === undefined) {
+      return {
+        status: "missing_livre_recettes",
+        livreRecettesId,
+        clientId,
+      };
+    }
+
+    const recheckedClientId = toPositiveInt(recheckedRaw, "recheckedClientId");
+    if (recheckedClientId === clientId) {
+      return {
+        status: "already_same",
+        livreRecettesId,
+        clientId,
+      };
+    }
+
+    return {
+      status: "conflict_existing",
+      livreRecettesId,
+      clientId,
+      existingClientId: recheckedClientId,
+    };
+  }
+
+  const existingClientId = toPositiveInt(existingRaw, "existingClientId");
+  if (existingClientId === clientId) {
+    return {
+      status: "already_same",
+      livreRecettesId,
+      clientId,
+    };
+  }
+
+  return {
+    status: "conflict_existing",
+    livreRecettesId,
+    clientId,
+    existingClientId,
+  };
+}

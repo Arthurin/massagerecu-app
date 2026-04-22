@@ -23,7 +23,10 @@ import {
   resolveOrCreateClientByName,
   type ClientResolutionResult,
 } from "@/lib/db/clients";
-import { attachClientIdToLivreRecettesEntry } from "@/lib/db/livreRecettes";
+import {
+  attachClientIdToLivreRecettesEntry,
+  linkLivreRecettesClientFromGiftcardBuyer,
+} from "@/lib/db/livreRecettes";
 import {
   attachGiftcardBuyerClientId,
   attachGiftcardRecipientClientId,
@@ -117,6 +120,14 @@ function requiredEnv(name: string): string {
 
 function normalizeText(value: string): string {
   return value.replace(/\s+/g, " ").trim();
+}
+
+function toPositiveIntOrNull(value: unknown): number | null {
+  const parsed = typeof value === "number" ? value : Number(value);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    return null;
+  }
+  return parsed;
 }
 
 function normalizeOptionalText(
@@ -288,13 +299,19 @@ async function resolveGiftcardClientsSnapshot(
     };
   }
 
+  const existingBuyerClientId = toPositiveIntOrNull(giftcard.buyerClientId);
+  const existingRecipientClientId = toPositiveIntOrNull(
+    giftcard.recipientClientId,
+  );
+  const linkedLivreRecettesId = toPositiveIntOrNull(giftcard.livreRecettesId);
+
   const recipientResolution = await resolveOrCreateClientByName(
     giftcard.recipientName ?? "",
   );
   if (
     (recipientResolution.status === "matched" ||
       recipientResolution.status === "created") &&
-    giftcard.recipientClientId === null
+    existingRecipientClientId === null
   ) {
     await attachGiftcardRecipientClientId(
       giftcardId,
@@ -308,7 +325,7 @@ async function resolveGiftcardClientsSnapshot(
   if (
     (buyerResolution.status === "matched" ||
       buyerResolution.status === "created") &&
-    giftcard.buyerClientId === null
+    existingBuyerClientId === null
   ) {
     await attachGiftcardBuyerClientId(giftcardId, buyerResolution.clientId);
   }
@@ -326,19 +343,52 @@ async function resolveGiftcardClientsSnapshot(
   const previousFingerprint = combinedFingerprint
     ? await getLatestAmbiguityFingerprintForEvent(eventId)
     : null;
-  const warningShouldNotify =
+  const ambiguityWarningShouldNotify =
     Boolean(combinedFingerprint) && combinedFingerprint !== previousFingerprint;
 
   const warnings: string[] = [];
-  if (warningShouldNotify && recipientResolution.status === "ambiguous") {
+  if (
+    ambiguityWarningShouldNotify &&
+    recipientResolution.status === "ambiguous"
+  ) {
     warnings.push(
       `Ambiguite beneficiaire (${giftcard.recipientName || "inconnu"}) : ${formatClientSuggestions(recipientResolution.suggestions)}`,
     );
   }
-  if (warningShouldNotify && buyerResolution.status === "ambiguous") {
+  if (ambiguityWarningShouldNotify && buyerResolution.status === "ambiguous") {
     warnings.push(
       `Ambiguite acheteur (${giftcard.buyerName || "inconnu"}) : ${formatClientSuggestions(buyerResolution.suggestions)}`,
     );
+  }
+
+  const effectiveBuyerClientId =
+    existingBuyerClientId ??
+    (buyerResolution.status === "matched" ||
+    buyerResolution.status === "created"
+      ? buyerResolution.clientId
+      : null);
+
+  if (effectiveBuyerClientId !== null && linkedLivreRecettesId !== null) {
+    try {
+      const linkResult = await linkLivreRecettesClientFromGiftcardBuyer({
+        livreRecettesId: linkedLivreRecettesId,
+        clientId: effectiveBuyerClientId,
+      });
+
+      if (linkResult.status === "conflict_existing") {
+        warnings.push(
+          `Conflit liaison client/facture (livre_recettes.id=${linkResult.livreRecettesId}) : client actuel=${linkResult.existingClientId}, client acheteur=${linkResult.clientId}`,
+        );
+      }
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Erreur inconnue lors de la liaison client/facture";
+      warnings.push(
+        `Liaison client/facture non bloquante en echec: ${message}`,
+      );
+    }
   }
 
   const resolvedClientId =
@@ -371,7 +421,7 @@ async function resolveGiftcardClientsSnapshot(
     },
     clientResolutionFingerprint: combinedFingerprint,
     warningMessage: warnings.length > 0 ? warnings.join(" | ") : null,
-    warningShouldNotify,
+    warningShouldNotify: warnings.length > 0,
   };
 }
 
@@ -836,7 +886,6 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
         message: messageParts.join(" | "),
         eventKind: "massage",
         livreRecettesId: administration.livreRecettesId,
-        numeroFacture: administration.numeroFacture,
         parsedClientName: clientSnapshot.parsedClientName,
         resolvedClientId: clientSnapshot.resolvedClientId,
         clientResolutionStatus: clientSnapshot.clientResolutionStatus,

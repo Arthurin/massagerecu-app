@@ -140,6 +140,7 @@ export type GiftcardClientResolutionData = {
   recipientName: string | null;
   buyerClientId: number | null;
   recipientClientId: number | null;
+  livreRecettesId: unknown;
 };
 
 export async function getGiftcardClientResolutionData(
@@ -152,7 +153,8 @@ export async function getGiftcardClientResolutionData(
       buyer_name AS "buyerName",
       recipient_name AS "recipientName",
       buyer_client_id AS "buyerClientId",
-      recipient_client_id AS "recipientClientId"
+      recipient_client_id AS "recipientClientId",
+      livre_recettes_id AS "livreRecettesId"
     FROM giftcards
     WHERE id = $1
     LIMIT 1
