@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 const NO_INDEX_VALUE = "noindex, nofollow, noarchive";
 const BASIC_AUTH_REALM = 'Basic realm="Integration"';
+const ADMIN_CLIENTS_BASIC_AUTH_REALM = 'Basic realm="Admin Clients"';
 const ENABLE_PREVIEW_BASIC_AUTH =
   process.env.ENABLE_PREVIEW_BASIC_AUTH === "true";
 
@@ -28,30 +29,76 @@ function isBypassedPath(pathname: string) {
   );
 }
 
-function isAuthorizedByBasicAuth(req: NextRequest) {
+function isAdminClientsPath(pathname: string) {
+  return (
+    pathname === "/admin/clients" ||
+    pathname.startsWith("/admin/clients/") ||
+    pathname === "/api/admin/clients" ||
+    pathname.startsWith("/api/admin/clients/")
+  );
+}
+
+function decodeBasicAuthCredentials(req: NextRequest) {
   const authHeader = req.headers.get("authorization");
-  if (!authHeader?.startsWith("Basic ")) return false;
+  if (!authHeader?.startsWith("Basic ")) return null;
 
   const encoded = authHeader.slice("Basic ".length).trim();
 
   try {
     const decoded = atob(encoded);
     const separator = decoded.indexOf(":");
-    if (separator < 0) return false;
+    if (separator < 0) return null;
 
-    const username = decoded.slice(0, separator);
-    const password = decoded.slice(separator + 1);
-
-    return (
-      username === process.env.PREVIEW_BASIC_AUTH_USER &&
-      password === process.env.PREVIEW_BASIC_AUTH_PASSWORD
-    );
+    return {
+      username: decoded.slice(0, separator),
+      password: decoded.slice(separator + 1),
+    };
   } catch {
-    return false;
+    return null;
   }
 }
 
+function isAuthorizedByBasicAuth(
+  req: NextRequest,
+  expectedUsername: string,
+  expectedPassword: string,
+) {
+  const credentials = decodeBasicAuthCredentials(req);
+  if (!credentials) return false;
+
+  return (
+    credentials.username === expectedUsername &&
+    credentials.password === expectedPassword
+  );
+}
+
 export function middleware(req: NextRequest) {
+  if (isAdminClientsPath(req.nextUrl.pathname)) {
+    const username = process.env.ADMIN_CLIENTS_BASIC_AUTH_USER?.trim();
+    const password = process.env.ADMIN_CLIENTS_BASIC_AUTH_PASSWORD?.trim();
+
+    if (!username || !password) {
+      return addNoIndexHeader(
+        new NextResponse("Admin clients protection is not configured.", {
+          status: 503,
+        }),
+      );
+    }
+
+    if (!isAuthorizedByBasicAuth(req, username, password)) {
+      return addNoIndexHeader(
+        new NextResponse("Authentication required.", {
+          status: 401,
+          headers: {
+            "WWW-Authenticate": ADMIN_CLIENTS_BASIC_AUTH_REALM,
+          },
+        }),
+      );
+    }
+
+    return addNoIndexHeader(NextResponse.next());
+  }
+
   if (!ENABLE_PREVIEW_BASIC_AUTH) {
     return NextResponse.next();
   }
@@ -75,7 +122,7 @@ export function middleware(req: NextRequest) {
     );
   }
 
-  if (!isAuthorizedByBasicAuth(req)) {
+  if (!isAuthorizedByBasicAuth(req, username, password)) {
     return addNoIndexHeader(
       new NextResponse("Authentication required.", {
         status: 401,

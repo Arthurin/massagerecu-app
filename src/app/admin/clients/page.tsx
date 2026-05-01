@@ -1,0 +1,471 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import styles from "./page.module.scss";
+
+type ClientSearchItem = {
+  id: number;
+  nomComplet: string;
+};
+
+type ClientProfileMassage = {
+  ingestionId: number;
+  eventStartDate: string | null;
+  massageDurationRaw: string | null;
+  massageTypeLabel: string | null;
+  massageTitle: string | null;
+  eventNotes: string | null;
+};
+
+type ClientProfileGiftcard = {
+  id: string;
+  title: string;
+  buyerName: string | null;
+  recipientName: string | null;
+  dateCreation: string;
+  dateExpiration: string;
+  amountLeft: number;
+  montantConsomme: number;
+  montantTotal: number;
+  isBuyer: boolean;
+  isRecipient: boolean;
+};
+
+type ClientProfile = {
+  client: {
+    id: number;
+    nomComplet: string;
+    notesPerso: string | null;
+  };
+  massages: ClientProfileMassage[];
+  giftcards: ClientProfileGiftcard[];
+};
+
+const SEARCH_DEBOUNCE_MS = 250;
+const EURO_FORMATTER = new Intl.NumberFormat("fr-FR", {
+  maximumFractionDigits: 0,
+});
+
+function formatDate(value: string | null): string {
+  if (!value) return "Date inconnue";
+
+  const parsed = new Date(`${value}T12:00:00.000Z`);
+  if (Number.isNaN(parsed.getTime())) {
+    return value;
+  }
+
+  return new Intl.DateTimeFormat("fr-FR").format(parsed);
+}
+
+function formatEur(value: number): string {
+  return `${EURO_FORMATTER.format(value)} €`;
+}
+
+export default function AdminClientsPage() {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<ClientSearchItem[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+
+  const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
+  const [profile, setProfile] = useState<ClientProfile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
+
+  const [notesDraft, setNotesDraft] = useState("");
+  const [notesSaveState, setNotesSaveState] = useState<
+    "idle" | "saving" | "saved" | "error"
+  >("idle");
+  const [notesSaveMessage, setNotesSaveMessage] = useState<string | null>(null);
+
+  const normalizedQuery = useMemo(
+    () => query.replace(/\s+/g, " ").trim(),
+    [query],
+  );
+
+  useEffect(() => {
+    if (!normalizedQuery) {
+      setResults([]);
+      setSelectedClientId(null);
+      setSearchError(null);
+      setSearchLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    const timeoutId = window.setTimeout(async () => {
+      try {
+        setSearchLoading(true);
+        setSearchError(null);
+
+        const response = await fetch(
+          `/api/admin/clients/search?q=${encodeURIComponent(normalizedQuery)}`,
+          { cache: "no-store" },
+        );
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = (await response.json()) as {
+          ok: boolean;
+          results?: ClientSearchItem[];
+          error?: string;
+        };
+
+        if (!data.ok) {
+          throw new Error(data.error || "Recherche impossible");
+        }
+
+        if (cancelled) return;
+
+        const nextResults = Array.isArray(data.results) ? data.results : [];
+        setResults(nextResults);
+        setSelectedClientId((current) => {
+          if (nextResults.length === 0) return null;
+          if (current && nextResults.some((item) => item.id === current)) {
+            return current;
+          }
+          return nextResults[0].id;
+        });
+      } catch (error: unknown) {
+        if (cancelled) return;
+
+        const message =
+          error instanceof Error ? error.message : "Erreur de recherche";
+        setResults([]);
+        setSelectedClientId(null);
+        setSearchError(message);
+      } finally {
+        if (!cancelled) {
+          setSearchLoading(false);
+        }
+      }
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeoutId);
+    };
+  }, [normalizedQuery]);
+
+  useEffect(() => {
+    if (!selectedClientId) {
+      setProfile(null);
+      setProfileLoading(false);
+      setProfileError(null);
+      setNotesDraft("");
+      setNotesSaveState("idle");
+      setNotesSaveMessage(null);
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadProfile() {
+      try {
+        setProfileLoading(true);
+        setProfileError(null);
+
+        const response = await fetch(
+          `/api/admin/clients/${selectedClientId}/profile`,
+          {
+            cache: "no-store",
+          },
+        );
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = (await response.json()) as {
+          ok: boolean;
+          profile?: ClientProfile;
+          error?: string;
+        };
+        if (!data.ok || !data.profile) {
+          throw new Error(data.error || "Profil introuvable");
+        }
+
+        if (cancelled) return;
+
+        setProfile(data.profile);
+        setNotesDraft(data.profile.client.notesPerso ?? "");
+        setNotesSaveState("idle");
+        setNotesSaveMessage(null);
+      } catch (error: unknown) {
+        if (cancelled) return;
+        const message =
+          error instanceof Error ? error.message : "Erreur de chargement";
+        setProfile(null);
+        setNotesDraft("");
+        setProfileError(message);
+      } finally {
+        if (!cancelled) {
+          setProfileLoading(false);
+        }
+      }
+    }
+
+    void loadProfile();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedClientId]);
+
+  const canSaveNotes = Boolean(profile) && notesSaveState !== "saving";
+
+  async function onSaveNotes() {
+    if (!profile || !selectedClientId) return;
+
+    try {
+      setNotesSaveState("saving");
+      setNotesSaveMessage(null);
+
+      const response = await fetch(
+        `/api/admin/clients/${selectedClientId}/notes`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            notesPerso: notesDraft,
+          }),
+        },
+      );
+
+      const data = (await response.json()) as {
+        ok: boolean;
+        error?: string;
+        client?: { id: number; notesPerso: string | null };
+      };
+
+      if (!response.ok || !data.ok || !data.client) {
+        throw new Error(data.error || `HTTP ${response.status}`);
+      }
+
+      setProfile((current) => {
+        if (!current) return current;
+        return {
+          ...current,
+          client: {
+            ...current.client,
+            notesPerso: data.client?.notesPerso ?? null,
+          },
+        };
+      });
+      setNotesDraft(data.client.notesPerso ?? "");
+      setNotesSaveState("saved");
+      setNotesSaveMessage("Notes enregistrées.");
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : "Erreur de sauvegarde";
+      setNotesSaveState("error");
+      setNotesSaveMessage(message);
+    }
+  }
+
+  return (
+    <main className={styles.page}>
+      <section className={styles.searchPanel}>
+        <h1 className={styles.title}>Fiche client</h1>
+        <p className={styles.subtitle}>
+          Recherchez un client par nom ou prénom, puis consultez son historique.
+        </p>
+
+        <label className={styles.label} htmlFor="client-search">
+          Recherche client
+        </label>
+        <input
+          id="client-search"
+          className={styles.searchInput}
+          type="search"
+          inputMode="search"
+          autoComplete="off"
+          placeholder="Ex: Camille Roger"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+
+        {searchLoading && <p className={styles.info}>Recherche en cours...</p>}
+        {searchError && <p className={styles.error}>{searchError}</p>}
+
+        {!searchLoading &&
+          normalizedQuery &&
+          results.length === 0 &&
+          !searchError && <p className={styles.info}>Aucun résultat.</p>}
+
+        <div className={styles.resultsList}>
+          {results.map((item) => {
+            const selected = item.id === selectedClientId;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`${styles.resultButton} ${
+                  selected ? styles.resultButtonSelected : ""
+                }`}
+                onClick={() => setSelectedClientId(item.id)}
+              >
+                <span className={styles.resultName}>{item.nomComplet}</span>
+                <span className={styles.resultMeta}>ID #{item.id}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className={styles.profilePanel}>
+        {!selectedClientId && (
+          <p className={styles.info}>
+            Sélectionnez un client pour afficher sa fiche.
+          </p>
+        )}
+
+        {profileLoading && (
+          <p className={styles.info}>Chargement du profil...</p>
+        )}
+        {profileError && <p className={styles.error}>{profileError}</p>}
+
+        {profile && !profileLoading && !profileError && (
+          <div className={styles.profileContent}>
+            <header className={styles.profileHeader}>
+              <h2>{profile.client.nomComplet}</h2>
+              <span>ID client #{profile.client.id}</span>
+            </header>
+
+            <div className={styles.block}>
+              <h3>Notes globales</h3>
+              <textarea
+                className={styles.notesInput}
+                value={notesDraft}
+                onChange={(event) => {
+                  setNotesDraft(event.target.value);
+                  if (notesSaveState !== "saving") {
+                    setNotesSaveState("idle");
+                    setNotesSaveMessage(null);
+                  }
+                }}
+                placeholder="Ajoutez vos notes globales sur ce client..."
+                rows={5}
+              />
+              <div className={styles.notesActions}>
+                <button
+                  type="button"
+                  className={styles.saveButton}
+                  disabled={!canSaveNotes}
+                  onClick={() => void onSaveNotes()}
+                >
+                  {notesSaveState === "saving"
+                    ? "Enregistrement..."
+                    : "Enregistrer"}
+                </button>
+                {notesSaveMessage && (
+                  <span
+                    className={
+                      notesSaveState === "error"
+                        ? styles.errorInline
+                        : styles.successInline
+                    }
+                  >
+                    {notesSaveMessage}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className={styles.block}>
+              <h3>Historique des massages</h3>
+              {profile.massages.length === 0 && (
+                <p className={styles.info}>Aucun massage trouvé.</p>
+              )}
+              <div className={styles.stack}>
+                {profile.massages.map((massage) => (
+                  <article
+                    key={massage.ingestionId}
+                    className={styles.itemCard}
+                  >
+                    <p>
+                      <strong>Date :</strong>{" "}
+                      {formatDate(massage.eventStartDate)}
+                    </p>
+                    <p>
+                      <strong>Durée :</strong>{" "}
+                      {massage.massageDurationRaw || "Montant personnalisé"}
+                    </p>
+                    <p>
+                      <strong>Type :</strong>{" "}
+                      {massage.massageTypeLabel || "Massage"}
+                    </p>
+                    {massage.massageTitle && (
+                      <p>
+                        <strong>Détail :</strong> {massage.massageTitle}
+                      </p>
+                    )}
+                    {massage.eventNotes && (
+                      <p>
+                        <strong>Notes :</strong> {massage.eventNotes}
+                      </p>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </div>
+
+            <div className={styles.block}>
+              <h3>Cartes cadeau</h3>
+              {profile.giftcards.length === 0 && (
+                <p className={styles.info}>Aucune carte cadeau liée.</p>
+              )}
+              <div className={styles.stack}>
+                {profile.giftcards.map((giftcard) => (
+                  <article key={giftcard.id} className={styles.itemCard}>
+                    <p>
+                      <strong>Carte :</strong> {giftcard.id} - {giftcard.title}
+                    </p>
+                    <p>
+                      <strong>Rôle :</strong>{" "}
+                      {giftcard.isBuyer && giftcard.isRecipient
+                        ? "Acheteur et receveur"
+                        : giftcard.isBuyer
+                          ? "Acheteur"
+                          : "Receveur"}
+                    </p>
+                    <p>
+                      <strong>Acheteur :</strong>{" "}
+                      {giftcard.buyerName || "Inconnu"}
+                    </p>
+                    <p>
+                      <strong>Receveur :</strong>{" "}
+                      {giftcard.recipientName || "Inconnu"}
+                    </p>
+                    <p>
+                      <strong>Créée le :</strong>{" "}
+                      {formatDate(giftcard.dateCreation)}
+                    </p>
+                    <p>
+                      <strong>Valide jusqu&apos;au :</strong>{" "}
+                      {formatDate(giftcard.dateExpiration)}
+                    </p>
+                    <p>
+                      <strong>Montant total :</strong>{" "}
+                      {formatEur(giftcard.montantTotal)}
+                    </p>
+                    <p>
+                      <strong>Montant consommé :</strong>{" "}
+                      {formatEur(giftcard.montantConsomme)}
+                    </p>
+                    <p>
+                      <strong>Reste :</strong> {formatEur(giftcard.amountLeft)}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}

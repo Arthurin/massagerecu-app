@@ -235,6 +235,9 @@ CREATE TABLE IF NOT EXISTS calendar_event_ingestions (
   event_start_date DATE,
   event_summary TEXT,
   event_notes TEXT,
+  massage_duration_raw TEXT,
+  massage_title TEXT,
+  massage_type_label TEXT,
   parsed_client_name TEXT,
   resolved_client_id BIGINT,
   client_resolution_status TEXT,
@@ -251,6 +254,15 @@ CREATE TABLE IF NOT EXISTS calendar_event_ingestions (
 
 ALTER TABLE calendar_event_ingestions
 ADD COLUMN IF NOT EXISTS event_notes TEXT;
+
+ALTER TABLE calendar_event_ingestions
+ADD COLUMN IF NOT EXISTS massage_duration_raw TEXT;
+
+ALTER TABLE calendar_event_ingestions
+ADD COLUMN IF NOT EXISTS massage_title TEXT;
+
+ALTER TABLE calendar_event_ingestions
+ADD COLUMN IF NOT EXISTS massage_type_label TEXT;
 
 ALTER TABLE calendar_event_ingestions
 ADD COLUMN IF NOT EXISTS parsed_client_name TEXT;

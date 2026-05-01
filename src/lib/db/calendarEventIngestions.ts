@@ -17,6 +17,9 @@ export type CreateCalendarIngestionInput = {
   eventStartDate: Date | null;
   eventSummary: string | null;
   eventNotes?: string | null;
+  massageDurationRaw?: string | null;
+  massageTitle?: string | null;
+  massageTypeLabel?: string | null;
   parsedClientName?: string | null;
   resolvedClientId?: number | null;
   clientResolutionStatus?: string | null;
@@ -35,6 +38,9 @@ export type FinalizeCalendarIngestionInput = {
   giftcardId?: string | null;
   giftcardUsageId?: number | null;
   livreRecettesId?: number | null;
+  massageDurationRaw?: string | null;
+  massageTitle?: string | null;
+  massageTypeLabel?: string | null;
   parsedClientName?: string | null;
   resolvedClientId?: number | null;
   clientResolutionStatus?: string | null;
@@ -86,6 +92,9 @@ export async function createCalendarIngestion(
       event_start_date,
       event_summary,
       event_notes,
+      massage_duration_raw,
+      massage_title,
+      massage_type_label,
       parsed_client_name,
       resolved_client_id,
       client_resolution_status,
@@ -95,7 +104,11 @@ export async function createCalendarIngestion(
       status,
       message
     )
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14)
+    VALUES (
+      $1, $2, $3, $4, $5, $6,
+      $7, $8, $9,
+      $10, $11, $12, $13::jsonb, $14, $15, $16, $17
+    )
     ON CONFLICT (calendar_event_id, calendar_event_updated)
     DO NOTHING
     RETURNING id
@@ -107,6 +120,9 @@ export async function createCalendarIngestion(
       input.eventStartDate,
       input.eventSummary,
       input.eventNotes ?? null,
+      input.massageDurationRaw ?? null,
+      input.massageTitle ?? null,
+      input.massageTypeLabel ?? null,
       input.parsedClientName ?? null,
       input.resolvedClientId ?? null,
       input.clientResolutionStatus ?? null,
@@ -196,12 +212,15 @@ export async function finalizeCalendarIngestion(
       giftcard_id = $4,
       giftcard_usage_id = $5,
       livre_recettes_id = $6,
-      parsed_client_name = COALESCE($7, parsed_client_name),
-      resolved_client_id = COALESCE($8, resolved_client_id),
-      client_resolution_status = COALESCE($9, client_resolution_status),
-      client_resolution_suggestions = COALESCE($10::jsonb, client_resolution_suggestions),
-      client_resolution_fingerprint = COALESCE($11, client_resolution_fingerprint)
-    WHERE id = $12
+      massage_duration_raw = COALESCE($7, massage_duration_raw),
+      massage_title = COALESCE($8, massage_title),
+      massage_type_label = COALESCE($9, massage_type_label),
+      parsed_client_name = COALESCE($10, parsed_client_name),
+      resolved_client_id = COALESCE($11, resolved_client_id),
+      client_resolution_status = COALESCE($12, client_resolution_status),
+      client_resolution_suggestions = COALESCE($13::jsonb, client_resolution_suggestions),
+      client_resolution_fingerprint = COALESCE($14, client_resolution_fingerprint)
+    WHERE id = $15
     `,
     [
       input.status,
@@ -210,6 +229,9 @@ export async function finalizeCalendarIngestion(
       input.giftcardId ?? null,
       input.giftcardUsageId ?? null,
       input.livreRecettesId ?? null,
+      input.massageDurationRaw ?? null,
+      input.massageTitle ?? null,
+      input.massageTypeLabel ?? null,
       input.parsedClientName ?? null,
       input.resolvedClientId ?? null,
       input.clientResolutionStatus ?? null,
