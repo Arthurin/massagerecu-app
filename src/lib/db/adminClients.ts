@@ -10,7 +10,6 @@ export type AdminClientProfileMassage = {
   ingestionId: number;
   eventStartDate: string | null;
   massageDurationRaw: string | null;
-  massageTypeLabel: string | null;
   massageTitle: string | null;
   eventNotes: string | null;
 };
@@ -143,7 +142,6 @@ export async function getAdminClientProfileById(
     ingestionId: unknown;
     eventStartDate: string | null;
     massageDurationRaw: string | null;
-    massageTypeLabel: string | null;
     massageTitle: string | null;
     eventNotes: string | null;
   }>(
@@ -152,7 +150,6 @@ export async function getAdminClientProfileById(
       id AS "ingestionId",
       event_start_date::text AS "eventStartDate",
       massage_duration_raw AS "massageDurationRaw",
-      massage_type_label AS "massageTypeLabel",
       massage_title AS "massageTitle",
       event_notes AS "eventNotes"
     FROM calendar_event_ingestions
@@ -223,7 +220,6 @@ export async function getAdminClientProfileById(
       ingestionId: toPositiveInt(row.ingestionId, "ingestionId"),
       eventStartDate: row.eventStartDate,
       massageDurationRaw: row.massageDurationRaw,
-      massageTypeLabel: row.massageTypeLabel,
       massageTitle: row.massageTitle,
       eventNotes: normalizeOptionalNotes(row.eventNotes),
     })),

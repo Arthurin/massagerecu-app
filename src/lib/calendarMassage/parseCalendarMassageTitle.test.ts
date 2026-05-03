@@ -22,7 +22,6 @@ const tests: TestCase[] = [
 
       assert.equal(parsed.value.giftcardId, "260127.1");
       assert.equal(parsed.value.montantEur, 60);
-      assert.equal(parsed.value.prestationLabel, "Massage de 1h");
       assert.equal(parsed.value.massageName, null);
       assert.equal(parsed.value.massageDurationRaw, "1h");
     },
@@ -43,7 +42,6 @@ const tests: TestCase[] = [
       assert.equal(parsed.value.montantEur, 60);
       assert.equal(parsed.value.hasCustomAmount, false);
       assert.equal(parsed.value.massageName, "Deep Tissue");
-      assert.equal(parsed.value.prestationLabel, "Deep Tissue");
     },
   },
   {
@@ -60,7 +58,7 @@ const tests: TestCase[] = [
       if (parsed.value.kind !== "giftcard") return;
 
       assert.equal(parsed.value.giftcardId, "260127.1");
-      assert.equal(parsed.value.prestationLabel, "Camille ROGER verification");
+      assert.equal(parsed.value.massageName, "Camille ROGER verification");
     },
   },
   {
@@ -77,7 +75,7 @@ const tests: TestCase[] = [
       assert.equal(parsed.value.montantEur, 75);
       assert.equal(parsed.value.hasCustomAmount, true);
       assert.equal(parsed.value.massageDurationRaw, null);
-      assert.equal(parsed.value.prestationLabel, "Massage");
+      assert.equal(parsed.value.massageName, null);
     },
   },
   {
@@ -94,7 +92,7 @@ const tests: TestCase[] = [
       assert.equal(parsed.value.giftcardId, null);
       assert.equal(parsed.value.montantEur, 80);
       assert.equal(parsed.value.clientNom, TEST_CLIENT_NAME);
-      assert.equal(parsed.value.prestationLabel, "Massage de 1h30");
+      assert.equal(parsed.value.massageName, null);
     },
   },
   {
@@ -112,7 +110,7 @@ const tests: TestCase[] = [
 
       assert.equal(parsed.value.montantEur, 75);
       assert.equal(parsed.value.hasCustomAmount, true);
-      assert.equal(parsed.value.prestationLabel, "Massage cocooning");
+      assert.equal(parsed.value.massageName, "Massage cocooning");
     },
   },
   {

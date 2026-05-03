@@ -122,6 +122,32 @@ function normalizeText(value: string): string {
   return value.replace(/\s+/g, " ").trim();
 }
 
+function normalizeDurationKey(value: string): string {
+  return normalizeText(value).toLowerCase().replace(/\s+/g, "");
+}
+
+function buildMassageServiceLabel(
+  massageDurationMap: Record<
+    string,
+    { amountEur: number; defaultLabel: string }
+  >,
+  event: { massageName: string | null; massageDurationRaw: string | null },
+): string {
+  if (event.massageName) {
+    return event.massageName;
+  }
+
+  if (event.massageDurationRaw) {
+    const durationConfig =
+      massageDurationMap[normalizeDurationKey(event.massageDurationRaw)];
+    if (durationConfig?.defaultLabel) {
+      return durationConfig.defaultLabel;
+    }
+  }
+
+  return "Massage";
+}
+
 function toPositiveIntOrNull(value: unknown): number | null {
   const parsed = typeof value === "number" ? value : Number(value);
   if (!Number.isInteger(parsed) || parsed <= 0) {
@@ -742,7 +768,6 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
             giftcardId: parsedEvent.giftcardId,
             calendarEventId: event.id,
             massageDate: event.startDate,
-            prestationLabel: parsedEvent.prestationLabel,
             montantConsomme: parsedEvent.montantEur,
           });
 
@@ -805,7 +830,6 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
           giftcardUsageId: consumption.usageId,
           massageDurationRaw: parsedEvent.massageDurationRaw,
           massageTitle: parsedEvent.massageName,
-          massageTypeLabel: parsedEvent.prestationLabel,
           parsedClientName: clientResolution.parsedClientName,
           resolvedClientId: clientResolution.resolvedClientId,
           clientResolutionStatus: clientResolution.clientResolutionStatus,
@@ -834,7 +858,10 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
       const administration = await processOfflineMassageAdministration({
         clientNom: parsedEvent.clientNom,
         dateEncaissement: event.startDate,
-        prestationLabel: parsedEvent.prestationLabel,
+        prestationLabel: buildMassageServiceLabel(
+          massageDurationMap,
+          parsedEvent,
+        ),
         montantEncaisse: parsedEvent.montantEur,
         moyenPaiement: "Carte bancaire",
       });
@@ -891,7 +918,6 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
         livreRecettesId: administration.livreRecettesId,
         massageDurationRaw: parsedEvent.massageDurationRaw,
         massageTitle: parsedEvent.massageName,
-        massageTypeLabel: parsedEvent.prestationLabel,
         parsedClientName: clientSnapshot.parsedClientName,
         resolvedClientId: clientSnapshot.resolvedClientId,
         clientResolutionStatus: clientSnapshot.clientResolutionStatus,

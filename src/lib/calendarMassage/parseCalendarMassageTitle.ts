@@ -1,9 +1,8 @@
-﻿export type ParsedCalendarGiftcardEvent = {
+export type ParsedCalendarGiftcardEvent = {
   kind: "giftcard";
   giftcardId: string;
   massageDurationRaw: string | null;
   massageName: string | null;
-  prestationLabel: string;
   montantEur: number;
   hasCustomAmount: boolean;
 };
@@ -13,7 +12,6 @@ export type ParsedCalendarMassageDirectEvent = {
   giftcardId: null;
   massageDurationRaw: string | null;
   massageName: string | null;
-  prestationLabel: string;
   montantEur: number;
   clientNom: string;
   hasCustomAmount: boolean;
@@ -79,7 +77,6 @@ type ParsedDurationOrAmount = {
   massageDurationRaw: string | null;
   montantEur: number;
   hasCustomAmount: boolean;
-  defaultLabel: string;
 };
 
 function parseDurationOrAmountToken(
@@ -95,7 +92,6 @@ function parseDurationOrAmountToken(
       massageDurationRaw: normalizedToken,
       montantEur: durationConfig.amountEur,
       hasCustomAmount: false,
-      defaultLabel: durationConfig.defaultLabel,
     };
   }
 
@@ -108,7 +104,6 @@ function parseDurationOrAmountToken(
     massageDurationRaw: null,
     montantEur: customAmount,
     hasCustomAmount: true,
-    defaultLabel: "Massage",
   };
 }
 
@@ -182,7 +177,6 @@ export function parseCalendarMassageTitle(
   }
 
   const massageName = trailingSegment || null;
-  const prestationLabel = massageName || durationOrAmount.defaultLabel;
 
   if (giftcardId) {
     return {
@@ -192,7 +186,6 @@ export function parseCalendarMassageTitle(
         giftcardId,
         massageDurationRaw: durationOrAmount.massageDurationRaw,
         massageName,
-        prestationLabel,
         montantEur: durationOrAmount.montantEur,
         hasCustomAmount: durationOrAmount.hasCustomAmount,
       },
@@ -214,7 +207,6 @@ export function parseCalendarMassageTitle(
       giftcardId: null,
       massageDurationRaw: durationOrAmount.massageDurationRaw,
       massageName,
-      prestationLabel,
       montantEur: durationOrAmount.montantEur,
       clientNom,
       hasCustomAmount: durationOrAmount.hasCustomAmount,

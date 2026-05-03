@@ -12,7 +12,6 @@ type ClientProfileMassage = {
   ingestionId: number;
   eventStartDate: string | null;
   massageDurationRaw: string | null;
-  massageTypeLabel: string | null;
   massageTitle: string | null;
   eventNotes: string | null;
 };
@@ -57,8 +56,8 @@ function formatDate(value: string | null): string {
   return new Intl.DateTimeFormat("fr-FR").format(parsed);
 }
 
-function formatEur(value: number): string {
-  return `${EURO_FORMATTER.format(value)} €`;
+function formatGiftcardAmount(current: number, total: number): string {
+  return `${EURO_FORMATTER.format(current)}/${EURO_FORMATTER.format(total)} €`;
 }
 
 export default function AdminClientsPage() {
@@ -394,10 +393,6 @@ export default function AdminClientsPage() {
                       <strong>Durée :</strong>{" "}
                       {massage.massageDurationRaw || "Montant personnalisé"}
                     </p>
-                    <p>
-                      <strong>Type :</strong>{" "}
-                      {massage.massageTypeLabel || "Massage"}
-                    </p>
                     {massage.massageTitle && (
                       <p>
                         <strong>Détail :</strong> {massage.massageTitle}
@@ -449,15 +444,18 @@ export default function AdminClientsPage() {
                       {formatDate(giftcard.dateExpiration)}
                     </p>
                     <p>
-                      <strong>Montant total :</strong>{" "}
-                      {formatEur(giftcard.montantTotal)}
-                    </p>
-                    <p>
                       <strong>Montant consommé :</strong>{" "}
-                      {formatEur(giftcard.montantConsomme)}
+                      {formatGiftcardAmount(
+                        giftcard.montantConsomme,
+                        giftcard.montantTotal,
+                      )}
                     </p>
                     <p>
-                      <strong>Reste :</strong> {formatEur(giftcard.amountLeft)}
+                      <strong>Reste :</strong>{" "}
+                      {formatGiftcardAmount(
+                        giftcard.amountLeft,
+                        giftcard.montantTotal,
+                      )}
                     </p>
                   </article>
                 ))}

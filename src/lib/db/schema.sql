@@ -81,13 +81,15 @@ CREATE TABLE IF NOT EXISTS giftcard_usages (
   giftcard_id TEXT NOT NULL,
   calendar_event_id TEXT NOT NULL,
   massage_date DATE NOT NULL,
-  prestation_label TEXT NOT NULL,
   montant_consomme NUMERIC(10, 0) NOT NULL CHECK (montant_consomme > 0),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 ALTER TABLE giftcard_usages
 DROP COLUMN IF EXISTS client_nom;
+
+ALTER TABLE giftcard_usages
+DROP COLUMN IF EXISTS prestation_label;
 
 CREATE UNIQUE INDEX IF NOT EXISTS giftcard_usages_calendar_event_id_idx
   ON giftcard_usages(calendar_event_id);
@@ -237,7 +239,6 @@ CREATE TABLE IF NOT EXISTS calendar_event_ingestions (
   event_notes TEXT,
   massage_duration_raw TEXT,
   massage_title TEXT,
-  massage_type_label TEXT,
   parsed_client_name TEXT,
   resolved_client_id BIGINT,
   client_resolution_status TEXT,
@@ -262,9 +263,6 @@ ALTER TABLE calendar_event_ingestions
 ADD COLUMN IF NOT EXISTS massage_title TEXT;
 
 ALTER TABLE calendar_event_ingestions
-ADD COLUMN IF NOT EXISTS massage_type_label TEXT;
-
-ALTER TABLE calendar_event_ingestions
 ADD COLUMN IF NOT EXISTS parsed_client_name TEXT;
 
 ALTER TABLE calendar_event_ingestions
@@ -278,6 +276,9 @@ ADD COLUMN IF NOT EXISTS client_resolution_suggestions JSONB;
 
 ALTER TABLE calendar_event_ingestions
 ADD COLUMN IF NOT EXISTS client_resolution_fingerprint TEXT;
+
+ALTER TABLE calendar_event_ingestions
+DROP COLUMN IF EXISTS massage_type_label;
 
 CREATE UNIQUE INDEX IF NOT EXISTS calendar_event_ingestions_event_version_idx
   ON calendar_event_ingestions(calendar_event_id, calendar_event_updated);

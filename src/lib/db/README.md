@@ -63,7 +63,7 @@ Chaque consommation est historisée dans `giftcard_usages` (sans duplication de 
 - statut métier (`processed_*`, `ignored_*`, `error`, etc.)
 - références créées (`giftcard_usage_id`, `livre_recettes_id`)
 - résolution client (`parsed_client_name`, `resolved_client_id`, `client_resolution_status`, suggestions, fingerprint)
-- snapshot de parsing (`massage_duration_raw`, `massage_type_label`, `massage_title`) pour afficher l'historique sans re-parser les titres
+- snapshot de parsing (`massage_duration_raw`, `massage_title`) pour afficher l'historique sans re-parser les titres
 
 Le curseur de sync est stocké dans `calendar_sync_states`.
 

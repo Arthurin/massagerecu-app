@@ -4,7 +4,6 @@ export type ConsumeGiftcardFromCalendarInput = {
   giftcardId: string;
   calendarEventId: string;
   massageDate: Date;
-  prestationLabel: string;
   montantConsomme: number;
 };
 
@@ -59,10 +58,6 @@ export async function consumeGiftcardFromCalendarEvent(
   const calendarEventId = normalizeRequiredText(
     input.calendarEventId,
     "calendarEventId",
-  );
-  const prestationLabel = normalizeRequiredText(
-    input.prestationLabel,
-    "prestationLabel",
   );
   const montantConsomme = normalizeAmount(input.montantConsomme);
 
@@ -155,19 +150,12 @@ export async function consumeGiftcardFromCalendarEvent(
         giftcard_id,
         calendar_event_id,
         massage_date,
-        prestation_label,
         montant_consomme
       )
-      VALUES ($1, $2, $3, $4, $5)
+      VALUES ($1, $2, $3, $4)
       RETURNING id
       `,
-      [
-        giftcardId,
-        calendarEventId,
-        input.massageDate,
-        prestationLabel,
-        montantConsomme,
-      ],
+      [giftcardId, calendarEventId, input.massageDate, montantConsomme],
     );
 
     const usage = usageInsert.rows[0];
