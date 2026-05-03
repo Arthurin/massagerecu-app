@@ -8,7 +8,7 @@ import { generateInvoicePdf } from "@/lib/invoice/generateInvoicePdf";
 export type ProcessOfflineMassageAdministrationInput = {
   clientNom: string;
   dateEncaissement: Date;
-  prestationLabel: string;
+  serviceLabel: string;
   montantEncaisse: number;
   moyenPaiement: string;
 };
@@ -58,9 +58,9 @@ export async function processOfflineMassageAdministration(
   input: ProcessOfflineMassageAdministrationInput,
 ): Promise<ProcessOfflineMassageAdministrationResult> {
   const clientNom = normalizeRequiredText(input.clientNom, "clientNom");
-  const prestationLabel = normalizeRequiredText(
-    input.prestationLabel,
-    "prestationLabel",
+  const serviceLabel = normalizeRequiredText(
+    input.serviceLabel,
+    "serviceLabel",
   );
   const moyenPaiement = normalizeRequiredText(
     input.moyenPaiement,
@@ -93,7 +93,7 @@ export async function processOfflineMassageAdministration(
     saleOrServiceDate: input.dateEncaissement,
     customerName: clientNom,
     customerAddress: null,
-    serviceLabel: prestationLabel,
+    serviceLabel,
     quantity: 1,
     unitPriceEur: montantEncaisse,
   });

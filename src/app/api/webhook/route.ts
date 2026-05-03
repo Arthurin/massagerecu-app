@@ -279,7 +279,7 @@ async function handlePaymentIntentSucceeded(
           montantEncaisse: data.amountEur,
           moyenPaiement,
           dateEncaissement: data.dateCreation,
-          serviceLabel: data.massageTitle,
+          serviceLabel: data.giftTitle,
           quantity: data.quantity,
           unitPriceEur: data.unitPriceEur,
           customerEmailSent,
@@ -460,7 +460,6 @@ function getGiftCardFullData(
   return {
     giftId: id,
     giftTitle: title,
-    massageTitle: catalogItem.title,
     recipientName: metadata.recipientName ?? "",
     buyerName,
     buyerEmail: email,

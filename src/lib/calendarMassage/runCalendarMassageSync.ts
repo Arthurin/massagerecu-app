@@ -131,12 +131,8 @@ function buildMassageServiceLabel(
     string,
     { amountEur: number; defaultLabel: string }
   >,
-  event: { massageName: string | null; massageDurationRaw: string | null },
+  event: { massageDurationRaw: string | null },
 ): string {
-  if (event.massageName) {
-    return event.massageName;
-  }
-
   if (event.massageDurationRaw) {
     const durationConfig =
       massageDurationMap[normalizeDurationKey(event.massageDurationRaw)];
@@ -858,10 +854,7 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
       const administration = await processOfflineMassageAdministration({
         clientNom: parsedEvent.clientNom,
         dateEncaissement: event.startDate,
-        prestationLabel: buildMassageServiceLabel(
-          massageDurationMap,
-          parsedEvent,
-        ),
+        serviceLabel: buildMassageServiceLabel(massageDurationMap, parsedEvent),
         montantEncaisse: parsedEvent.montantEur,
         moyenPaiement: "Carte bancaire",
       });
