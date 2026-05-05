@@ -53,6 +53,8 @@ Pourquoi `nom_normalise` est non unique :
 - `giftcards.buyer_client_id` et `giftcards.recipient_client_id` sont des liens facultatifs vers `clients`.
 - `giftcards.amount_left` suit le solde restant.
 - `giftcards_not_expired` n'affiche que les cartes avec `amount_left > 0`.
+- à l'achat d'une carte cadeau (webhook Stripe), une résolution client acheteur/bénéficiaire est tentée en non bloquant.
+- en cas d'ambiguïté ou d'erreur de résolution client, le traitement paiement/facture/mail client continue.
 
 Chaque consommation est historisée dans `giftcard_usages` (sans duplication de nom client, le lien se fait via `giftcard_id`).
 

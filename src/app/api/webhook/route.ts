@@ -15,9 +15,15 @@ import { MASSAGE_CATALOG } from "@/lib/catalog/massageCatalog";
 import { extractFromStripeMetadata } from "@/lib/stripe/metaData";
 import { StripeCarteCadeauMetadata } from "@/lib/stripe/types";
 import { MassageCatalogItem } from "@/lib/catalog/types";
-import { getLivreRecettesByPaymentIntentId } from "@/lib/db/livreRecettes";
+import {
+  getLivreRecettesByPaymentIntentId,
+  linkLivreRecettesClientFromGiftcardBuyer,
+} from "@/lib/db/livreRecettes";
+import { resolveOrCreateClientByName } from "@/lib/db/clients";
 
 import {
+  attachGiftcardBuyerClientId,
+  attachGiftcardRecipientClientId,
   createGiftcard,
   generateGiftcardId,
   GiftCardInsert,
@@ -36,6 +42,159 @@ export const config = {
   },
 };
 export const runtime = "nodejs";
+
+type GiftcardClientResolutionStatus =
+  | "matched"
+  | "created"
+  | "ambiguous"
+  | "empty"
+  | "error";
+
+type GiftcardPurchaseClientResolutionResult = {
+  buyerClientId: number | null;
+  recipientClientId: number | null;
+  buyerStatus: GiftcardClientResolutionStatus;
+  recipientStatus: GiftcardClientResolutionStatus;
+};
+
+async function resolveAndAttachGiftcardClient(params: {
+  role: "buyer" | "recipient";
+  giftcardId: string;
+  paymentIntentId: string;
+  rawName: string;
+}): Promise<{
+  status: GiftcardClientResolutionStatus;
+  clientId: number | null;
+}> {
+  try {
+    const resolution = await resolveOrCreateClientByName(params.rawName);
+
+    if (resolution.status === "matched" || resolution.status === "created") {
+      if (params.role === "buyer") {
+        await attachGiftcardBuyerClientId(
+          params.giftcardId,
+          resolution.clientId,
+        );
+      } else {
+        await attachGiftcardRecipientClientId(
+          params.giftcardId,
+          resolution.clientId,
+        );
+      }
+
+      logger.audit({
+        event: "giftcard.client_resolution_linked",
+        message: `Client ${params.role} resolu et lie a la giftcard`,
+        paymentIntentId: params.paymentIntentId,
+        giftcardId: params.giftcardId,
+        context: {
+          role: params.role,
+          status: resolution.status,
+          clientId: resolution.clientId,
+        },
+      });
+
+      return {
+        status: resolution.status,
+        clientId: resolution.clientId,
+      };
+    }
+
+    if (resolution.status === "ambiguous") {
+      logger.warn({
+        event: "giftcard.client_resolution_ambiguous",
+        message: `Ambiguite de resolution du client ${params.role}, aucune liaison automatique`,
+        paymentIntentId: params.paymentIntentId,
+        giftcardId: params.giftcardId,
+        context: {
+          role: params.role,
+          rawName: params.rawName,
+          fingerprint: resolution.fingerprint,
+          suggestions: resolution.suggestions,
+        },
+      });
+
+      return {
+        status: "ambiguous",
+        clientId: null,
+      };
+    }
+
+    logger.info({
+      event: "giftcard.client_resolution_empty",
+      message: `Nom ${params.role} vide, resolution client ignoree`,
+      paymentIntentId: params.paymentIntentId,
+      giftcardId: params.giftcardId,
+      context: {
+        role: params.role,
+      },
+      persist: false,
+    });
+
+    return {
+      status: "empty",
+      clientId: null,
+    };
+  } catch (err: unknown) {
+    logger.warn({
+      event: "giftcard.client_resolution_non_blocking_error",
+      message: `Erreur non bloquante de resolution du client ${params.role}: ${normalizeErrorMessage(
+        err,
+      )}`,
+      paymentIntentId: params.paymentIntentId,
+      giftcardId: params.giftcardId,
+      context: {
+        role: params.role,
+      },
+    });
+
+    return {
+      status: "error",
+      clientId: null,
+    };
+  }
+}
+
+async function resolveGiftcardClientsOnPurchase(params: {
+  giftcardId: string;
+  paymentIntentId: string;
+  buyerName: string;
+  recipientName: string;
+}): Promise<GiftcardPurchaseClientResolutionResult> {
+  const recipient = await resolveAndAttachGiftcardClient({
+    role: "recipient",
+    giftcardId: params.giftcardId,
+    paymentIntentId: params.paymentIntentId,
+    rawName: params.recipientName,
+  });
+
+  const buyer = await resolveAndAttachGiftcardClient({
+    role: "buyer",
+    giftcardId: params.giftcardId,
+    paymentIntentId: params.paymentIntentId,
+    rawName: params.buyerName,
+  });
+
+  logger.audit({
+    event: "giftcard.client_resolution_completed",
+    message: "Resolution client achat giftcard terminee (non bloquante)",
+    paymentIntentId: params.paymentIntentId,
+    giftcardId: params.giftcardId,
+    context: {
+      buyerStatus: buyer.status,
+      buyerClientId: buyer.clientId,
+      recipientStatus: recipient.status,
+      recipientClientId: recipient.clientId,
+    },
+  });
+
+  return {
+    buyerClientId: buyer.clientId,
+    recipientClientId: recipient.clientId,
+    buyerStatus: buyer.status,
+    recipientStatus: recipient.status,
+  };
+}
 
 export async function POST(req: NextRequest) {
   const body = await req.text();
@@ -268,6 +427,29 @@ async function handlePaymentIntentSucceeded(
         recipientName: data.recipientName,
       });
       customerEmailSent = true;
+      let purchaseClientResolution: GiftcardPurchaseClientResolutionResult = {
+        buyerClientId: null,
+        recipientClientId: null,
+        buyerStatus: "error",
+        recipientStatus: "error",
+      };
+      try {
+        purchaseClientResolution = await resolveGiftcardClientsOnPurchase({
+          giftcardId: giftId,
+          paymentIntentId,
+          buyerName: data.buyerName,
+          recipientName: data.recipientName,
+        });
+      } catch (err: unknown) {
+        logger.warn({
+          event: "giftcard.client_resolution_non_blocking_unexpected_error",
+          message: `Erreur non bloquante inattendue lors de la resolution client giftcard: ${normalizeErrorMessage(
+            err,
+          )}`,
+          paymentIntentId,
+          giftcardId: giftId,
+        });
+      }
 
       const administrationResult = await processSuccessfulPaymentAdministration(
         {
@@ -284,6 +466,64 @@ async function handlePaymentIntentSucceeded(
           customerEmailSent,
         },
       );
+
+      if (purchaseClientResolution.buyerClientId !== null) {
+        try {
+          const linkResult = await linkLivreRecettesClientFromGiftcardBuyer({
+            livreRecettesId: administrationResult.livreRecettesId,
+            clientId: purchaseClientResolution.buyerClientId,
+          });
+
+          if (linkResult.status === "conflict_existing") {
+            logger.warn({
+              event: "giftcard.livre_recettes_client_link_conflict",
+              message:
+                "Conflit non bloquant de liaison client acheteur vers livre_recettes",
+              paymentIntentId,
+              giftcardId: giftId,
+              context: {
+                livreRecettesId: linkResult.livreRecettesId,
+                buyerClientId: linkResult.clientId,
+                existingClientId: linkResult.existingClientId,
+              },
+            });
+          } else if (linkResult.status === "missing_livre_recettes") {
+            logger.warn({
+              event: "giftcard.livre_recettes_client_link_missing",
+              message:
+                "Liaison non bloquante client acheteur ignoree: livre_recettes introuvable",
+              paymentIntentId,
+              giftcardId: giftId,
+              context: {
+                livreRecettesId: linkResult.livreRecettesId,
+                buyerClientId: linkResult.clientId,
+              },
+            });
+          } else {
+            logger.audit({
+              event: "giftcard.livre_recettes_client_linked",
+              message:
+                "Liaison non bloquante client acheteur -> livre_recettes terminee",
+              paymentIntentId,
+              giftcardId: giftId,
+              context: {
+                linkStatus: linkResult.status,
+                livreRecettesId: linkResult.livreRecettesId,
+                buyerClientId: linkResult.clientId,
+              },
+            });
+          }
+        } catch (err: unknown) {
+          logger.warn({
+            event: "giftcard.livre_recettes_client_link_non_blocking_error",
+            message: `Erreur non bloquante de liaison client acheteur vers livre_recettes: ${normalizeErrorMessage(
+              err,
+            )}`,
+            paymentIntentId,
+            giftcardId: giftId,
+          });
+        }
+      }
 
       await sendAdminMail({
         status: "success",
