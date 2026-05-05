@@ -11,14 +11,22 @@ type ClientSearchItem = {
 type ClientProfileMassage = {
   ingestionId: number;
   eventStartDate: string | null;
+  eventKind: string | null;
   massageDurationRaw: string | null;
   massageTitle: string | null;
   eventNotes: string | null;
 };
 
+type ClientGiftcardUsage = {
+  massageDate: string;
+  montantConsomme: number;
+};
+
 type ClientProfileGiftcard = {
   id: string;
   title: string;
+  quantity: number;
+  message: string | null;
   buyerName: string | null;
   recipientName: string | null;
   dateCreation: string;
@@ -28,6 +36,7 @@ type ClientProfileGiftcard = {
   montantTotal: number;
   isBuyer: boolean;
   isRecipient: boolean;
+  massagesRealises: ClientGiftcardUsage[];
 };
 
 type ClientProfile = {
@@ -59,6 +68,10 @@ function formatDate(value: string | null): string {
 
 function formatGiftcardAmount(current: number, total: number): string {
   return `${EURO_FORMATTER.format(current)}/${EURO_FORMATTER.format(total)} €`;
+}
+
+function formatEur(value: number): string {
+  return `${EURO_FORMATTER.format(value)} €`;
 }
 
 export default function AdminClientsPage() {
@@ -402,6 +415,14 @@ export default function AdminClientsPage() {
                         <strong>Détail :</strong> {massage.massageTitle}
                       </p>
                     )}
+                    <p>
+                      <strong>Utilisation d&apos;une carte cadeau :</strong>{" "}
+                      {massage.eventKind === "giftcard" ? (
+                        <strong>oui</strong>
+                      ) : (
+                        <strong>non</strong>
+                      )}
+                    </p>
                     {massage.eventNotes && (
                       <p>
                         <strong>Notes :</strong> {massage.eventNotes}
@@ -421,27 +442,8 @@ export default function AdminClientsPage() {
                 {profile.giftcards.map((giftcard) => (
                   <article key={giftcard.id} className={styles.itemCard}>
                     <p>
-                      <strong>Carte :</strong> {giftcard.id} - {giftcard.title}
-                    </p>
-                    <p>
-                      <strong>Rôle :</strong>{" "}
-                      {giftcard.isBuyer && giftcard.isRecipient
-                        ? "Acheteur et receveur"
-                        : giftcard.isBuyer
-                          ? "Acheteur"
-                          : "Receveur"}
-                    </p>
-                    <p>
-                      <strong>Acheteur :</strong>{" "}
-                      {giftcard.buyerName || "Inconnu"}
-                    </p>
-                    <p>
-                      <strong>Receveur :</strong>{" "}
-                      {giftcard.recipientName || "Inconnu"}
-                    </p>
-                    <p>
-                      <strong>Créée le :</strong>{" "}
-                      {formatDate(giftcard.dateCreation)}
+                      <strong>Carte :</strong> {giftcard.quantity} x{" "}
+                      {giftcard.title}
                     </p>
                     <p>
                       <strong>Valide jusqu&apos;au :</strong>{" "}
@@ -454,12 +456,51 @@ export default function AdminClientsPage() {
                         giftcard.montantTotal,
                       )}
                     </p>
+                    {giftcard.massagesRealises.length > 0 && (
+                      <p>
+                        <strong>Massages réalisés :</strong>{" "}
+                        {giftcard.massagesRealises
+                          .map(
+                            (usage) =>
+                              `${formatDate(usage.massageDate)} - ${formatEur(usage.montantConsomme)}`,
+                          )
+                          .join(", ")}
+                      </p>
+                    )}
                     <p>
                       <strong>Reste :</strong>{" "}
                       {formatGiftcardAmount(
                         giftcard.amountLeft,
                         giftcard.montantTotal,
                       )}
+                    </p>
+                    <p>
+                      <strong>Rôle :</strong>{" "}
+                      {giftcard.isBuyer && giftcard.isRecipient
+                        ? "Acheteur et receveur"
+                        : giftcard.isBuyer
+                          ? "Acheteur"
+                          : "Receveur"}
+                    </p>
+                    {!giftcard.isBuyer && (
+                      <p>
+                        <strong>Acheteur :</strong>{" "}
+                        {giftcard.buyerName || "Inconnu"}
+                      </p>
+                    )}
+                    {!giftcard.isRecipient && (
+                      <p>
+                        <strong>Receveur :</strong>{" "}
+                        {giftcard.recipientName || "Inconnu"}
+                      </p>
+                    )}
+                    <p>
+                      <strong>Créée le :</strong>{" "}
+                      {formatDate(giftcard.dateCreation)}
+                    </p>
+                    <p>
+                      <strong>Message de la carte cadeau :</strong>{" "}
+                      {giftcard.message || "(aucun message)"}
                     </p>
                   </article>
                 ))}

@@ -9,14 +9,22 @@ export type AdminClientSearchResult = {
 export type AdminClientProfileMassage = {
   ingestionId: number;
   eventStartDate: string | null;
+  eventKind: string | null;
   massageDurationRaw: string | null;
   massageTitle: string | null;
   eventNotes: string | null;
 };
 
+export type AdminClientGiftcardUsage = {
+  massageDate: string;
+  montantConsomme: number;
+};
+
 export type AdminClientProfileGiftcard = {
   id: string;
   title: string;
+  quantity: number;
+  message: string | null;
   buyerName: string | null;
   recipientName: string | null;
   dateCreation: string;
@@ -26,6 +34,7 @@ export type AdminClientProfileGiftcard = {
   montantTotal: number;
   isBuyer: boolean;
   isRecipient: boolean;
+  massagesRealises: AdminClientGiftcardUsage[];
 };
 
 export type AdminClientProfile = {
@@ -79,6 +88,14 @@ function normalizeOptionalAddress(
   if (value === null || value === undefined) return null;
   const normalized = value.replace(/\r\n/g, "\n").trim();
   return normalized ? normalized : null;
+}
+
+function toNonNegativeInt(value: unknown): number {
+  const parsed = typeof value === "number" ? value : Number(value);
+  if (!Number.isInteger(parsed) || parsed < 0) {
+    return 0;
+  }
+  return parsed;
 }
 
 export async function searchAdminClientsByName(
@@ -152,6 +169,7 @@ export async function getAdminClientProfileById(
   const massageRows = await pool.query<{
     ingestionId: unknown;
     eventStartDate: string | null;
+    eventKind: string | null;
     massageDurationRaw: string | null;
     massageTitle: string | null;
     eventNotes: string | null;
@@ -160,6 +178,7 @@ export async function getAdminClientProfileById(
     SELECT
       id AS "ingestionId",
       event_start_date::text AS "eventStartDate",
+      event_kind AS "eventKind",
       massage_duration_raw AS "massageDurationRaw",
       massage_title AS "massageTitle",
       event_notes AS "eventNotes"
@@ -175,6 +194,8 @@ export async function getAdminClientProfileById(
   const giftcardRows = await pool.query<{
     id: string;
     title: string;
+    quantity: unknown;
+    message: string | null;
     buyerName: string | null;
     recipientName: string | null;
     dateCreation: string;
@@ -196,6 +217,8 @@ export async function getAdminClientProfileById(
     SELECT
       g.id,
       g.title,
+      g.quantity,
+      g.message,
       g.buyer_name AS "buyerName",
       g.recipient_name AS "recipientName",
       g.date_creation::text AS "dateCreation",
@@ -221,6 +244,38 @@ export async function getAdminClientProfileById(
     [safeClientId],
   );
 
+  const giftcardIds = giftcardRows.rows.map((row) => row.id);
+  const usagesByGiftcardId = new Map<string, AdminClientGiftcardUsage[]>();
+
+  if (giftcardIds.length > 0) {
+    const usageRows = await pool.query<{
+      giftcardId: string;
+      massageDate: string | null;
+      montantConsomme: unknown;
+    }>(
+      `
+      SELECT
+        giftcard_id AS "giftcardId",
+        massage_date::text AS "massageDate",
+        montant_consomme AS "montantConsomme"
+      FROM giftcard_usages
+      WHERE giftcard_id = ANY($1::text[])
+      ORDER BY massage_date ASC, id ASC
+      `,
+      [giftcardIds],
+    );
+
+    for (const row of usageRows.rows) {
+      if (!row.giftcardId || !row.massageDate) continue;
+      const usages = usagesByGiftcardId.get(row.giftcardId) ?? [];
+      usages.push({
+        massageDate: row.massageDate,
+        montantConsomme: toNonNegativeInt(row.montantConsomme),
+      });
+      usagesByGiftcardId.set(row.giftcardId, usages);
+    }
+  }
+
   return {
     client: {
       id: toPositiveInt(client.id, "id"),
@@ -231,6 +286,7 @@ export async function getAdminClientProfileById(
     massages: massageRows.rows.map((row) => ({
       ingestionId: toPositiveInt(row.ingestionId, "ingestionId"),
       eventStartDate: row.eventStartDate,
+      eventKind: row.eventKind,
       massageDurationRaw: row.massageDurationRaw,
       massageTitle: row.massageTitle,
       eventNotes: normalizeOptionalNotes(row.eventNotes),
@@ -238,6 +294,8 @@ export async function getAdminClientProfileById(
     giftcards: giftcardRows.rows.map((row) => ({
       id: row.id,
       title: row.title,
+      quantity: toPositiveInt(row.quantity, "quantity"),
+      message: normalizeOptionalNotes(row.message),
       buyerName: row.buyerName,
       recipientName: row.recipientName,
       dateCreation: row.dateCreation,
@@ -247,6 +305,7 @@ export async function getAdminClientProfileById(
       montantTotal: toNumeric(row.montantTotal),
       isBuyer: row.isBuyer,
       isRecipient: row.isRecipient,
+      massagesRealises: usagesByGiftcardId.get(row.id) ?? [],
     })),
   };
 }
