@@ -230,12 +230,11 @@ async function handlePaymentIntentSucceeded(
         recipientName: data.recipientName,
         dateCreation: data.dateCreation,
         dateExpiration: data.dateExpiration,
-        title: data.giftTitle,
+        title: data.serviceLabel,
         quantity: data.quantity,
         email: data.buyerEmail,
         message: data.message,
         status: "processing",
-        isTaxCollected: false,
         isExpired: false,
         amountLeft: data.amountEur,
       };
@@ -254,7 +253,7 @@ async function handlePaymentIntentSucceeded(
       const pdfFields = {
         nomDestinataire: data.recipientName,
         nomAcheteur: data.buyerName,
-        soin: data.giftTitle,
+        soin: data.giftCardDisplayLabel,
         dateExpiration: data.dateExpiration.toLocaleDateString("fr-FR"),
         idCarteCadeau: data.giftId,
         message: data.message,
@@ -279,7 +278,7 @@ async function handlePaymentIntentSucceeded(
           montantEncaisse: data.amountEur,
           moyenPaiement,
           dateEncaissement: data.dateCreation,
-          serviceLabel: data.giftTitle,
+          serviceLabel: data.serviceLabel,
           quantity: data.quantity,
           unitPriceEur: data.unitPriceEur,
           customerEmailSent,
@@ -298,7 +297,7 @@ async function handlePaymentIntentSucceeded(
         giftExpiration: data.dateExpiration,
         benefiaire: data.recipientName,
         dateEncaissement: data.dateCreation,
-        giftTitle: data.giftTitle,
+        giftTitle: data.giftCardDisplayLabel,
         r2Key: administrationResult.r2Key,
         invoiceAttachment: {
           pdfBytes: administrationResult.invoicePdfBytes,
@@ -365,7 +364,7 @@ async function handlePaymentIntentSucceeded(
           giftExpiration: data.dateExpiration,
           benefiaire: data.recipientName,
           dateEncaissement: data.dateCreation,
-          giftTitle: data.giftTitle,
+          giftTitle: data.giftCardDisplayLabel,
           r2Key: administrationContext?.r2Key ?? null,
           processingSteps,
           errorStep,
@@ -436,7 +435,8 @@ function getGiftCardFullData(
   const dateCreation = new Date();
   const dateExpiration = new Date();
   dateExpiration.setMonth(dateExpiration.getMonth() + 6); // expire dans 6 mois
-  const title =
+  const serviceLabel = catalogItem.title;
+  const giftCardDisplayLabel =
     metadata.quantity !== "1"
       ? `${metadata.quantity}x ${catalogItem.title}`
       : catalogItem.title;
@@ -459,7 +459,8 @@ function getGiftCardFullData(
 
   return {
     giftId: id,
-    giftTitle: title,
+    serviceLabel,
+    giftCardDisplayLabel,
     recipientName: metadata.recipientName ?? "",
     buyerName,
     buyerEmail: email,

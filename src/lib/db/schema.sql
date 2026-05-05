@@ -28,7 +28,6 @@ CREATE TABLE IF NOT EXISTS giftcards (
   quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity >= 1),
   email TEXT,
   message TEXT,
-  is_tax_collected BOOLEAN NOT NULL DEFAULT FALSE,
   is_expired BOOLEAN NOT NULL DEFAULT FALSE,
   status TEXT NOT NULL DEFAULT 'processing',
   last_error_code TEXT,
@@ -49,6 +48,17 @@ ADD COLUMN IF NOT EXISTS recipient_client_id BIGINT;
 
 ALTER TABLE giftcards
 DROP COLUMN IF EXISTS identifiant_facture;
+
+ALTER TABLE giftcards
+DROP COLUMN IF EXISTS is_tax_collected;
+
+UPDATE giftcards
+SET title = regexp_replace(
+  title,
+  '^[[:space:]]*' || quantity::text || 'x[[:space:]]+',
+  ''
+)
+WHERE title ~ ('^[[:space:]]*' || quantity::text || 'x[[:space:]]+');
 
 CREATE INDEX IF NOT EXISTS idx_cartecadeau_date_expiration
   ON giftcards(date_expiration);
