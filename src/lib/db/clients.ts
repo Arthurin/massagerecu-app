@@ -152,6 +152,12 @@ async function createClient(
   return id;
 }
 
+function normalizeOptionalAddress(value?: string | null): string | null {
+  if (typeof value !== "string") return null;
+  const normalized = value.replace(/\r\n/g, "\n").replace(/\s+/g, " ").trim();
+  return normalized || null;
+}
+
 export async function resolveOrCreateClientByName(
   rawName: string,
 ): Promise<ClientResolutionResult> {
@@ -219,4 +225,29 @@ export async function findClientSuggestionsByName(
   const normalized = normalizeClientNameForMatch(rawName);
   if (!normalized) return [];
   return findNearestClients(normalized);
+}
+
+export async function upsertClientAddressById(
+  clientId: number,
+  rawAddress: string,
+): Promise<void> {
+  const safeClientId = toPositiveInt(clientId);
+  if (!safeClientId) {
+    throw new Error("clientId invalide");
+  }
+
+  const normalizedAddress = normalizeOptionalAddress(rawAddress);
+  if (!normalizedAddress) {
+    return;
+  }
+
+  await pool.query(
+    `
+    UPDATE clients
+    SET adresse_postale = $2
+    WHERE id = $1
+      AND (adresse_postale IS NULL OR adresse_postale <> $2)
+    `,
+    [safeClientId, normalizedAddress],
+  );
 }

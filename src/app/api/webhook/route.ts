@@ -19,7 +19,10 @@ import {
   getLivreRecettesByPaymentIntentId,
   linkLivreRecettesClientFromGiftcardBuyer,
 } from "@/lib/db/livreRecettes";
-import { resolveOrCreateClientByName } from "@/lib/db/clients";
+import {
+  resolveOrCreateClientByName,
+  upsertClientAddressById,
+} from "@/lib/db/clients";
 
 import {
   attachGiftcardBuyerClientId,
@@ -62,6 +65,7 @@ async function resolveAndAttachGiftcardClient(params: {
   giftcardId: string;
   paymentIntentId: string;
   rawName: string;
+  knownAddress: string | null;
 }): Promise<{
   status: GiftcardClientResolutionStatus;
   clientId: number | null;
@@ -75,6 +79,12 @@ async function resolveAndAttachGiftcardClient(params: {
           params.giftcardId,
           resolution.clientId,
         );
+        if (params.knownAddress) {
+          await upsertClientAddressById(
+            resolution.clientId,
+            params.knownAddress,
+          );
+        }
       } else {
         await attachGiftcardRecipientClientId(
           params.giftcardId,
@@ -160,12 +170,14 @@ async function resolveGiftcardClientsOnPurchase(params: {
   paymentIntentId: string;
   buyerName: string;
   recipientName: string;
+  buyerAddressText: string | null;
 }): Promise<GiftcardPurchaseClientResolutionResult> {
   const recipient = await resolveAndAttachGiftcardClient({
     role: "recipient",
     giftcardId: params.giftcardId,
     paymentIntentId: params.paymentIntentId,
     rawName: params.recipientName,
+    knownAddress: null,
   });
 
   const buyer = await resolveAndAttachGiftcardClient({
@@ -173,6 +185,7 @@ async function resolveGiftcardClientsOnPurchase(params: {
     giftcardId: params.giftcardId,
     paymentIntentId: params.paymentIntentId,
     rawName: params.buyerName,
+    knownAddress: params.buyerAddressText,
   });
 
   logger.audit({
@@ -439,6 +452,7 @@ async function handlePaymentIntentSucceeded(
           paymentIntentId,
           buyerName: data.buyerName,
           recipientName: data.recipientName,
+          buyerAddressText: data.buyerAddressText,
         });
       } catch (err: unknown) {
         logger.warn({
@@ -696,6 +710,7 @@ function getGiftCardFullData(
   }
 
   const buyerAddress = getInvoiceAddressFromCharge(charge);
+  const buyerAddressText = formatClientAddressText(buyerAddress);
 
   return {
     giftId: id,
@@ -705,6 +720,7 @@ function getGiftCardFullData(
     buyerName,
     buyerEmail: email,
     buyerAddress,
+    buyerAddressText,
     price,
     priceWithCurrency: `${price}€`,
     amountEur,
@@ -715,6 +731,23 @@ function getGiftCardFullData(
     dateExpiration,
     paymentId,
   };
+}
+
+function formatClientAddressText(
+  address: ReturnType<typeof getInvoiceAddressFromCharge>,
+) {
+  if (!address) return null;
+  const lines = [
+    address.line1,
+    address.line2 ?? "",
+    `${address.postalCode} ${address.city}`.trim(),
+    address.country ?? "",
+  ]
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  if (lines.length === 0) return null;
+  return lines.join(", ");
 }
 
 function getInvoiceAddressFromCharge(charge: Stripe.Charge) {

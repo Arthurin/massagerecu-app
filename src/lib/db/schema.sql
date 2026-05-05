@@ -4,8 +4,12 @@ CREATE TABLE IF NOT EXISTS clients (
   id BIGSERIAL PRIMARY KEY,
   nom_complet TEXT NOT NULL,
   nom_normalise TEXT NOT NULL,
-  notes_perso TEXT
+  notes_perso TEXT,
+  adresse_postale TEXT
 );
+
+ALTER TABLE clients
+ADD COLUMN IF NOT EXISTS adresse_postale TEXT;
 
 CREATE INDEX IF NOT EXISTS clients_nom_normalise_idx
   ON clients (nom_normalise);

@@ -33,6 +33,7 @@ export type AdminClientProfile = {
     id: number;
     nomComplet: string;
     notesPerso: string | null;
+    adressePostale: string | null;
   };
   massages: AdminClientProfileMassage[];
   giftcards: AdminClientProfileGiftcard[];
@@ -65,6 +66,14 @@ function toNumeric(value: unknown): number {
 }
 
 function normalizeOptionalNotes(
+  value: string | null | undefined,
+): string | null {
+  if (value === null || value === undefined) return null;
+  const normalized = value.replace(/\r\n/g, "\n").trim();
+  return normalized ? normalized : null;
+}
+
+function normalizeOptionalAddress(
   value: string | null | undefined,
 ): string | null {
   if (value === null || value === undefined) return null;
@@ -122,12 +131,14 @@ export async function getAdminClientProfileById(
     id: unknown;
     nomComplet: string;
     notesPerso: string | null;
+    adressePostale: string | null;
   }>(
     `
     SELECT
       id,
       nom_complet AS "nomComplet",
-      notes_perso AS "notesPerso"
+      notes_perso AS "notesPerso",
+      adresse_postale AS "adressePostale"
     FROM clients
     WHERE id = $1
     LIMIT 1
@@ -215,6 +226,7 @@ export async function getAdminClientProfileById(
       id: toPositiveInt(client.id, "id"),
       nomComplet: client.nomComplet,
       notesPerso: normalizeOptionalNotes(client.notesPerso),
+      adressePostale: normalizeOptionalAddress(client.adressePostale),
     },
     massages: massageRows.rows.map((row) => ({
       ingestionId: toPositiveInt(row.ingestionId, "ingestionId"),

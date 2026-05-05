@@ -35,6 +35,7 @@ type ClientProfile = {
     id: number;
     nomComplet: string;
     notesPerso: string | null;
+    adressePostale: string | null;
   };
   massages: ClientProfileMassage[];
   giftcards: ClientProfileGiftcard[];
@@ -332,6 +333,9 @@ export default function AdminClientsPage() {
             <header className={styles.profileHeader}>
               <h2>{profile.client.nomComplet}</h2>
               <span>ID client #{profile.client.id}</span>
+              {profile.client.adressePostale && (
+                <span>Adresse: {profile.client.adressePostale}</span>
+              )}
             </header>
 
             <div className={styles.block}>
