@@ -6,6 +6,8 @@ import styles from "./page.module.scss";
 type ClientSearchItem = {
   id: number;
   nomComplet: string;
+  matchedGiftcardId?: string | null;
+  searchKind?: "name" | "giftcard";
 };
 
 type ClientProfileMassage = {
@@ -284,7 +286,8 @@ export default function AdminClientsPage() {
       <section className={styles.searchPanel}>
         <h1 className={styles.title}>Fiche client</h1>
         <p className={styles.subtitle}>
-          Recherchez un client par nom ou prénom, puis consultez son historique.
+          Recherchez un client par nom/prénom ou par numéro de carte cadeau,
+          puis consultez son historique.
         </p>
 
         <label className={styles.label} htmlFor="client-search">
@@ -296,7 +299,7 @@ export default function AdminClientsPage() {
           type="search"
           inputMode="search"
           autoComplete="off"
-          placeholder="Ex: Camille Roger"
+          placeholder="Ex: Camille Roger ou 260422.2"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -310,11 +313,11 @@ export default function AdminClientsPage() {
           !searchError && <p className={styles.info}>Aucun résultat.</p>}
 
         <div className={styles.resultsList}>
-          {results.map((item) => {
+          {results.map((item, index) => {
             const selected = item.id === selectedClientId;
             return (
               <button
-                key={item.id}
+                key={`${item.id}-${item.searchKind ?? "name"}-${item.matchedGiftcardId ?? "none"}-${index}`}
                 type="button"
                 className={`${styles.resultButton} ${
                   selected ? styles.resultButtonSelected : ""
@@ -322,7 +325,13 @@ export default function AdminClientsPage() {
                 onClick={() => setSelectedClientId(item.id)}
               >
                 <span className={styles.resultName}>{item.nomComplet}</span>
-                <span className={styles.resultMeta}>ID #{item.id}</span>
+                {item.searchKind === "giftcard" && item.matchedGiftcardId ? (
+                  <span className={styles.resultMeta}>
+                    Carte #{item.matchedGiftcardId} - ID #{item.id}
+                  </span>
+                ) : (
+                  <span className={styles.resultMeta}>ID #{item.id}</span>
+                )}
               </button>
             );
           })}

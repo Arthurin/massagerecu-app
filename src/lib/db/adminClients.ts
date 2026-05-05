@@ -4,6 +4,8 @@ import { normalizeClientName, normalizeClientNameForMatch } from "./clients";
 export type AdminClientSearchResult = {
   id: number;
   nomComplet: string;
+  matchedGiftcardId?: string | null;
+  searchKind?: "name" | "giftcard";
 };
 
 export type AdminClientProfileMassage = {
@@ -136,7 +138,64 @@ export async function searchAdminClientsByName(
   return result.rows.map((row) => ({
     id: toPositiveInt(row.id, "id"),
     nomComplet: row.nomComplet,
+    matchedGiftcardId: null,
+    searchKind: "name",
   }));
+}
+
+export async function searchAdminClientsByGiftcardPrefix(
+  rawQuery: string,
+  options?: { limit?: number },
+): Promise<AdminClientSearchResult[]> {
+  const giftcardQuery = normalizeClientName(rawQuery);
+  if (!giftcardQuery) {
+    return [];
+  }
+
+  const limit = clampInteger(options?.limit ?? 20, 1, 50, 20);
+  const result = await pool.query<{
+    id: unknown;
+    nomComplet: string;
+    matchedGiftcardId: string;
+  }>(
+    `
+    SELECT
+      c.id,
+      c.nom_complet AS "nomComplet",
+      g.id AS "matchedGiftcardId"
+    FROM giftcards g
+    INNER JOIN clients c
+      ON c.id = g.recipient_client_id
+    WHERE g.recipient_client_id IS NOT NULL
+      AND g.id ILIKE $1 || '%'
+    ORDER BY
+      CASE WHEN g.id = $1 THEN 0 ELSE 1 END,
+      g.id ASC
+    LIMIT $2
+    `,
+    [giftcardQuery, limit],
+  );
+
+  return result.rows.map((row) => ({
+    id: toPositiveInt(row.id, "id"),
+    nomComplet: row.nomComplet,
+    matchedGiftcardId: row.matchedGiftcardId,
+    searchKind: "giftcard",
+  }));
+}
+
+export async function searchAdminClientsByNameOrGiftcard(
+  rawQuery: string,
+  options?: { limit?: number },
+): Promise<AdminClientSearchResult[]> {
+  const limit = clampInteger(options?.limit ?? 20, 1, 50, 20);
+
+  const [giftcardResults, nameResults] = await Promise.all([
+    searchAdminClientsByGiftcardPrefix(rawQuery, { limit }),
+    searchAdminClientsByName(rawQuery, { limit }),
+  ]);
+
+  return [...giftcardResults, ...nameResults].slice(0, limit);
 }
 
 export async function getAdminClientProfileById(

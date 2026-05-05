@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createLogger } from "@/lib/logger";
-import { searchAdminClientsByName } from "@/lib/db/adminClients";
+import { searchAdminClientsByNameOrGiftcard } from "@/lib/db/adminClients";
 
 const logger = createLogger("api.admin.clients.search");
 
@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const results = await searchAdminClientsByName(q, { limit: 20 });
+    const results = await searchAdminClientsByNameOrGiftcard(q, { limit: 20 });
     return NextResponse.json({
       ok: true,
       query: q,
