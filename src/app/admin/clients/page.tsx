@@ -485,11 +485,11 @@ export default function AdminClientsPage() {
                     }`}
                   >
                     <p>
-                      <strong>Carte :</strong> {giftcard.quantity} x{" "}
+                      <strong>CC {giftcard.id} :</strong> {giftcard.quantity} x{" "}
                       {giftcard.title}
                     </p>
                     <p>
-                      <strong>Valide jusqu&apos;au :</strong>{" "}
+                      <strong>Expire le :</strong>{" "}
                       {formatDate(giftcard.dateExpiration)}
                     </p>
                     <p>
@@ -527,24 +527,22 @@ export default function AdminClientsPage() {
                     </p>
                     {!giftcard.isBuyer && (
                       <p>
-                        <strong>Acheteur :</strong>{" "}
+                        <strong>De la part de :</strong>{" "}
                         {giftcard.buyerName || "Inconnu"}
                       </p>
                     )}
                     {!giftcard.isRecipient && (
                       <p>
-                        <strong>Receveur :</strong>{" "}
+                        <strong>Pour :</strong>{" "}
                         {giftcard.recipientName || "Inconnu"}
                       </p>
                     )}
-                    <p>
-                      <strong>Créée le :</strong>{" "}
-                      {formatDate(giftcard.dateCreation)}
-                    </p>
-                    <p>
-                      <strong>Message de la carte cadeau :</strong>{" "}
-                      {giftcard.message || "(aucun message)"}
-                    </p>
+                    {giftcard.message && (
+                      <p>
+                        <strong>Message de la carte cadeau :</strong>{" "}
+                        {giftcard.message}
+                      </p>
+                    )}
                   </article>
                 ))}
               </div>

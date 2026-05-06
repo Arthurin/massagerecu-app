@@ -181,8 +181,12 @@
 }
 
 .itemCardHighlighted {
-  border-color: #b7d9c2;
-  background: #f2fbf4;
+  border-color: #4d8f69;
+  background: linear-gradient(135deg, #eefaf1 0%, #dff4e5 100%);
+  box-shadow:
+    0 0 0 2px rgba(77, 143, 105, 0.22),
+    0 14px 28px rgba(77, 143, 105, 0.16);
+  transform: translateY(-1px);
 }
 
 .itemCard p {
