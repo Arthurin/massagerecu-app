@@ -83,6 +83,9 @@ export default function AdminClientsPage() {
   const [searchError, setSearchError] = useState<string | null>(null);
 
   const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
+  const [highlightedGiftcardId, setHighlightedGiftcardId] = useState<
+    string | null
+  >(null);
   const [profile, setProfile] = useState<ClientProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
@@ -102,6 +105,7 @@ export default function AdminClientsPage() {
     if (!normalizedQuery) {
       setResults([]);
       setSelectedClientId(null);
+      setHighlightedGiftcardId(null);
       setSearchError(null);
       setSearchLoading(false);
       return;
@@ -136,12 +140,26 @@ export default function AdminClientsPage() {
 
         const nextResults = Array.isArray(data.results) ? data.results : [];
         setResults(nextResults);
+        if (nextResults.length === 0) {
+          setSelectedClientId(null);
+          setHighlightedGiftcardId(null);
+          return;
+        }
+
         setSelectedClientId((current) => {
-          if (nextResults.length === 0) return null;
-          if (current && nextResults.some((item) => item.id === current)) {
-            return current;
-          }
-          return nextResults[0].id;
+          const matchedCurrentResult = current
+            ? (nextResults.find((item) => item.id === current) ?? null)
+            : null;
+
+          const activeResult = matchedCurrentResult ?? nextResults[0];
+          setHighlightedGiftcardId(
+            activeResult.searchKind === "giftcard" &&
+              activeResult.matchedGiftcardId
+              ? activeResult.matchedGiftcardId
+              : null,
+          );
+
+          return activeResult.id;
         });
       } catch (error: unknown) {
         if (cancelled) return;
@@ -150,6 +168,7 @@ export default function AdminClientsPage() {
           error instanceof Error ? error.message : "Erreur de recherche";
         setResults([]);
         setSelectedClientId(null);
+        setHighlightedGiftcardId(null);
         setSearchError(message);
       } finally {
         if (!cancelled) {
@@ -172,6 +191,7 @@ export default function AdminClientsPage() {
       setNotesDraft("");
       setNotesSaveState("idle");
       setNotesSaveMessage(null);
+      setHighlightedGiftcardId(null);
       return;
     }
 
@@ -322,7 +342,14 @@ export default function AdminClientsPage() {
                 className={`${styles.resultButton} ${
                   selected ? styles.resultButtonSelected : ""
                 }`}
-                onClick={() => setSelectedClientId(item.id)}
+                onClick={() => {
+                  setSelectedClientId(item.id);
+                  setHighlightedGiftcardId(
+                    item.searchKind === "giftcard" && item.matchedGiftcardId
+                      ? item.matchedGiftcardId
+                      : null,
+                  );
+                }}
               >
                 <span className={styles.resultName}>{item.nomComplet}</span>
                 {item.searchKind === "giftcard" && item.matchedGiftcardId ? (
@@ -449,7 +476,14 @@ export default function AdminClientsPage() {
               )}
               <div className={styles.stack}>
                 {profile.giftcards.map((giftcard) => (
-                  <article key={giftcard.id} className={styles.itemCard}>
+                  <article
+                    key={giftcard.id}
+                    className={`${styles.itemCard} ${
+                      highlightedGiftcardId === giftcard.id
+                        ? styles.itemCardHighlighted
+                        : ""
+                    }`}
+                  >
                     <p>
                       <strong>Carte :</strong> {giftcard.quantity} x{" "}
                       {giftcard.title}
