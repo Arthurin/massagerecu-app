@@ -28,7 +28,9 @@ export type AdminClientProfileGiftcard = {
   quantity: number;
   message: string | null;
   buyerName: string | null;
+  buyerClientId: number | null;
   recipientName: string | null;
+  recipientClientId: number | null;
   dateCreation: string;
   dateExpiration: string;
   amountLeft: number;
@@ -66,6 +68,14 @@ function toPositiveInt(value: unknown, fieldName: string): number {
   const parsed = typeof value === "number" ? value : Number(value);
   if (!Number.isInteger(parsed) || parsed <= 0) {
     throw new Error(`${fieldName} invalide`);
+  }
+  return parsed;
+}
+
+function toPositiveIntOrNull(value: unknown): number | null {
+  const parsed = typeof value === "number" ? value : Number(value);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    return null;
   }
   return parsed;
 }
@@ -256,7 +266,9 @@ export async function getAdminClientProfileById(
     quantity: unknown;
     message: string | null;
     buyerName: string | null;
+    buyerClientId: unknown;
     recipientName: string | null;
+    recipientClientId: unknown;
     dateCreation: string;
     dateExpiration: string;
     amountLeft: unknown;
@@ -279,7 +291,9 @@ export async function getAdminClientProfileById(
       g.quantity,
       g.message,
       g.buyer_name AS "buyerName",
+      g.buyer_client_id AS "buyerClientId",
       g.recipient_name AS "recipientName",
+      g.recipient_client_id AS "recipientClientId",
       g.date_creation::text AS "dateCreation",
       g.date_expiration::text AS "dateExpiration",
       g.amount_left AS "amountLeft",
@@ -356,7 +370,9 @@ export async function getAdminClientProfileById(
       quantity: toPositiveInt(row.quantity, "quantity"),
       message: normalizeOptionalNotes(row.message),
       buyerName: row.buyerName,
+      buyerClientId: toPositiveIntOrNull(row.buyerClientId),
       recipientName: row.recipientName,
+      recipientClientId: toPositiveIntOrNull(row.recipientClientId),
       dateCreation: row.dateCreation,
       dateExpiration: row.dateExpiration,
       amountLeft: toNumeric(row.amountLeft),

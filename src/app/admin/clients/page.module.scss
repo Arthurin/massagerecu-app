@@ -108,6 +108,26 @@
   font-size: 0.9rem;
 }
 
+.relationshipLine {
+  margin: 0;
+  color: #555;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.relationshipLink {
+  color: #9f4f3f;
+  text-decoration: underline;
+  text-decoration-color: rgba(159, 79, 63, 0.35);
+  text-underline-offset: 0.14em;
+}
+
+.relationshipLink:hover,
+.relationshipLink:focus {
+  color: #7f3c30;
+  text-decoration-color: currentColor;
+}
+
 .block {
   border: 1px solid #ece6db;
   border-radius: 12px;

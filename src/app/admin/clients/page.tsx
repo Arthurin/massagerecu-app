@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import styles from "./page.module.scss";
 
 type ClientSearchItem = {
@@ -30,7 +31,9 @@ type ClientProfileGiftcard = {
   quantity: number;
   message: string | null;
   buyerName: string | null;
+  buyerClientId: number | null;
   recipientName: string | null;
+  recipientClientId: number | null;
   dateCreation: string;
   dateExpiration: string;
   amountLeft: number;
@@ -50,6 +53,11 @@ type ClientProfile = {
   };
   massages: ClientProfileMassage[];
   giftcards: ClientProfileGiftcard[];
+};
+
+type KnownClientRelation = {
+  clientId: number | null;
+  name: string;
 };
 
 const SEARCH_DEBOUNCE_MS = 250;
@@ -76,7 +84,120 @@ function formatEur(value: number): string {
   return `${EURO_FORMATTER.format(value)} €`;
 }
 
+function parsePositiveInt(value: string | null): number | null {
+  if (!value) return null;
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    return null;
+  }
+  return parsed;
+}
+
+function normalizeOptionalText(
+  value: string | null | undefined,
+): string | null {
+  if (typeof value !== "string") return null;
+  const normalized = value.replace(/\s+/g, " ").trim();
+  return normalized ? normalized : null;
+}
+
+function normalizePersonName(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+function buildRelationKey(person: KnownClientRelation): string {
+  if (person.clientId) {
+    return `id:${person.clientId}`;
+  }
+  return `name:${normalizePersonName(person.name)}`;
+}
+
+function collectKnownClientRelations(profile: ClientProfile | null): {
+  cadeauxRecusDe: KnownClientRelation[];
+  cadeauxOffertsA: KnownClientRelation[];
+} {
+  if (!profile) {
+    return {
+      cadeauxRecusDe: [],
+      cadeauxOffertsA: [],
+    };
+  }
+
+  const currentClientId = profile.client.id;
+  const currentClientName = normalizePersonName(profile.client.nomComplet);
+
+  function shouldSkipPerson(person: KnownClientRelation): boolean {
+    if (person.clientId && person.clientId === currentClientId) {
+      return true;
+    }
+    return normalizePersonName(person.name) === currentClientName;
+  }
+
+  function dedupePeople(people: KnownClientRelation[]): KnownClientRelation[] {
+    const seen = new Set<string>();
+    const deduped: KnownClientRelation[] = [];
+
+    for (const person of people) {
+      if (shouldSkipPerson(person)) continue;
+
+      const key = buildRelationKey(person);
+      if (seen.has(key)) continue;
+
+      seen.add(key);
+      deduped.push(person);
+    }
+
+    return deduped;
+  }
+
+  const cadeauxRecusDe = dedupePeople(
+    profile.giftcards
+      .filter((giftcard) => giftcard.isRecipient)
+      .map((giftcard) => {
+        const name = normalizeOptionalText(giftcard.buyerName);
+        if (!name) return null;
+
+        return {
+          clientId: giftcard.buyerClientId,
+          name,
+        } satisfies KnownClientRelation;
+      })
+      .filter((person): person is KnownClientRelation => person !== null),
+  );
+
+  const cadeauxOffertsA = dedupePeople(
+    profile.giftcards
+      .filter((giftcard) => giftcard.isBuyer)
+      .map((giftcard) => {
+        const name = normalizeOptionalText(giftcard.recipientName);
+        if (!name) return null;
+
+        return {
+          clientId: giftcard.recipientClientId,
+          name,
+        } satisfies KnownClientRelation;
+      })
+      .filter((person): person is KnownClientRelation => person !== null),
+  );
+
+  return {
+    cadeauxRecusDe,
+    cadeauxOffertsA,
+  };
+}
+
 export default function AdminClientsPage() {
+  const searchParams = useSearchParams();
+  const clientIdFromUrl = useMemo(
+    () => parsePositiveInt(searchParams.get("clientId")),
+    [searchParams],
+  );
+
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<ClientSearchItem[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
@@ -101,13 +222,18 @@ export default function AdminClientsPage() {
     [query],
   );
 
+  const knownClientRelations = useMemo(
+    () => collectKnownClientRelations(profile),
+    [profile],
+  );
+
   useEffect(() => {
     if (!normalizedQuery) {
       setResults([]);
-      setSelectedClientId(null);
       setHighlightedGiftcardId(null);
       setSearchError(null);
       setSearchLoading(false);
+      setSelectedClientId(clientIdFromUrl);
       return;
     }
 
@@ -181,7 +307,7 @@ export default function AdminClientsPage() {
       cancelled = true;
       window.clearTimeout(timeoutId);
     };
-  }, [normalizedQuery]);
+  }, [clientIdFromUrl, normalizedQuery]);
 
   useEffect(() => {
     if (!selectedClientId) {
@@ -301,6 +427,34 @@ export default function AdminClientsPage() {
     }
   }
 
+  function renderKnownPeopleLine(label: string, people: KnownClientRelation[]) {
+    if (people.length === 0) return null;
+
+    return (
+      <p className={styles.relationshipLine}>
+        <strong>{label} :</strong>{" "}
+        {people.map((person, index) => (
+          <Fragment key={`${person.clientId ?? "name"}-${person.name}`}>
+            {index > 0 ? ", " : null}
+            {person.clientId ? (
+              <a
+                href={`/admin/clients?clientId=${person.clientId}`}
+                target="_blank"
+                rel="noreferrer"
+                className={styles.relationshipLink}
+              >
+                {person.name}
+              </a>
+            ) : (
+              person.name
+            )}
+          </Fragment>
+        ))}
+        .
+      </p>
+    );
+  }
+
   return (
     <main className={styles.page}>
       <section className={styles.searchPanel}>
@@ -382,6 +536,14 @@ export default function AdminClientsPage() {
             <header className={styles.profileHeader}>
               <h2>{profile.client.nomComplet}</h2>
               <span>ID client #{profile.client.id}</span>
+              {renderKnownPeopleLine(
+                "Cadeaux reçus de",
+                knownClientRelations.cadeauxRecusDe,
+              )}
+              {renderKnownPeopleLine(
+                "Cadeaux offerts à",
+                knownClientRelations.cadeauxOffertsA,
+              )}
               {profile.client.adressePostale && (
                 <span>Adresse: {profile.client.adressePostale}</span>
               )}

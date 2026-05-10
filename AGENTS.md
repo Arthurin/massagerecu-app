@@ -26,10 +26,15 @@ Ces instructions s'appliquent à tout le repository, sauf si un sous-dossier ajo
 Fichier principal : `src/app/admin/clients/page.tsx`
 
 - La page admin ne doit pas afficher le header/footer public du site.
+- La fiche client peut être ouverte directement via `/admin/clients?clientId=<id>`.
 - La recherche admin supporte :
   - la recherche par nom/prénom
   - la recherche par préfixe de numéro de carte cadeau
 - Si la recherche correspond à une carte cadeau, la carte concernée doit être visuellement mise en avant dans la fiche client, même si le client sélectionné ne change pas.
+- Sous l'ID client, afficher les relations cartes cadeau seulement si elles existent :
+  - `Cadeaux reçus de : ...`
+  - `Cadeaux offerts à : ...`
+- Les noms liés à un client existant peuvent pointer vers `/admin/clients?clientId=<id>` dans un nouvel onglet.
 
 ## Synchronisation Google Agenda
 
