@@ -518,12 +518,13 @@ export default function AdminClientsPage() {
                       )}
                     </p>
                     <p>
-                      <strong>Rôle :</strong>{" "}
-                      {giftcard.isBuyer && giftcard.isRecipient
-                        ? "Acheteur et receveur"
-                        : giftcard.isBuyer
-                          ? "Acheteur"
-                          : "Receveur"}
+                      <strong>
+                        {giftcard.isBuyer && giftcard.isRecipient
+                          ? "Acheteur·euse et Bénéficiair·e"
+                          : giftcard.isBuyer
+                            ? "Acheteur·euse"
+                            : "Bénéficiair·e"}
+                      </strong>
                     </p>
                     {!giftcard.isBuyer && (
                       <p>
