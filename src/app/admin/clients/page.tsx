@@ -473,7 +473,7 @@ export default function AdminClientsPage() {
           type="search"
           inputMode="search"
           autoComplete="off"
-          placeholder="Ex: Camille Roger ou 260422.2"
+          placeholder="Ex: Agnès Varda ou 260422.2"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -598,8 +598,17 @@ export default function AdminClientsPage() {
                 {profile.massages.map((massage) => (
                   <article
                     key={massage.ingestionId}
-                    className={styles.itemCard}
+                    className={`${styles.itemCard} ${
+                      massage.eventKind === "giftcard"
+                        ? styles.itemCardGiftcardMassage
+                        : styles.itemCardRegularMassage
+                    }`}
                   >
+                    {massage.eventKind === "giftcard" && (
+                      <p className={styles.massageGiftcardFlag}>
+                        Utilisation d&apos;une carte cadeau
+                      </p>
+                    )}
                     <p>
                       <strong>Date :</strong>{" "}
                       {formatDate(massage.eventStartDate)}
@@ -613,14 +622,6 @@ export default function AdminClientsPage() {
                         <strong>Détail :</strong> {massage.massageTitle}
                       </p>
                     )}
-                    <p>
-                      <strong>Utilisation d&apos;une carte cadeau :</strong>{" "}
-                      {massage.eventKind === "giftcard" ? (
-                        <strong>oui</strong>
-                      ) : (
-                        <strong>non</strong>
-                      )}
-                    </p>
                     {massage.eventNotes && (
                       <p>
                         <strong>Notes :</strong> {massage.eventNotes}
@@ -646,6 +647,22 @@ export default function AdminClientsPage() {
                         : ""
                     }`}
                   >
+                    <div className={styles.roleBadges}>
+                      {giftcard.isBuyer && (
+                        <span
+                          className={`${styles.roleBadge} ${styles.roleBadgeBuyer}`}
+                        >
+                          Acheteur·euse
+                        </span>
+                      )}
+                      {giftcard.isRecipient && (
+                        <span
+                          className={`${styles.roleBadge} ${styles.roleBadgeRecipient}`}
+                        >
+                          Bénéficiair·e
+                        </span>
+                      )}
+                    </div>
                     <p>
                       <strong>CC {giftcard.id} :</strong> {giftcard.quantity} x{" "}
                       {giftcard.title}
@@ -678,15 +695,6 @@ export default function AdminClientsPage() {
                         giftcard.amountLeft,
                         giftcard.montantTotal,
                       )}
-                    </p>
-                    <p>
-                      <strong>
-                        {giftcard.isBuyer && giftcard.isRecipient
-                          ? "Acheteur·euse et Bénéficiair·e"
-                          : giftcard.isBuyer
-                            ? "Acheteur·euse"
-                            : "Bénéficiair·e"}
-                      </strong>
                     </p>
                     {!giftcard.isBuyer && (
                       <p>

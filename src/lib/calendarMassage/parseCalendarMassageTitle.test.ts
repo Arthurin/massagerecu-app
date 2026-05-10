@@ -6,7 +6,7 @@ type TestCase = {
   run: () => void;
 };
 
-const TEST_CLIENT_NAME = "Henry Dort";
+const TEST_CLIENT_NAME = "Agnès Varda";
 
 const tests: TestCase[] = [
   {
@@ -48,7 +48,7 @@ const tests: TestCase[] = [
     name: "supporte un texte optionnel libre apres l'id de carte cadeau",
     run: () => {
       const parsed = parseCalendarMassageTitle(
-        "1h / CC 260127.1 / Camille ROGER verification",
+        "1h / CC 260127.1 / Agnès Varda verification",
       );
 
       assert.equal(parsed.ok, true);
@@ -58,7 +58,7 @@ const tests: TestCase[] = [
       if (parsed.value.kind !== "giftcard") return;
 
       assert.equal(parsed.value.giftcardId, "260127.1");
-      assert.equal(parsed.value.massageName, "Camille ROGER verification");
+      assert.equal(parsed.value.massageName, "Agnès Varda verification");
     },
   },
   {

@@ -63,8 +63,11 @@
 }
 
 .resultButtonSelected {
-  border-color: #b37a58;
-  background: #fff3ec;
+  border-color: #4d78c9;
+  background: #e6efff;
+  box-shadow:
+    0 0 0 2px rgba(77, 120, 201, 0.18),
+    0 10px 22px rgba(77, 120, 201, 0.12);
 }
 
 .resultName {
@@ -200,12 +203,23 @@
   padding: 0.75rem;
 }
 
+.itemCardRegularMassage {
+  border-color: #e4ddcf;
+  background: #ffffff;
+}
+
+.itemCardGiftcardMassage {
+  border-color: #d6e7d5;
+  background: linear-gradient(135deg, #f4fbf3 0%, #eaf6e7 100%);
+  box-shadow: inset 0 0 0 1px rgba(110, 150, 110, 0.08);
+}
+
 .itemCardHighlighted {
-  border-color: #4d8f69;
-  background: linear-gradient(135deg, #eefaf1 0%, #dff4e5 100%);
+  border-color: #4d78c9;
+  background: #e6efff;
   box-shadow:
-    0 0 0 2px rgba(77, 143, 105, 0.22),
-    0 14px 28px rgba(77, 143, 105, 0.16);
+    0 0 0 2px rgba(77, 120, 201, 0.22),
+    0 14px 28px rgba(77, 120, 201, 0.16);
   transform: translateY(-1px);
 }
 
@@ -216,6 +230,43 @@
 
 .itemCard p + p {
   margin-top: 0.32rem;
+}
+
+.massageGiftcardFlag {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 0.28rem 0.6rem;
+  border-radius: 999px;
+  background: #4d8f69;
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.roleBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.roleBadge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 0.28rem 0.6rem;
+  border-radius: 999px;
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.roleBadgeBuyer {
+  background: #d08a17;
+}
+
+.roleBadgeRecipient {
+  background: #4d8f69;
 }
 
 @media (min-width: 920px) {

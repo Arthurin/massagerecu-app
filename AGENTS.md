@@ -15,6 +15,7 @@ Ces instructions s'appliquent à tout le repository, sauf si un sous-dossier ajo
   - le code d'accès DB dans `src/lib/db/*`
   - les écrans/admin qui lisent ces données
 - Mettre à jour ce fichier lorsqu'une nouvelle convention durable est décidée avec l'utilisateur.
+- Pour les placeholders, exemples visibles et noms de client de test, utiliser `Agnès Varda` par défaut quand un nom d'exemple est nécessaire.
 
 ## Vérifications
 
@@ -35,6 +36,13 @@ Fichier principal : `src/app/admin/clients/page.tsx`
   - `Cadeaux reçus de : ...`
   - `Cadeaux offerts à : ...`
 - Les noms liés à un client existant peuvent pointer vers `/admin/clients?clientId=<id>` dans un nouvel onglet.
+- Dans les cartes cadeau de la fiche admin, afficher le rôle (`Acheteur·euse`, `Bénéficiair·e`, ou les deux) comme première information.
+- Dans l'historique des massages, `Utilisation d'une carte cadeau` ne s'affiche que pour les massages payés par carte cadeau, en première information, avec une présentation visuellement distincte du reste des massages.
+- Palette métier pour l'admin clients :
+  - bleu : éléments sélectionnés (client sélectionné, carte cadeau mise en avant)
+  - jaune orangé : badge `Acheteur·euse`
+  - vert : badge `Bénéficiair·e` et badge `Utilisation d'une carte cadeau`
+  - marron : boutons d'action comme `Enregistrer`
 
 ## Synchronisation Google Agenda
 

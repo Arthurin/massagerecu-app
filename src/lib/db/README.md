@@ -38,7 +38,7 @@ Champs techniques :
 La table `clients` sert aux statistiques et au regroupement d'historique.
 
 - `id` : clé technique (`BIGSERIAL`).
-- `nom_complet` : valeur d'affichage (ex: `Camille ROGER`).
+- `nom_complet` : valeur d'affichage (ex: `Agnès Varda`).
 - `nom_normalise` : forme normalisée (minuscule, sans accents, espaces nettoyés) pour faire les correspondances automatiques.
 - `notes_perso` : champ libre.
 - `adresse_postale` : adresse connue du client (principalement issue des achats carte cadeau en ligne).
