@@ -479,15 +479,7 @@ export default function AdminClientsPage() {
   return (
     <main className={styles.page}>
       <section className={styles.searchPanel}>
-        <h1 className={styles.title}>Fiche client</h1>
-        <p className={styles.subtitle}>
-          Recherchez un client par nom/prénom ou par numéro de carte cadeau,
-          puis consultez son historique.
-        </p>
-
-        <label className={styles.label} htmlFor="client-search">
-          Recherche client
-        </label>
+        <h1 className={styles.title}>Recherche client</h1>
         <input
           id="client-search"
           className={styles.searchInput}
