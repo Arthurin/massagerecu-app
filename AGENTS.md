@@ -28,6 +28,10 @@ Fichier principal : `src/app/admin/clients/page.tsx`
 
 - La page admin ne doit pas afficher le header/footer public du site.
 - La fiche client peut être ouverte directement via `/admin/clients?clientId=<id>`.
+- Quand on clique manuellement sur un résultat de recherche admin :
+  - résultat client : écrire `/admin/clients?clientId=<id>`
+  - résultat carte cadeau : écrire `/admin/clients?clientId=<id>&giftcardId=<id_carte>`
+- Ne pas mettre à jour l'URL sur les simples changements de texte dans la recherche.
 - La recherche admin supporte :
   - la recherche par nom/prénom
   - la recherche par préfixe de numéro de carte cadeau

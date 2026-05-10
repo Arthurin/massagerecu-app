@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import styles from "./page.module.scss";
 
 type ClientSearchItem = {
@@ -91,6 +91,12 @@ function parsePositiveInt(value: string | null): number | null {
     return null;
   }
   return parsed;
+}
+
+function parseOptionalGiftcardId(value: string | null): string | null {
+  if (!value) return null;
+  const normalized = value.replace(/\s+/g, " ").trim();
+  return normalized ? normalized : null;
 }
 
 function normalizeOptionalText(
@@ -192,9 +198,15 @@ function collectKnownClientRelations(profile: ClientProfile | null): {
 }
 
 export default function AdminClientsPage() {
+  const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const clientIdFromUrl = useMemo(
     () => parsePositiveInt(searchParams.get("clientId")),
+    [searchParams],
+  );
+  const giftcardIdFromUrl = useMemo(
+    () => parseOptionalGiftcardId(searchParams.get("giftcardId")),
     [searchParams],
   );
 
@@ -227,10 +239,19 @@ export default function AdminClientsPage() {
     [profile],
   );
 
+  function updateClientUrl(clientId: number, giftcardId?: string | null) {
+    const params = new URLSearchParams();
+    params.set("clientId", String(clientId));
+    if (giftcardId) {
+      params.set("giftcardId", giftcardId);
+    }
+    router.push(`${pathname}?${params.toString()}`);
+  }
+
   useEffect(() => {
     if (!normalizedQuery) {
       setResults([]);
-      setHighlightedGiftcardId(null);
+      setHighlightedGiftcardId(giftcardIdFromUrl);
       setSearchError(null);
       setSearchLoading(false);
       setSelectedClientId(clientIdFromUrl);
@@ -307,7 +328,7 @@ export default function AdminClientsPage() {
       cancelled = true;
       window.clearTimeout(timeoutId);
     };
-  }, [clientIdFromUrl, normalizedQuery]);
+  }, [clientIdFromUrl, giftcardIdFromUrl, normalizedQuery]);
 
   useEffect(() => {
     if (!selectedClientId) {
@@ -498,11 +519,12 @@ export default function AdminClientsPage() {
                 }`}
                 onClick={() => {
                   setSelectedClientId(item.id);
-                  setHighlightedGiftcardId(
+                  const nextGiftcardId =
                     item.searchKind === "giftcard" && item.matchedGiftcardId
                       ? item.matchedGiftcardId
-                      : null,
-                  );
+                      : null;
+                  setHighlightedGiftcardId(nextGiftcardId);
+                  updateClientUrl(item.id, nextGiftcardId);
                 }}
               >
                 <span className={styles.resultName}>{item.nomComplet}</span>
