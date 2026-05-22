@@ -42,7 +42,24 @@ CREATE TABLE IF NOT EXISTS giftcards (
 );
 
 ALTER TABLE giftcards
+ADD COLUMN IF NOT EXISTS livre_recettes_id BIGINT;
+
+ALTER TABLE giftcards
 ADD COLUMN IF NOT EXISTS amount_left NUMERIC(10, 0) NOT NULL DEFAULT 0;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'giftcards_amount_left_check'
+  ) THEN
+    ALTER TABLE giftcards
+    ADD CONSTRAINT giftcards_amount_left_check
+      CHECK (amount_left >= -999999);
+  END IF;
+END
+$$;
 
 ALTER TABLE giftcards
 ADD COLUMN IF NOT EXISTS buyer_client_id BIGINT;
@@ -52,6 +69,8 @@ ADD COLUMN IF NOT EXISTS recipient_client_id BIGINT;
 
 ALTER TABLE giftcards
 DROP COLUMN IF EXISTS identifiant_facture;
+
+DROP VIEW IF EXISTS giftcards_not_expired;
 
 ALTER TABLE giftcards
 DROP COLUMN IF EXISTS is_tax_collected;
@@ -70,8 +89,6 @@ CREATE INDEX IF NOT EXISTS idx_cartecadeau_date_expiration
 CREATE UNIQUE INDEX IF NOT EXISTS giftcards_payment_intent_id_idx
   ON giftcards(payment_intent_id)
   WHERE payment_intent_id IS NOT NULL;
-
-DROP VIEW IF EXISTS giftcards_not_expired;
 
 CREATE VIEW giftcards_not_expired AS
 SELECT

@@ -11,9 +11,18 @@
    DROP TABLE IF EXISTS clients CASCADE;
    DROP TABLE IF EXISTS massage_durations CASCADE;
    DROP TABLE IF EXISTS app_settings CASCADE;
-   DROP TABLE IF EXISTS facture_counter CASCADE;`
+   DROP TABLE IF EXISTS facture_counter CASCADE;
 
 4. Exécuter `schema.sql` dans la console Neon.
+
+Si vous migrez l'ancienne base de production Neon (schéma legacy avec principalement `giftcards`, `newsletter_subscribers` et `app_logs`) :
+
+- ne pas exécuter `schema.sql` directement sur cette base legacy
+- faire d'abord un backup Neon
+- exécuter `src/lib/db/migrations/prod_legacy_to_current.sql`
+- déployer ensuite la branche applicative courante
+
+`schema.sql` reste le schéma cible pour une base neuve ou réinitialisée.
 
 ## Livre de recettes
 

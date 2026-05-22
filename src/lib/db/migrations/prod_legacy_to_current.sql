@@ -1,0 +1,474 @@
+-- One-time migration from the legacy Neon production schema to the current app schema.
+-- Prerequisite: create a fresh Neon branch or logical dump before running this script.
+-- Use this script only for the legacy production shape dumped in temp_test_pdf/schema_prod.sql.
+-- For a fresh or reset database, continue to use src/lib/db/schema.sql.
+
+-- Preflight audit: inspect the legacy giftcard catalog after stripping historical "2x " / "3x " prefixes.
+WITH normalized_giftcards AS (
+  SELECT
+    trim(regexp_replace(title, '^[[:space:]]*[0-9]+x[[:space:]]+', '')) AS normalized_title,
+    quantity
+  FROM giftcards
+)
+SELECT
+  normalized_title AS title,
+  quantity,
+  COUNT(*) AS giftcard_count
+FROM normalized_giftcards
+GROUP BY normalized_title, quantity
+ORDER BY normalized_title, quantity;
+
+BEGIN;
+
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
+DROP VIEW IF EXISTS giftcards_not_expired;
+
+ALTER TABLE giftcards
+ADD COLUMN IF NOT EXISTS livre_recettes_id BIGINT;
+
+ALTER TABLE giftcards
+ADD COLUMN IF NOT EXISTS amount_left NUMERIC(10, 0) NOT NULL DEFAULT 0;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'giftcards_amount_left_check'
+  ) THEN
+    ALTER TABLE giftcards
+    ADD CONSTRAINT giftcards_amount_left_check
+      CHECK (amount_left >= -999999);
+  END IF;
+END
+$$;
+
+ALTER TABLE giftcards
+ADD COLUMN IF NOT EXISTS buyer_client_id BIGINT;
+
+ALTER TABLE giftcards
+ADD COLUMN IF NOT EXISTS recipient_client_id BIGINT;
+
+ALTER TABLE giftcards
+DROP COLUMN IF EXISTS identifiant_facture;
+
+ALTER TABLE giftcards
+DROP COLUMN IF EXISTS is_tax_collected;
+
+UPDATE giftcards
+SET title = trim(
+  regexp_replace(title, '^[[:space:]]*[0-9]+x[[:space:]]+', '')
+)
+WHERE title ~ '^[[:space:]]*[0-9]+x[[:space:]]+';
+
+DO $$
+DECLARE
+  unmapped_titles TEXT;
+BEGIN
+  SELECT string_agg(
+    format('%s (qty=%s, count=%s)', normalized_title, quantity, giftcard_count),
+    '; ' ORDER BY normalized_title, quantity
+  )
+  INTO unmapped_titles
+  FROM (
+    SELECT
+      trim(regexp_replace(title, '^[[:space:]]*[0-9]+x[[:space:]]+', '')) AS normalized_title,
+      quantity,
+      COUNT(*) AS giftcard_count
+    FROM giftcards
+    GROUP BY 1, 2
+  ) AS audit
+  WHERE normalized_title NOT IN ('Massage de 1h', 'Massage de 1h30', 'Massage de 2h');
+
+  IF unmapped_titles IS NOT NULL THEN
+    RAISE EXCEPTION 'Legacy giftcard titles without amount mapping: %', unmapped_titles
+      USING HINT = 'Complete the title -> amount mapping in src/lib/db/migrations/prod_legacy_to_current.sql and rerun the migration.';
+  END IF;
+END
+$$;
+
+WITH giftcard_amount_mapping AS (
+  SELECT *
+  FROM (
+    VALUES
+      ('Massage de 1h', 60::NUMERIC(10, 0)),
+      ('Massage de 1h30', 80::NUMERIC(10, 0)),
+      ('Massage de 2h', 100::NUMERIC(10, 0))
+  ) AS mapping(title, unit_amount)
+)
+UPDATE giftcards AS g
+SET amount_left = g.quantity * mapping.unit_amount
+FROM giftcard_amount_mapping AS mapping
+WHERE g.title = mapping.title;
+
+CREATE TABLE IF NOT EXISTS clients (
+  id BIGSERIAL PRIMARY KEY,
+  nom_complet TEXT NOT NULL,
+  nom_normalise TEXT NOT NULL,
+  notes_perso TEXT,
+  adresse_postale TEXT
+);
+
+ALTER TABLE clients
+ADD COLUMN IF NOT EXISTS adresse_postale TEXT;
+
+CREATE INDEX IF NOT EXISTS clients_nom_normalise_idx
+  ON clients (nom_normalise);
+
+CREATE INDEX IF NOT EXISTS clients_nom_normalise_trgm_idx
+  ON clients USING gin (nom_normalise gin_trgm_ops);
+
+CREATE INDEX IF NOT EXISTS idx_cartecadeau_date_expiration
+  ON giftcards(date_expiration);
+
+CREATE UNIQUE INDEX IF NOT EXISTS giftcards_payment_intent_id_idx
+  ON giftcards(payment_intent_id)
+  WHERE payment_intent_id IS NOT NULL;
+
+CREATE VIEW giftcards_not_expired AS
+SELECT
+  id,
+  title,
+  amount_left,
+  buyer_name,
+  recipient_name,
+  date_creation,
+  date_expiration,
+  date_massage_done,
+  quantity,
+  email,
+  message,
+  (date_expiration < CURRENT_DATE) AS is_expired
+FROM giftcards
+WHERE amount_left > 0;
+
+CREATE TABLE IF NOT EXISTS giftcard_usages (
+  id BIGSERIAL PRIMARY KEY,
+  giftcard_id TEXT NOT NULL,
+  calendar_event_id TEXT NOT NULL,
+  massage_date DATE NOT NULL,
+  montant_consomme NUMERIC(10, 0) NOT NULL CHECK (montant_consomme > 0),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE giftcard_usages
+DROP COLUMN IF EXISTS client_nom;
+
+ALTER TABLE giftcard_usages
+DROP COLUMN IF EXISTS prestation_label;
+
+CREATE UNIQUE INDEX IF NOT EXISTS giftcard_usages_calendar_event_id_idx
+  ON giftcard_usages(calendar_event_id);
+
+CREATE INDEX IF NOT EXISTS giftcard_usages_giftcard_id_idx
+  ON giftcard_usages(giftcard_id);
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'giftcard_usages_giftcard_id_fk'
+  ) THEN
+    ALTER TABLE giftcard_usages
+    ADD CONSTRAINT giftcard_usages_giftcard_id_fk
+      FOREIGN KEY (giftcard_id)
+      REFERENCES giftcards(id)
+      ON UPDATE CASCADE
+      ON DELETE CASCADE;
+  END IF;
+END
+$$;
+
+CREATE TABLE IF NOT EXISTS livre_recettes (
+  id BIGSERIAL PRIMARY KEY,
+  numero_facture INT NOT NULL UNIQUE CHECK (numero_facture > 0),
+  date_encaissement DATE NOT NULL,
+  client_nom TEXT NOT NULL,
+  client_id BIGINT,
+  nature_prestation TEXT NOT NULL,
+  montant_encaisse NUMERIC(10, 0) NOT NULL CHECK (montant_encaisse > 0),
+  moyen_paiement TEXT NOT NULL,
+  payment_intent_id TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE livre_recettes
+DROP COLUMN IF EXISTS identifiant_facture;
+
+ALTER TABLE livre_recettes
+ADD COLUMN IF NOT EXISTS client_nom TEXT;
+
+ALTER TABLE livre_recettes
+ADD COLUMN IF NOT EXISTS client_id BIGINT;
+
+CREATE UNIQUE INDEX IF NOT EXISTS livre_recettes_payment_intent_id_idx
+  ON livre_recettes(payment_intent_id)
+  WHERE payment_intent_id IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS livre_recettes_date_encaissement_idx
+  ON livre_recettes(date_encaissement DESC);
+
+CREATE TABLE IF NOT EXISTS facture_counter (
+  id INT PRIMARY KEY,
+  value INT NOT NULL CHECK (value >= 0)
+);
+
+INSERT INTO facture_counter (id, value)
+VALUES (1, 0)
+ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS massage_durations (
+  code TEXT PRIMARY KEY,
+  label TEXT NOT NULL,
+  amount_eur NUMERIC(10, 0) NOT NULL CHECK (amount_eur > 0),
+  active BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+INSERT INTO massage_durations (code, label, amount_eur, active)
+VALUES
+  ('45min', 'Massage de 45min', 50, TRUE),
+  ('1h', 'Massage de 1h', 60, TRUE),
+  ('1h30', 'Massage de 1h30', 80, TRUE),
+  ('2h', 'Massage de 2h', 100, TRUE)
+ON CONFLICT (code) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS app_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+INSERT INTO app_settings (key, value)
+VALUES ('calendar_description_ignore_prefix', 'Je vous invite à')
+ON CONFLICT (key) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS calendar_sync_states (
+  source TEXT PRIMARY KEY,
+  sync_token TEXT,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS calendar_event_ingestions (
+  id BIGSERIAL PRIMARY KEY,
+  calendar_id TEXT NOT NULL,
+  calendar_event_id TEXT NOT NULL,
+  calendar_event_updated TIMESTAMPTZ NOT NULL,
+  event_start_date DATE,
+  event_summary TEXT,
+  event_notes TEXT,
+  massage_duration_raw TEXT,
+  massage_title TEXT,
+  parsed_client_name TEXT,
+  resolved_client_id BIGINT,
+  client_resolution_status TEXT,
+  client_resolution_suggestions JSONB,
+  client_resolution_fingerprint TEXT,
+  event_kind TEXT,
+  status TEXT NOT NULL,
+  message TEXT,
+  giftcard_id TEXT,
+  giftcard_usage_id BIGINT,
+  livre_recettes_id BIGINT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE calendar_event_ingestions
+ADD COLUMN IF NOT EXISTS event_notes TEXT;
+
+ALTER TABLE calendar_event_ingestions
+ADD COLUMN IF NOT EXISTS massage_duration_raw TEXT;
+
+ALTER TABLE calendar_event_ingestions
+ADD COLUMN IF NOT EXISTS massage_title TEXT;
+
+ALTER TABLE calendar_event_ingestions
+ADD COLUMN IF NOT EXISTS parsed_client_name TEXT;
+
+ALTER TABLE calendar_event_ingestions
+ADD COLUMN IF NOT EXISTS resolved_client_id BIGINT;
+
+ALTER TABLE calendar_event_ingestions
+ADD COLUMN IF NOT EXISTS client_resolution_status TEXT;
+
+ALTER TABLE calendar_event_ingestions
+ADD COLUMN IF NOT EXISTS client_resolution_suggestions JSONB;
+
+ALTER TABLE calendar_event_ingestions
+ADD COLUMN IF NOT EXISTS client_resolution_fingerprint TEXT;
+
+ALTER TABLE calendar_event_ingestions
+DROP COLUMN IF EXISTS massage_type_label;
+
+CREATE UNIQUE INDEX IF NOT EXISTS calendar_event_ingestions_event_version_idx
+  ON calendar_event_ingestions(calendar_event_id, calendar_event_updated);
+
+CREATE INDEX IF NOT EXISTS calendar_event_ingestions_event_id_idx
+  ON calendar_event_ingestions(calendar_event_id);
+
+CREATE INDEX IF NOT EXISTS calendar_event_ingestions_created_at_idx
+  ON calendar_event_ingestions(created_at DESC);
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'calendar_event_ingestions_giftcard_id_fk'
+  ) THEN
+    ALTER TABLE calendar_event_ingestions
+    ADD CONSTRAINT calendar_event_ingestions_giftcard_id_fk
+      FOREIGN KEY (giftcard_id)
+      REFERENCES giftcards(id)
+      ON UPDATE CASCADE
+      ON DELETE SET NULL;
+  END IF;
+END
+$$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'calendar_event_ingestions_giftcard_usage_id_fk'
+  ) THEN
+    ALTER TABLE calendar_event_ingestions
+    ADD CONSTRAINT calendar_event_ingestions_giftcard_usage_id_fk
+      FOREIGN KEY (giftcard_usage_id)
+      REFERENCES giftcard_usages(id)
+      ON UPDATE CASCADE
+      ON DELETE SET NULL;
+  END IF;
+END
+$$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'calendar_event_ingestions_livre_recettes_id_fk'
+  ) THEN
+    ALTER TABLE calendar_event_ingestions
+    ADD CONSTRAINT calendar_event_ingestions_livre_recettes_id_fk
+      FOREIGN KEY (livre_recettes_id)
+      REFERENCES livre_recettes(id)
+      ON UPDATE CASCADE
+      ON DELETE SET NULL;
+  END IF;
+END
+$$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS giftcards_livre_recettes_id_idx
+  ON giftcards(livre_recettes_id)
+  WHERE livre_recettes_id IS NOT NULL;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'giftcards_livre_recettes_id_fk'
+  ) THEN
+    ALTER TABLE giftcards
+    ADD CONSTRAINT giftcards_livre_recettes_id_fk
+      FOREIGN KEY (livre_recettes_id)
+      REFERENCES livre_recettes(id)
+      ON UPDATE CASCADE
+      ON DELETE SET NULL;
+  END IF;
+END
+$$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'giftcards_buyer_client_id_fk'
+  ) THEN
+    ALTER TABLE giftcards
+    ADD CONSTRAINT giftcards_buyer_client_id_fk
+      FOREIGN KEY (buyer_client_id)
+      REFERENCES clients(id)
+      ON UPDATE CASCADE
+      ON DELETE SET NULL;
+  END IF;
+END
+$$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'giftcards_recipient_client_id_fk'
+  ) THEN
+    ALTER TABLE giftcards
+    ADD CONSTRAINT giftcards_recipient_client_id_fk
+      FOREIGN KEY (recipient_client_id)
+      REFERENCES clients(id)
+      ON UPDATE CASCADE
+      ON DELETE SET NULL;
+  END IF;
+END
+$$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'livre_recettes_client_id_fk'
+  ) THEN
+    ALTER TABLE livre_recettes
+    ADD CONSTRAINT livre_recettes_client_id_fk
+      FOREIGN KEY (client_id)
+      REFERENCES clients(id)
+      ON UPDATE CASCADE
+      ON DELETE SET NULL;
+  END IF;
+END
+$$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'calendar_event_ingestions_resolved_client_id_fk'
+  ) THEN
+    ALTER TABLE calendar_event_ingestions
+    ADD CONSTRAINT calendar_event_ingestions_resolved_client_id_fk
+      FOREIGN KEY (resolved_client_id)
+      REFERENCES clients(id)
+      ON UPDATE CASCADE
+      ON DELETE SET NULL;
+  END IF;
+END
+$$;
+
+COMMIT;
+
+-- Post-migration checks to run manually if needed:
+-- SELECT COUNT(*) AS giftcards_count FROM giftcards;
+-- SELECT COUNT(*) AS newsletter_subscribers_count FROM newsletter_subscribers;
+-- SELECT COUNT(*) AS zero_or_null_amount_left
+-- FROM giftcards
+-- WHERE amount_left IS NULL OR amount_left <= 0;
+-- SELECT title, quantity, amount_left FROM giftcards ORDER BY date_creation DESC LIMIT 20;
+-- SELECT table_name
+-- FROM information_schema.tables
+-- WHERE table_schema = 'public'
+--   AND table_name IN (
+--     'clients',
+--     'giftcard_usages',
+--     'livre_recettes',
+--     'facture_counter',
+--     'massage_durations',
+--     'app_settings',
+--     'calendar_sync_states',
+--     'calendar_event_ingestions'
+--   )
+-- ORDER BY table_name;
