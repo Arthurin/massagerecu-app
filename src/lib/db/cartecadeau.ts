@@ -7,6 +7,8 @@ export interface GiftCardInsert {
 
   buyerName: string | null;
   recipientName: string | null;
+  buyerClientId?: number | null;
+  recipientClientId?: number | null;
 
   dateCreation: Date;
   dateExpiration: Date;
@@ -65,6 +67,8 @@ export async function createGiftcard(data: GiftCardInsert) {
       livre_recettes_id,
       buyer_name,
       recipient_name,
+      buyer_client_id,
+      recipient_client_id,
       date_creation,
       date_expiration,
       date_massage_done,
@@ -78,9 +82,10 @@ export async function createGiftcard(data: GiftCardInsert) {
     )
     VALUES (
       $1, $2, $3, $4, $5,
-      $6, $7, $8,
-      $9, $10, $11,
-      $12, $13, $14, $15
+      $6, $7, $8, $9,
+      $10, $11, $12,
+      $13, $14, $15,
+      $16, $17
     )
     RETURNING id
     `,
@@ -91,6 +96,8 @@ export async function createGiftcard(data: GiftCardInsert) {
 
       data.buyerName,
       data.recipientName,
+      data.buyerClientId ?? null,
+      data.recipientClientId ?? null,
 
       data.dateCreation,
       data.dateExpiration,
@@ -201,6 +208,77 @@ export async function updateGiftCardLivreRecettesIdByPaymentIntent(
     WHERE payment_intent_id = $2
     `,
     [livreRecettesId, paymentIntentId],
+  );
+
+  return res.rowCount ?? 0;
+}
+
+export async function updateGiftCardLivreRecettesIdById(
+  giftcardId: string,
+  livreRecettesId: number,
+) {
+  const res = await pool.query(
+    `
+    UPDATE giftcards
+    SET livre_recettes_id = $1
+    WHERE id = $2
+    `,
+    [livreRecettesId, giftcardId],
+  );
+
+  return res.rowCount ?? 0;
+}
+
+export async function updateGiftCardStatusById(
+  giftcardId: string,
+  status: "processing" | "completed" | "failed",
+  options?: {
+    errorCode?: string | null;
+    errorMessage?: string | null;
+    errorAt?: Date | null;
+    incrementFailureCount?: boolean;
+    clearError?: boolean;
+  },
+) {
+  const setClauses: string[] = ["status = $1"];
+  const params: any[] = [status];
+  let paramIndex = 2;
+
+  if (options?.clearError) {
+    setClauses.push("last_error_code = NULL");
+    setClauses.push("last_error_message = NULL");
+    setClauses.push("last_error_at = NULL");
+  }
+
+  if (options?.errorCode !== undefined) {
+    setClauses.push(`last_error_code = $${paramIndex}`);
+    params.push(options.errorCode);
+    paramIndex++;
+  }
+
+  if (options?.errorMessage !== undefined) {
+    setClauses.push(`last_error_message = $${paramIndex}`);
+    params.push(options.errorMessage);
+    paramIndex++;
+  }
+
+  if (options?.errorAt !== undefined) {
+    setClauses.push(`last_error_at = $${paramIndex}`);
+    params.push(options.errorAt);
+    paramIndex++;
+  }
+
+  if (options?.incrementFailureCount) {
+    setClauses.push("failure_count = failure_count + 1");
+  }
+
+  const res = await pool.query(
+    `
+    UPDATE giftcards
+    SET ${setClauses.join(", ")}
+    WHERE id = $${paramIndex}
+    `,
+    [...params, giftcardId],
   );
 
   return res.rowCount ?? 0;

@@ -58,6 +58,26 @@ Fichier principal : `src/app/admin/clients/page.tsx`
   - vert : badge `Bénéficiair·e` et badge `Utilisation d'une carte cadeau`
   - marron : boutons d'action comme `Enregistrer`
 
+## Vente boutique carte cadeau
+
+Fichiers principaux :
+
+- `src/app/admin/cartes-cadeaux/vente-boutique/page.tsx`
+- `src/app/api/admin/giftcards/offline-sale/route.ts`
+- `src/lib/administration/processOfflineGiftcardAdministration.ts`
+
+Règles métier :
+
+- Une vente boutique doit créer une carte cadeau, une facture et une ligne `livre_recettes`.
+- Ne pas utiliser Stripe ni `payment_intent_id` pour les ventes boutique ; `giftcards.payment_intent_id` reste `NULL`.
+- La facture doit être générée et uploadée sur R2 comme pour les ventes en ligne.
+- La carte cadeau PDF est générée et renvoyée à l'admin pour téléchargement, sans email client.
+- Le prix doit toujours être recalculé côté serveur depuis le catalogue, jamais depuis un montant envoyé par le formulaire.
+- L'acheteur et le bénéficiaire doivent être résolus ou créés automatiquement dans `clients` quand c'est possible.
+- Une ambiguïté de résolution client ne bloque pas la vente, mais doit remonter un avertissement visible.
+- Les moyens de paiement proposés sont `Carte bancaire`, `Espèces` et `Chèque`.
+- La date d'expiration est calculée à partir de la date de vente avec la même règle que les ventes en ligne : `+6 mois`.
+
 ## Synchronisation Google Agenda
 
 Fichiers principaux :
