@@ -3,20 +3,26 @@
 -- Use this script only for the legacy production shape dumped in temp_test_pdf/schema_prod.sql.
 -- For a fresh or reset database, continue to use src/lib/db/schema.sql.
 
--- Preflight audit: inspect the legacy giftcard catalog after stripping historical "2x " / "3x " prefixes.
+-- Preflight audit: inspect the legacy giftcard catalog after limited syntax cleanup.
 WITH normalized_giftcards AS (
   SELECT
-    trim(regexp_replace(title, '^[[:space:]]*[0-9]+x[[:space:]]+', '')) AS normalized_title,
+    trim(
+      regexp_replace(
+        regexp_replace(title, '^[[:space:]]*[0-9]+x[[:space:]]+', ''),
+        '[[:space:]]*\(x[0-9]+\)[[:space:]]*$',
+        ''
+      )
+    ) AS cleaned_title,
     quantity
   FROM giftcards
 )
 SELECT
-  normalized_title AS title,
+  cleaned_title AS title,
   quantity,
   COUNT(*) AS giftcard_count
 FROM normalized_giftcards
-GROUP BY normalized_title, quantity
-ORDER BY normalized_title, quantity;
+GROUP BY cleaned_title, quantity
+ORDER BY cleaned_title, quantity;
 
 BEGIN;
 
@@ -56,30 +62,50 @@ DROP COLUMN IF EXISTS identifiant_facture;
 ALTER TABLE giftcards
 DROP COLUMN IF EXISTS is_tax_collected;
 
-UPDATE giftcards
-SET title = trim(
-  regexp_replace(title, '^[[:space:]]*[0-9]+x[[:space:]]+', '')
-)
-WHERE title ~ '^[[:space:]]*[0-9]+x[[:space:]]+';
-
 DO $$
 DECLARE
   unmapped_titles TEXT;
 BEGIN
+  WITH normalized_giftcards AS (
+    SELECT
+      trim(
+        regexp_replace(
+          regexp_replace(title, '^[[:space:]]*[0-9]+x[[:space:]]+', ''),
+          '[[:space:]]*\(x[0-9]+\)[[:space:]]*$',
+          ''
+        )
+      ) AS cleaned_title,
+      quantity,
+      id
+    FROM giftcards
+  ),
+  giftcard_title_mapping AS (
+    SELECT *
+    FROM (
+      VALUES
+        ('Massage de 1h', 'Massage de 1h', 60::NUMERIC(10, 0)),
+        ('Massage de 1h00', 'Massage de 1h', 60::NUMERIC(10, 0)),
+        ('Massage de 1h30', 'Massage de 1h30', 80::NUMERIC(10, 0)),
+        ('Massage de 2h', 'Massage de 2h', 100::NUMERIC(10, 0)),
+        ('Massage de 2h00', 'Massage de 2h', 100::NUMERIC(10, 0))
+    ) AS mapping(legacy_title, canonical_title, unit_amount)
+  )
   SELECT string_agg(
-    format('%s (qty=%s, count=%s)', normalized_title, quantity, giftcard_count),
-    '; ' ORDER BY normalized_title, quantity
+    format('%s (qty=%s, count=%s)', cleaned_title, quantity, giftcard_count),
+    '; ' ORDER BY cleaned_title, quantity
   )
   INTO unmapped_titles
   FROM (
     SELECT
-      trim(regexp_replace(title, '^[[:space:]]*[0-9]+x[[:space:]]+', '')) AS normalized_title,
-      quantity,
+      normalized_giftcards.cleaned_title,
+      normalized_giftcards.quantity,
       COUNT(*) AS giftcard_count
-    FROM giftcards
-    GROUP BY 1, 2
-  ) AS audit
-  WHERE normalized_title NOT IN ('Massage de 1h', 'Massage de 1h30', 'Massage de 2h');
+    FROM normalized_giftcards
+    LEFT JOIN giftcard_title_mapping
+      ON giftcard_title_mapping.legacy_title = normalized_giftcards.cleaned_title
+    WHERE giftcard_title_mapping.legacy_title IS NULL
+    GROUP BY normalized_giftcards.cleaned_title, normalized_giftcards.quantity
+  ) AS audit;
 
   IF unmapped_titles IS NOT NULL THEN
     RAISE EXCEPTION 'Legacy giftcard titles without amount mapping: %', unmapped_titles
@@ -88,19 +114,46 @@ BEGIN
 END
 $$;
 
-WITH giftcard_amount_mapping AS (
+WITH normalized_giftcards AS (
+  SELECT
+    id,
+    quantity,
+    trim(
+      regexp_replace(
+        regexp_replace(title, '^[[:space:]]*[0-9]+x[[:space:]]+', ''),
+        '[[:space:]]*\(x[0-9]+\)[[:space:]]*$',
+        ''
+      )
+    ) AS cleaned_title
+  FROM giftcards
+),
+giftcard_title_mapping AS (
   SELECT *
   FROM (
     VALUES
-      ('Massage de 1h', 60::NUMERIC(10, 0)),
-      ('Massage de 1h30', 80::NUMERIC(10, 0)),
-      ('Massage de 2h', 100::NUMERIC(10, 0))
-  ) AS mapping(title, unit_amount)
+      ('Massage de 1h', 'Massage de 1h', 60::NUMERIC(10, 0)),
+      ('Massage de 1h00', 'Massage de 1h', 60::NUMERIC(10, 0)),
+      ('Massage de 1h30', 'Massage de 1h30', 80::NUMERIC(10, 0)),
+      ('Massage de 2h', 'Massage de 2h', 100::NUMERIC(10, 0)),
+      ('Massage de 2h00', 'Massage de 2h', 100::NUMERIC(10, 0))
+  ) AS mapping(legacy_title, canonical_title, unit_amount)
+),
+resolved_giftcards AS (
+  SELECT
+    normalized_giftcards.id,
+    normalized_giftcards.quantity,
+    giftcard_title_mapping.canonical_title,
+    giftcard_title_mapping.unit_amount
+  FROM normalized_giftcards
+  INNER JOIN giftcard_title_mapping
+    ON giftcard_title_mapping.legacy_title = normalized_giftcards.cleaned_title
 )
 UPDATE giftcards AS g
-SET amount_left = g.quantity * mapping.unit_amount
-FROM giftcard_amount_mapping AS mapping
-WHERE g.title = mapping.title;
+SET
+  title = resolved_giftcards.canonical_title,
+  amount_left = resolved_giftcards.quantity * resolved_giftcards.unit_amount
+FROM resolved_giftcards
+WHERE g.id = resolved_giftcards.id;
 
 CREATE TABLE IF NOT EXISTS clients (
   id BIGSERIAL PRIMARY KEY,

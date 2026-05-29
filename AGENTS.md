@@ -17,6 +17,16 @@ Ces instructions s'appliquent à tout le repository, sauf si un sous-dossier ajo
 - Mettre à jour ce fichier lorsqu'une nouvelle convention durable est décidée avec l'utilisateur.
 - Pour les placeholders, exemples visibles et noms de client de test, utiliser `Agnès Varda` par défaut quand un nom d'exemple est nécessaire.
 
+## Encodage
+
+- Les fichiers texte du projet doivent rester en UTF-8. Ne jamais réécrire un fichier avec un encodage Windows implicite ou ambigu.
+- Avant de modifier un fichier contenant du texte français visible, vérifier rapidement s'il contient déjà des caractères accentués, des apostrophes typographiques, des points médians ou le symbole euro.
+- Après une modification sur un fichier avec du texte visible, rechercher les séquences de mojibake typiques : `Ã`, `Â`, `â‚¬`, `â€`, `�`.
+- Si ces séquences apparaissent dans un texte utilisateur comme `BÃ©nÃ©ficiairÂ·e`, corriger la chaîne en vraie UTF-8 : `Bénéficiair·e`.
+- Ne pas remplacer des accents par des versions ASCII pour contourner le problème. Dans ce projet, les libellés français doivent rester correctement accentués.
+- Pour les edits manuels, utiliser `apply_patch` et conserver les caractères existants tels quels. Éviter les scripts d'écriture qui réencodent tout un fichier sans contrôle.
+- Quand un fichier a déjà été corrompu, corriger tout le fichier concerné, pas seulement la chaîne signalée, puis refaire une recherche des marqueurs `Ã|Â|â‚¬|â€|�`.
+
 ## Vérifications
 
 - Dans ce projet, ne pas lancer de vérification TypeScript par défaut.

@@ -77,11 +77,11 @@ function formatDate(value: string | null): string {
 }
 
 function formatGiftcardAmount(current: number, total: number): string {
-  return `${EURO_FORMATTER.format(current)}/${EURO_FORMATTER.format(total)} â‚¬`;
+  return `${EURO_FORMATTER.format(current)}/${EURO_FORMATTER.format(total)} €`;
 }
 
 function formatEur(value: number): string {
-  return `${EURO_FORMATTER.format(value)} â‚¬`;
+  return `${EURO_FORMATTER.format(value)} €`;
 }
 
 function parsePositiveInt(value: string | null): number | null {
@@ -439,7 +439,7 @@ export default function AdminClientsPageClient() {
       });
       setNotesDraft(data.client.notesPerso ?? "");
       setNotesSaveState("saved");
-      setNotesSaveMessage("Notes enregistrÃ©es.");
+      setNotesSaveMessage("Notes enregistrées.");
     } catch (error: unknown) {
       const message =
         error instanceof Error ? error.message : "Erreur de sauvegarde";
@@ -486,7 +486,7 @@ export default function AdminClientsPageClient() {
           type="search"
           inputMode="search"
           autoComplete="off"
-          placeholder="Ex: AgnÃ¨s Varda ou 260422.2"
+          placeholder="Ex: Agnès Varda ou 260422.2"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -497,7 +497,7 @@ export default function AdminClientsPageClient() {
         {!searchLoading &&
           normalizedQuery &&
           results.length === 0 &&
-          !searchError && <p className={styles.info}>Aucun rÃ©sultat.</p>}
+          !searchError && <p className={styles.info}>Aucun résultat.</p>}
 
         <div className={styles.resultsList}>
           {results.map((item, index) => {
@@ -536,7 +536,7 @@ export default function AdminClientsPageClient() {
       <section className={styles.profilePanel}>
         {!selectedClientId && (
           <p className={styles.info}>
-            SÃ©lectionnez un client pour afficher sa fiche.
+            Sélectionnez un client pour afficher sa fiche.
           </p>
         )}
 
@@ -551,11 +551,11 @@ export default function AdminClientsPageClient() {
               <h2>{profile.client.nomComplet}</h2>
               <span>ID client #{profile.client.id}</span>
               {renderKnownPeopleLine(
-                "Cadeaux reÃ§us de",
+                "Cadeaux reçus de",
                 knownClientRelations.cadeauxRecusDe,
               )}
               {renderKnownPeopleLine(
-                "Cadeaux offerts Ã ",
+                "Cadeaux offerts à",
                 knownClientRelations.cadeauxOffertsA,
               )}
               {profile.client.adressePostale && (
@@ -666,14 +666,14 @@ export default function AdminClientsPageClient() {
                         <span
                           className={`${styles.roleBadge} ${styles.roleBadgeBuyer}`}
                         >
-                          AcheteurÂ·euse
+                          Acheteur·euse
                         </span>
                       )}
                       {giftcard.isRecipient && (
                         <span
                           className={`${styles.roleBadge} ${styles.roleBadgeRecipient}`}
                         >
-                          BÃ©nÃ©ficiairÂ·e
+                          Bénéficiair·e
                         </span>
                       )}
                     </div>
@@ -686,7 +686,7 @@ export default function AdminClientsPageClient() {
                       {formatDate(giftcard.dateExpiration)}
                     </p>
                     <p>
-                      <strong>Montant consommÃ© :</strong>{" "}
+                      <strong>Montant consommé :</strong>{" "}
                       {formatGiftcardAmount(
                         giftcard.montantConsomme,
                         giftcard.montantTotal,
@@ -694,7 +694,7 @@ export default function AdminClientsPageClient() {
                     </p>
                     {giftcard.massagesRealises.length > 0 && (
                       <p>
-                        <strong>Massages rÃ©alisÃ©s :</strong>{" "}
+                        <strong>Massages réalisés :</strong>{" "}
                         {giftcard.massagesRealises
                           .map(
                             (usage) =>
