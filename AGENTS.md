@@ -29,8 +29,10 @@ Ces instructions s'appliquent à tout le repository, sauf si un sous-dossier ajo
 
 ## Vérifications
 
-- Dans ce projet, ne pas lancer de vérification TypeScript par défaut.
-- Ne lancer `tsc` ou d'autres validations lourdes que si l'utilisateur le demande explicitement.
+- Ne pas lancer de vérification TypeScript pour les modifications purement éditoriales, CSS, libellés ou petits ajustements visuels.
+- Lancer `.\node_modules\.bin\tsc.cmd --noEmit` après une modification TypeScript qui ajoute ou change de la logique applicative, une route API, un helper DB, des types partagés ou une nouvelle page.
+- Si la modification est très petite mais touche du TypeScript, privilégier une seule vérification TypeScript en fin de tâche plutôt que plusieurs checks intermédiaires.
+- Ne pas lancer de validations plus lourdes (`next build`, tests complets, formatters globaux) sauf demande explicite ou risque particulier.
 
 ## Admin clients
 

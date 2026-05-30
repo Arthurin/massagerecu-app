@@ -175,7 +175,13 @@ export default function OfflineGiftcardSalePageClient({
       });
 
       const data = (await response.json()) as ApiResponse;
-      if (!response.ok || !data.ok) {
+      if (!response.ok) {
+        throw new Error(
+          data.ok ? `Erreur HTTP ${response.status}` : data.error,
+        );
+      }
+
+      if (!data.ok) {
         throw new Error(data.error || `Erreur HTTP ${response.status}`);
       }
 
