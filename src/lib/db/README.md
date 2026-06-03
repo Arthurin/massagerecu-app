@@ -105,12 +105,13 @@ WHERE id = 1;
 
 - Test insertion livre recettes : `npx tsx .\src\scripts\livre_recettes_insert_test.ts`
 
-## Newsletter
+## Exports admin
 
 - Les inscriptions newsletter sont stockées dans `newsletter_subscribers`.
 - Endpoint inscription : `POST /api/subscribe-newsletter`.
-- Export CSV protégé : `GET /api/admin/newsletter/export`.
+- Export CSV newsletter protégé : `GET /api/admin/newsletter/export`.
+- Export CSV livre de recettes protégé : `GET /api/admin/livre-recettes/export?year=2026`.
 
 Variables recommandées :
 
-- `NEWSLETTER_EXPORT_SECRET` : secret requis pour exporter le CSV (header `x-newsletter-export-secret` ou `Authorization: Bearer ...`).
+- `ADMIN_EXPORT_SECRET` : secret requis pour les exports admin CSV (header `x-admin-export-secret` ou `Authorization: Bearer ...`).

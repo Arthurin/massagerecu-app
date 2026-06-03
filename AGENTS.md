@@ -34,6 +34,13 @@ Ces instructions s'appliquent à tout le repository, sauf si un sous-dossier ajo
 - Si la modification est très petite mais touche du TypeScript, privilégier une seule vérification TypeScript en fin de tâche plutôt que plusieurs checks intermédiaires.
 - Ne pas lancer de validations plus lourdes (`next build`, tests complets, formatters globaux) sauf demande explicite ou risque particulier.
 
+## Exports admin
+
+- Les exports CSV admin utilisent le secret commun `ADMIN_EXPORT_SECRET`.
+- Envoyer ce secret via le header `x-admin-export-secret` ou `Authorization: Bearer ...`.
+- Ne pas réintroduire `NEWSLETTER_EXPORT_SECRET` ni `x-newsletter-export-secret`.
+- Pour les exports ouverts dans Excel français, privilégier un CSV UTF-8 avec BOM et séparateur `;`.
+
 ## Admin clients
 
 Fichier principal : `src/app/admin/clients/page.tsx`

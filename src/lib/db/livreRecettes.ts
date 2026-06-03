@@ -27,6 +27,15 @@ export type LivreRecettesInsertResult =
       numeroFacture: number;
     };
 
+export type LivreRecettesExportRow = {
+  numeroFacture: number;
+  dateEncaissement: string;
+  clientNom: string;
+  naturePrestation: string;
+  montantEncaisse: string;
+  moyenPaiement: string;
+};
+
 function normalizeRequiredText(value: string, fieldName: string): string {
   const normalized = value.replace(/\s+/g, " ").trim();
   if (!normalized) {
@@ -112,6 +121,35 @@ export async function getLivreRecettesByPaymentIntentId(
     id: toPositiveInt(row.id, "id"),
     numeroFacture: toPositiveInt(row.numeroFacture, "numeroFacture"),
   };
+}
+
+export async function listLivreRecettesForYearExport(
+  year: number,
+): Promise<LivreRecettesExportRow[]> {
+  if (!Number.isInteger(year) || year < 1) {
+    throw new Error("year invalide");
+  }
+
+  const startDate = `${year}-01-01`;
+  const endDate = `${year + 1}-01-01`;
+  const result = await pool.query<LivreRecettesExportRow>(
+    `
+    SELECT
+      numero_facture AS "numeroFacture",
+      date_encaissement::text AS "dateEncaissement",
+      client_nom AS "clientNom",
+      nature_prestation AS "naturePrestation",
+      montant_encaisse::text AS "montantEncaisse",
+      moyen_paiement AS "moyenPaiement"
+    FROM livre_recettes
+    WHERE date_encaissement >= $1
+      AND date_encaissement < $2
+    ORDER BY date_encaissement ASC, numero_facture ASC
+    `,
+    [startDate, endDate],
+  );
+
+  return result.rows;
 }
 
 export async function insertLivreRecettesEntry(
