@@ -110,7 +110,9 @@ WHERE id = 1;
 - Les inscriptions newsletter sont stockées dans `newsletter_subscribers`.
 - Endpoint inscription : `POST /api/subscribe-newsletter`.
 - Export CSV newsletter protégé : `GET /api/admin/newsletter/export`.
+- Page export newsletter : `/admin/newsletter/export`.
 - Export CSV livre de recettes protégé : `GET /api/admin/livre-recettes/export?year=2026`.
+- Page export livre de recettes : `/admin/livre-recettes/export`.
 
 Variables recommandées :
 
