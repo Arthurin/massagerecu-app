@@ -450,7 +450,7 @@ export async function generateInvoicePdf(
     size: 11,
   });
   drawRightAlignedText(page, {
-    text: "0.00 EUR",
+    text: "0 EUR",
     rightX: totalsValueRightX,
     y,
     font: fontRegular,
