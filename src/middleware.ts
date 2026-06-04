@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 const NO_INDEX_VALUE = "noindex, nofollow, noarchive";
 const BASIC_AUTH_REALM = 'Basic realm="Integration"';
-const ADMIN_CLIENTS_BASIC_AUTH_REALM = 'Basic realm="Admin Clients"';
+const ADMIN_BASIC_AUTH_REALM = 'Basic realm="Admin"';
 const ENABLE_PREVIEW_BASIC_AUTH =
   process.env.ENABLE_PREVIEW_BASIC_AUTH === "true";
 
@@ -29,13 +29,19 @@ function isBypassedPath(pathname: string) {
   );
 }
 
-function isAdminClientsPath(pathname: string) {
-  return (
-    pathname === "/admin/clients" ||
-    pathname.startsWith("/admin/clients/") ||
-    pathname === "/api/admin/clients" ||
-    pathname.startsWith("/api/admin/clients/")
-  );
+function isAdminPath(pathname: string) {
+  return pathname === "/admin" || pathname.startsWith("/admin/");
+}
+
+function isAdminApiPath(pathname: string) {
+  return pathname === "/api/admin" || pathname.startsWith("/api/admin/");
+}
+
+function getAdminBasicAuthCredentials() {
+  const username = process.env.ADMIN_BASIC_AUTH_USER?.trim();
+  const password = process.env.ADMIN_BASIC_AUTH_PASSWORD?.trim();
+
+  return { username, password };
 }
 
 function decodeBasicAuthCredentials(req: NextRequest) {
@@ -73,13 +79,15 @@ function isAuthorizedByBasicAuth(
 }
 
 export function middleware(req: NextRequest) {
-  if (isAdminClientsPath(req.nextUrl.pathname)) {
-    const username = process.env.ADMIN_CLIENTS_BASIC_AUTH_USER?.trim();
-    const password = process.env.ADMIN_CLIENTS_BASIC_AUTH_PASSWORD?.trim();
+  if (
+    isAdminPath(req.nextUrl.pathname) ||
+    isAdminApiPath(req.nextUrl.pathname)
+  ) {
+    const { username, password } = getAdminBasicAuthCredentials();
 
     if (!username || !password) {
       return addNoIndexHeader(
-        new NextResponse("Admin clients protection is not configured.", {
+        new NextResponse("Admin protection is not configured.", {
           status: 503,
         }),
       );
@@ -90,7 +98,7 @@ export function middleware(req: NextRequest) {
         new NextResponse("Authentication required.", {
           status: 401,
           headers: {
-            "WWW-Authenticate": ADMIN_CLIENTS_BASIC_AUTH_REALM,
+            "WWW-Authenticate": ADMIN_BASIC_AUTH_REALM,
           },
         }),
       );

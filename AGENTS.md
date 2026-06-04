@@ -45,6 +45,8 @@ Ces instructions s'appliquent à tout le repository, sauf si un sous-dossier ajo
 
 Fichier principal : `src/app/admin/clients/page.tsx`
 
+- Toutes les routes `/admin` et `/api/admin` sont protégées par Basic Auth.
+- Utiliser en priorité `ADMIN_BASIC_AUTH_USER` et `ADMIN_BASIC_AUTH_PASSWORD`.
 - La page admin ne doit pas afficher le header/footer public du site.
 - La navigation interne admin est portée par `src/app/admin/layout.tsx` et ne doit être visible que sur les routes `/admin`.
 - `/admin` doit rediriger vers `/admin/clients`.
