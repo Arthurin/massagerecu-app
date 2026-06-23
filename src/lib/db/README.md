@@ -9,7 +9,7 @@
    DROP TABLE IF EXISTS giftcards CASCADE;
    DROP TABLE IF EXISTS livre_recettes CASCADE;
    DROP TABLE IF EXISTS clients CASCADE;
-   DROP TABLE IF EXISTS massage_durations CASCADE;
+   DROP TABLE IF EXISTS massage_catalogue CASCADE;
    DROP TABLE IF EXISTS app_settings CASCADE;
    DROP TABLE IF EXISTS facture_counter CASCADE;
 
@@ -81,7 +81,7 @@ Le curseur de sync est stocké dans `calendar_sync_states`.
 
 ## Configuration en base
 
-- `massage_durations` : source de vérité des prestations (`code`, `label`, `description`, `massage_price_id`, `amount_eur`, `can_be_purchased_as_gift_card`, `is_active_for_history`).
+- `massage_catalogue` : source de vérité des prestations (`code`, `label`, `description`, `massage_price_id`, `amount_eur`, `can_be_purchased_as_gift_card`, `is_active_for_history`).
 - `can_be_purchased_as_gift_card` pilote l’affichage des cartes cadeau sur le site public.
 - `is_active_for_history` garde son rôle pour les massages réalisés et l’historique admin.
 - `massage_price_id` doit être renseigné pour qu’une prestation soit proposée à la vente en ligne.

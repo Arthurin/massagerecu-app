@@ -19,7 +19,7 @@ Ces instructions s'appliquent à tout le repository, sauf si un sous-dossier ajo
 
 ## Prestations et cartes cadeau
 
-- `massage_durations` est la source de vérité pour les prestations, titres, descriptions, prix et IDs Stripe.
+- `massage_catalogue` est la source de vérité pour les prestations, titres, descriptions, prix et IDs Stripe.
 - `can_be_purchased_as_gift_card` pilote l’affichage des cartes cadeau sur le site public.
 - `is_active_for_history` conserve son rôle métier pour les massages réalisés et l’historique admin.
 - Ne pas réintroduire `src/lib/catalog` ni de catalogue codé en dur pour les cartes cadeau.

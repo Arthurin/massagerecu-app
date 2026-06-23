@@ -42,7 +42,7 @@ export async function listActiveMassageDurations(): Promise<
       massage_price_id AS "massagePriceId",
       can_be_purchased_as_gift_card AS "canBePurchasedAsGiftCard",
       is_active_for_history AS "isActiveForHistory"
-    FROM massage_durations
+    FROM massage_catalogue
     WHERE is_active_for_history = TRUE
     ORDER BY code ASC
     `,
@@ -76,7 +76,7 @@ export async function listGiftcardMassageDurations(): Promise<
       label AS title,
       COALESCE(description, '') AS description,
       amount_eur AS "amountEur"
-    FROM massage_durations
+    FROM massage_catalogue
     WHERE can_be_purchased_as_gift_card = TRUE
       AND massage_price_id IS NOT NULL
     ORDER BY code ASC
@@ -117,7 +117,7 @@ export async function getGiftcardMassageDurationByPriceId(
       label AS title,
       COALESCE(description, '') AS description,
       amount_eur AS "amountEur"
-    FROM massage_durations
+    FROM massage_catalogue
     WHERE can_be_purchased_as_gift_card = TRUE
       AND massage_price_id = $1
     LIMIT 1

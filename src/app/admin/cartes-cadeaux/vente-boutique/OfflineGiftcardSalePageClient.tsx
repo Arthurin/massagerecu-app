@@ -220,7 +220,7 @@ export default function OfflineGiftcardSalePageClient({
           <div className={styles.emptyState}>
             <p>Aucune carte cadeau n’est actuellement proposée à la vente.</p>
             <p>
-              Ajoute une ligne dans `massage_durations` avec
+              Ajoute une ligne dans `massage_catalogue` avec
               `canBePurchasedAsGiftCard = true` et un `massagePriceId` pour
               l’afficher ici.
             </p>

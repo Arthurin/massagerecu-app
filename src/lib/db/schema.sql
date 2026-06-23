@@ -230,7 +230,7 @@ INSERT INTO facture_counter (id, value)
 VALUES (1, 0)
 ON CONFLICT (id) DO NOTHING;
 
-CREATE TABLE IF NOT EXISTS massage_durations (
+CREATE TABLE IF NOT EXISTS massage_catalogue (
   code TEXT PRIMARY KEY,
   label TEXT NOT NULL,
   description TEXT NOT NULL DEFAULT '',
@@ -240,16 +240,16 @@ CREATE TABLE IF NOT EXISTS massage_durations (
   is_active_for_history BOOLEAN NOT NULL DEFAULT TRUE
 );
 
-ALTER TABLE massage_durations
+ALTER TABLE massage_catalogue
 ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT '';
 
-ALTER TABLE massage_durations
+ALTER TABLE massage_catalogue
 ADD COLUMN IF NOT EXISTS massage_price_id TEXT;
 
-ALTER TABLE massage_durations
+ALTER TABLE massage_catalogue
 ADD COLUMN IF NOT EXISTS can_be_purchased_as_gift_card BOOLEAN NOT NULL DEFAULT FALSE;
 
-INSERT INTO massage_durations (code, label, amount_eur, is_active_for_history)
+INSERT INTO massage_catalogue (code, label, amount_eur, is_active_for_history)
 VALUES
   ('45min', 'Massage de 45min', 50, TRUE),
   ('1h', 'Massage de 1h', 60, TRUE),
@@ -257,7 +257,7 @@ VALUES
   ('2h', 'Massage de 2h', 100, TRUE)
 ON CONFLICT (code) DO NOTHING;
 
-UPDATE massage_durations
+UPDATE massage_catalogue
 SET
   description = CASE code
     WHEN '45min' THEN 'Massage de 45min.'
@@ -272,8 +272,8 @@ SET
   END
 WHERE code IN ('45min', '1h', '1h30', '2h');
 
-CREATE UNIQUE INDEX IF NOT EXISTS massage_durations_massage_price_id_idx
-  ON massage_durations(massage_price_id)
+CREATE UNIQUE INDEX IF NOT EXISTS massage_catalogue_massage_price_id_idx
+  ON massage_catalogue(massage_price_id)
   WHERE massage_price_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS app_settings (
