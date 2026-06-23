@@ -17,7 +17,7 @@ import {
   upsertCalendarSyncToken,
 } from "@/lib/db/calendarSyncState";
 import { parseCalendarMassageTitle } from "./parseCalendarMassageTitle";
-import { getMassageDurationMap } from "@/lib/db/massageDurations";
+import { getMassageDurationMapActiveForHistory } from "@/lib/db/massageDurations";
 import { getCalendarDescriptionIgnorePrefix } from "@/lib/db/appSettings";
 import {
   resolveOrCreateClientByName,
@@ -590,7 +590,7 @@ export async function runCalendarMassageSync(): Promise<CalendarMassageSyncResul
   const timeZone =
     process.env.GOOGLE_CALENDAR_TIMEZONE?.trim() || DEFAULT_TIMEZONE;
   const syncSource = `${CALENDAR_SYNC_SOURCE_PREFIX}:${calendarId}`;
-  const massageDurationMap = await getMassageDurationMap();
+  const massageDurationMap = await getMassageDurationMapActiveForHistory();
   const ignorePrefix = await getCalendarDescriptionIgnorePrefix();
 
   const changes = await fetchCalendarChanges(

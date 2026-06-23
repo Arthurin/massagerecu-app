@@ -7,7 +7,7 @@ export type MassageDurationRow = {
   amountEur: number;
   massagePriceId: string | null;
   canBePurchasedAsGiftCard: boolean;
-  active: boolean;
+  isActiveForHistory: boolean;
 };
 
 export type GiftcardMassageDuration = {
@@ -31,7 +31,7 @@ export async function listActiveMassageDurations(): Promise<
     amountEur: string;
     massagePriceId: string | null;
     canBePurchasedAsGiftCard: boolean;
-    active: boolean;
+    isActiveForHistory: boolean;
   }>(
     `
     SELECT
@@ -41,9 +41,9 @@ export async function listActiveMassageDurations(): Promise<
       amount_eur AS "amountEur",
       massage_price_id AS "massagePriceId",
       can_be_purchased_as_gift_card AS "canBePurchasedAsGiftCard",
-      active
+      is_active_for_history AS "isActiveForHistory"
     FROM massage_durations
-    WHERE active = TRUE
+    WHERE is_active_for_history = TRUE
     ORDER BY code ASC
     `,
   );
@@ -56,7 +56,7 @@ export async function listActiveMassageDurations(): Promise<
       amountEur: Number(row.amountEur),
       massagePriceId: row.massagePriceId,
       canBePurchasedAsGiftCard: row.canBePurchasedAsGiftCard,
-      active: row.active,
+      isActiveForHistory: row.isActiveForHistory,
     }))
     .filter((row) => Number.isFinite(row.amountEur) && row.amountEur > 0);
 }
@@ -77,8 +77,7 @@ export async function listGiftcardMassageDurations(): Promise<
       COALESCE(description, '') AS description,
       amount_eur AS "amountEur"
     FROM massage_durations
-    WHERE active = TRUE
-      AND can_be_purchased_as_gift_card = TRUE
+    WHERE can_be_purchased_as_gift_card = TRUE
       AND massage_price_id IS NOT NULL
     ORDER BY code ASC
     `,
@@ -119,8 +118,7 @@ export async function getGiftcardMassageDurationByPriceId(
       COALESCE(description, '') AS description,
       amount_eur AS "amountEur"
     FROM massage_durations
-    WHERE active = TRUE
-      AND can_be_purchased_as_gift_card = TRUE
+    WHERE can_be_purchased_as_gift_card = TRUE
       AND massage_price_id = $1
     LIMIT 1
     `,
@@ -141,7 +139,7 @@ export async function getGiftcardMassageDurationByPriceId(
   };
 }
 
-export async function getMassageDurationMap(): Promise<
+export async function getMassageDurationMapActiveForHistory(): Promise<
   Record<string, { amountEur: number; defaultLabel: string }>
 > {
   const durations = await listActiveMassageDurations();

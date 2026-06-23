@@ -237,7 +237,7 @@ CREATE TABLE IF NOT EXISTS massage_durations (
   massage_price_id TEXT,
   amount_eur NUMERIC(10, 0) NOT NULL CHECK (amount_eur > 0),
   can_be_purchased_as_gift_card BOOLEAN NOT NULL DEFAULT FALSE,
-  active BOOLEAN NOT NULL DEFAULT TRUE
+  is_active_for_history BOOLEAN NOT NULL DEFAULT TRUE
 );
 
 ALTER TABLE massage_durations
@@ -249,7 +249,7 @@ ADD COLUMN IF NOT EXISTS massage_price_id TEXT;
 ALTER TABLE massage_durations
 ADD COLUMN IF NOT EXISTS can_be_purchased_as_gift_card BOOLEAN NOT NULL DEFAULT FALSE;
 
-INSERT INTO massage_durations (code, label, amount_eur, active)
+INSERT INTO massage_durations (code, label, amount_eur, is_active_for_history)
 VALUES
   ('45min', 'Massage de 45min', 50, TRUE),
   ('1h', 'Massage de 1h', 60, TRUE),
