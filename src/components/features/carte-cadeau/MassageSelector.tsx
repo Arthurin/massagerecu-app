@@ -3,11 +3,27 @@
 import { MassageOption } from "./types";
 
 interface Props {
-  options: MassageOption[];
+  options?: MassageOption[] | null;
   onSelect: (massage: MassageOption) => void;
+  emptyMessage?: string;
 }
 
-export default function MassageSelector({ options, onSelect }: Props) {
+export default function MassageSelector({
+  options,
+  onSelect,
+  emptyMessage,
+}: Props) {
+  if (!Array.isArray(options) || options.length === 0) {
+    return (
+      <div className="massage-selector massage-selector--empty">
+        <p className="massage-selector__empty">
+          {emptyMessage ??
+            "Aucune carte cadeau n’est disponible pour le moment."}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="massage-selector">
       {options.map((m) => (

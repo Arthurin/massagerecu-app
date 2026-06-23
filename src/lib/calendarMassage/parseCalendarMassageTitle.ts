@@ -38,13 +38,6 @@ type MassageDurationConfig = {
 
 export type MassageDurationMap = Record<string, MassageDurationConfig>;
 
-const DEFAULT_MASSAGE_DURATION_MAP: MassageDurationMap = {
-  "45min": { amountEur: 50, defaultLabel: "Massage de 45min" },
-  "1h": { amountEur: 60, defaultLabel: "Massage de 1h" },
-  "1h30": { amountEur: 80, defaultLabel: "Massage de 1h30" },
-  "2h": { amountEur: 100, defaultLabel: "Massage de 2h" },
-};
-
 function normalizeText(value: string): string {
   return value.replace(/\s+/g, " ").trim();
 }
@@ -148,8 +141,7 @@ export function parseCalendarMassageTitle(
     };
   }
 
-  const massageDurationMap =
-    options?.massageDurationMap || DEFAULT_MASSAGE_DURATION_MAP;
+  const massageDurationMap = options?.massageDurationMap || {};
 
   const durationOrAmount = parseDurationOrAmountToken(
     chunks[0],

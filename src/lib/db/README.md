@@ -81,7 +81,10 @@ Le curseur de sync est stocké dans `calendar_sync_states`.
 
 ## Configuration en base
 
-- `massage_durations` : mapping durée -> montant/libellé (`45min`, `1h`, `1h30`, `2h`).
+- `massage_durations` : source de vérité des prestations (`code`, `label`, `description`, `massage_price_id`, `amount_eur`, `can_be_purchased_as_gift_card`, `active`).
+- `can_be_purchased_as_gift_card` pilote l’affichage des cartes cadeau sur le site public.
+- `active` garde son rôle pour les massages réalisés et l’historique admin.
+- `massage_price_id` doit être renseigné pour qu’une prestation soit proposée à la vente en ligne.
 - `app_settings` : paramètres globaux (ex: `calendar_description_ignore_prefix`).
 
 ## Compteur de numérotation facture

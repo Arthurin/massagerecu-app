@@ -51,6 +51,7 @@ type ApiResponse =
 
 type OfflineGiftcardSalePageClientProps = {
   catalog: CatalogItem[];
+  loadError?: string | null;
 };
 
 const PAYMENT_METHODS = ["Carte bancaire", "Espèces", "Chèque"] as const;
@@ -116,6 +117,7 @@ function getClientStatusLabel(status: SaleClientLink["status"]): string {
 
 export default function OfflineGiftcardSalePageClient({
   catalog,
+  loadError,
 }: OfflineGiftcardSalePageClientProps) {
   const [massagePriceId, setMassagePriceId] = useState(
     catalog[0]?.massagePriceId ?? "",
@@ -209,8 +211,20 @@ export default function OfflineGiftcardSalePageClient({
           </p>
         </header>
 
-        {catalog.length === 0 ? (
-          <p className={styles.error}>Catalogue carte cadeau indisponible.</p>
+        {loadError ? (
+          <div className={styles.errorBox} role="alert">
+            <strong>Impossible de charger les cartes cadeau.</strong>
+            <p>{loadError}</p>
+          </div>
+        ) : catalog.length === 0 ? (
+          <div className={styles.emptyState}>
+            <p>Aucune carte cadeau n’est actuellement proposée à la vente.</p>
+            <p>
+              Ajoute une ligne dans `massage_durations` avec
+              `canBePurchasedAsGiftCard = true` et un `massagePriceId` pour
+              l’afficher ici.
+            </p>
+          </div>
         ) : (
           <form className={styles.form} onSubmit={onSubmit}>
             <div className={styles.grid}>

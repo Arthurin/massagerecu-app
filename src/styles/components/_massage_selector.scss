@@ -3,6 +3,19 @@
   gap: 14px;
 }
 
+.massage-selector--empty {
+  padding: 16px 18px;
+  border: 1px dashed #d4d4d8;
+  border-radius: 10px;
+  background: #fafafa;
+}
+
+.massage-selector__empty {
+  margin: 0;
+  color: #5b6472;
+  line-height: 1.45;
+}
+
 .massage-option {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

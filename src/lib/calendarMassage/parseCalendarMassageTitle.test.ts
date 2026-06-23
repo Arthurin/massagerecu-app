@@ -7,12 +7,20 @@ type TestCase = {
 };
 
 const TEST_CLIENT_NAME = "Agnès Varda";
+const TEST_MASSAGE_DURATION_MAP = {
+  "45min": { amountEur: 50, defaultLabel: "Massage de 45min" },
+  "1h": { amountEur: 60, defaultLabel: "Massage de 1h" },
+  "1h30": { amountEur: 80, defaultLabel: "Massage de 1h30" },
+  "2h": { amountEur: 100, defaultLabel: "Massage de 2h" },
+};
 
 const tests: TestCase[] = [
   {
     name: "parse un evenement carte cadeau standard avec duree",
     run: () => {
-      const parsed = parseCalendarMassageTitle("1h / CC 260127.1");
+      const parsed = parseCalendarMassageTitle("1h / CC 260127.1", {
+        massageDurationMap: TEST_MASSAGE_DURATION_MAP,
+      });
 
       assert.equal(parsed.ok, true);
       if (!parsed.ok) return;
@@ -31,6 +39,7 @@ const tests: TestCase[] = [
     run: () => {
       const parsed = parseCalendarMassageTitle(
         "1h / CC 260127.1 / Deep Tissue",
+        { massageDurationMap: TEST_MASSAGE_DURATION_MAP },
       );
 
       assert.equal(parsed.ok, true);
@@ -49,6 +58,7 @@ const tests: TestCase[] = [
     run: () => {
       const parsed = parseCalendarMassageTitle(
         "1h / CC 260127.1 / Agnès Varda verification",
+        { massageDurationMap: TEST_MASSAGE_DURATION_MAP },
       );
 
       assert.equal(parsed.ok, true);
@@ -64,7 +74,9 @@ const tests: TestCase[] = [
   {
     name: "supporte montant custom sur carte cadeau",
     run: () => {
-      const parsed = parseCalendarMassageTitle("75 / CC 260127.1");
+      const parsed = parseCalendarMassageTitle("75 / CC 260127.1", {
+        massageDurationMap: TEST_MASSAGE_DURATION_MAP,
+      });
 
       assert.equal(parsed.ok, true);
       if (!parsed.ok) return;
@@ -81,7 +93,9 @@ const tests: TestCase[] = [
   {
     name: "parse un evenement massage standard",
     run: () => {
-      const parsed = parseCalendarMassageTitle(`1h30 / ${TEST_CLIENT_NAME}`);
+      const parsed = parseCalendarMassageTitle(`1h30 / ${TEST_CLIENT_NAME}`, {
+        massageDurationMap: TEST_MASSAGE_DURATION_MAP,
+      });
 
       assert.equal(parsed.ok, true);
       if (!parsed.ok) return;
@@ -100,6 +114,7 @@ const tests: TestCase[] = [
     run: () => {
       const parsed = parseCalendarMassageTitle(
         `75 / ${TEST_CLIENT_NAME} / Massage cocooning`,
+        { massageDurationMap: TEST_MASSAGE_DURATION_MAP },
       );
 
       assert.equal(parsed.ok, true);
@@ -116,7 +131,9 @@ const tests: TestCase[] = [
   {
     name: "retourne invalide sur ancien format carte cadeau",
     run: () => {
-      const parsed = parseCalendarMassageTitle("CC 260127.1 / 1h");
+      const parsed = parseCalendarMassageTitle("CC 260127.1 / 1h", {
+        massageDurationMap: TEST_MASSAGE_DURATION_MAP,
+      });
 
       assert.equal(parsed.ok, false);
       if (parsed.ok) return;
@@ -127,7 +144,9 @@ const tests: TestCase[] = [
   {
     name: "retourne invalide si premier segment n'est ni duree ni montant",
     run: () => {
-      const parsed = parseCalendarMassageTitle(`blabla / ${TEST_CLIENT_NAME}`);
+      const parsed = parseCalendarMassageTitle(`blabla / ${TEST_CLIENT_NAME}`, {
+        massageDurationMap: TEST_MASSAGE_DURATION_MAP,
+      });
 
       assert.equal(parsed.ok, false);
       if (parsed.ok) return;

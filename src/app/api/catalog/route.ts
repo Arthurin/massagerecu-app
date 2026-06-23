@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { getCatalogList } from "@/lib/catalog/massageCatalog";
+import { listGiftcardMassageDurations } from "@/lib/db/massageDurations";
 
 export async function GET() {
   try {
+    const items = await listGiftcardMassageDurations();
     return NextResponse.json({
-      items: getCatalogList(),
+      items,
     });
   } catch (error) {
     const safeMessage =

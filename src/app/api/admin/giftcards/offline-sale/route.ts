@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { MASSAGE_CATALOG } from "@/lib/catalog/massageCatalog";
 import { processOfflineGiftcardAdministration } from "@/lib/administration/processOfflineGiftcardAdministration";
 import {
   createGiftcard,
@@ -7,6 +6,7 @@ import {
   updateGiftCardStatusById,
 } from "@/lib/db/cartecadeau";
 import { resolveOrCreateClientByName } from "@/lib/db/clients";
+import { getGiftcardMassageDurationByPriceId } from "@/lib/db/massageDurations";
 import { generatePDF } from "@/lib/pdfUtils";
 import { createLogger } from "@/lib/logger";
 
@@ -224,9 +224,12 @@ export async function POST(req: NextRequest) {
       payload.massagePriceId,
       "massagePriceId",
     );
-    const catalogItem = MASSAGE_CATALOG[massagePriceId];
+    const catalogItem =
+      await getGiftcardMassageDurationByPriceId(massagePriceId);
     if (!catalogItem) {
-      throw new BadRequestError("Carte cadeau inconnue dans le catalogue");
+      throw new BadRequestError(
+        "Carte cadeau inconnue ou indisponible à la vente",
+      );
     }
 
     const quantity = normalizeQuantity(payload.quantity);

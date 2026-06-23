@@ -17,6 +17,13 @@ Ces instructions s'appliquent à tout le repository, sauf si un sous-dossier ajo
 - Mettre à jour ce fichier lorsqu'une nouvelle convention durable est décidée avec l'utilisateur.
 - Pour les placeholders, exemples visibles et noms de client de test, utiliser `Agnès Varda` par défaut quand un nom d'exemple est nécessaire.
 
+## Prestations et cartes cadeau
+
+- `massage_durations` est la source de vérité pour les prestations, titres, descriptions, prix et IDs Stripe.
+- `can_be_purchased_as_gift_card` pilote l’affichage des cartes cadeau sur le site public.
+- `active` conserve son rôle métier pour les massages réalisés et l’historique admin.
+- Ne pas réintroduire `src/lib/catalog` ni de catalogue codé en dur pour les cartes cadeau.
+
 ## Encodage
 
 - Les fichiers texte du projet doivent rester en UTF-8. Ne jamais réécrire un fichier avec un encodage Windows implicite ou ambigu.

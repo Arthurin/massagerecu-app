@@ -1,9 +1,20 @@
-﻿import { pool } from "./pool";
+import { pool } from "./pool";
 
-export type MassageDurationConfig = {
+export type MassageDurationRow = {
   code: string;
-  label: string;
+  title: string;
+  description: string;
   amountEur: number;
+  massagePriceId: string | null;
+  canBePurchasedAsGiftCard: boolean;
+  active: boolean;
+};
+
+export type GiftcardMassageDuration = {
+  massagePriceId: string;
+  title: string;
+  description: string;
+  unitPrice: number;
 };
 
 function normalizeDurationCode(value: string): string {
@@ -11,18 +22,26 @@ function normalizeDurationCode(value: string): string {
 }
 
 export async function listActiveMassageDurations(): Promise<
-  MassageDurationConfig[]
+  MassageDurationRow[]
 > {
   const result = await pool.query<{
     code: string;
-    label: string;
+    title: string;
+    description: string | null;
     amountEur: string;
+    massagePriceId: string | null;
+    canBePurchasedAsGiftCard: boolean;
+    active: boolean;
   }>(
     `
     SELECT
       code,
-      label,
-      amount_eur AS "amountEur"
+      label AS title,
+      COALESCE(description, '') AS description,
+      amount_eur AS "amountEur",
+      massage_price_id AS "massagePriceId",
+      can_be_purchased_as_gift_card AS "canBePurchasedAsGiftCard",
+      active
     FROM massage_durations
     WHERE active = TRUE
     ORDER BY code ASC
@@ -32,30 +51,106 @@ export async function listActiveMassageDurations(): Promise<
   return result.rows
     .map((row) => ({
       code: row.code,
-      label: row.label,
+      title: row.title,
+      description: row.description ?? "",
       amountEur: Number(row.amountEur),
+      massagePriceId: row.massagePriceId,
+      canBePurchasedAsGiftCard: row.canBePurchasedAsGiftCard,
+      active: row.active,
     }))
     .filter((row) => Number.isFinite(row.amountEur) && row.amountEur > 0);
 }
 
-const FALLBACK_MASSAGE_DURATIONS: MassageDurationConfig[] = [
-  { code: "45min", label: "Massage de 45min", amountEur: 50 },
-  { code: "1h", label: "Massage de 1h", amountEur: 60 },
-  { code: "1h30", label: "Massage de 1h30", amountEur: 80 },
-  { code: "2h", label: "Massage de 2h", amountEur: 100 },
-];
+export async function listGiftcardMassageDurations(): Promise<
+  GiftcardMassageDuration[]
+> {
+  const result = await pool.query<{
+    massagePriceId: string | null;
+    title: string;
+    description: string | null;
+    amountEur: string;
+  }>(
+    `
+    SELECT
+      massage_price_id AS "massagePriceId",
+      label AS title,
+      COALESCE(description, '') AS description,
+      amount_eur AS "amountEur"
+    FROM massage_durations
+    WHERE active = TRUE
+      AND can_be_purchased_as_gift_card = TRUE
+      AND massage_price_id IS NOT NULL
+    ORDER BY code ASC
+    `,
+  );
+
+  return result.rows
+    .map((row) => {
+      if (!row.massagePriceId) return null;
+      const unitPrice = Number(row.amountEur);
+      if (!Number.isFinite(unitPrice) || unitPrice <= 0) return null;
+
+      return {
+        massagePriceId: row.massagePriceId,
+        title: row.title,
+        description: row.description ?? "",
+        unitPrice: Number(unitPrice.toFixed(0)),
+      };
+    })
+    .filter((row): row is GiftcardMassageDuration => row !== null);
+}
+
+export async function getGiftcardMassageDurationByPriceId(
+  massagePriceId: string,
+): Promise<GiftcardMassageDuration | null> {
+  const normalized = massagePriceId.replace(/\s+/g, " ").trim();
+  if (!normalized) return null;
+
+  const result = await pool.query<{
+    massagePriceId: string | null;
+    title: string;
+    description: string | null;
+    amountEur: string;
+  }>(
+    `
+    SELECT
+      massage_price_id AS "massagePriceId",
+      label AS title,
+      COALESCE(description, '') AS description,
+      amount_eur AS "amountEur"
+    FROM massage_durations
+    WHERE active = TRUE
+      AND can_be_purchased_as_gift_card = TRUE
+      AND massage_price_id = $1
+    LIMIT 1
+    `,
+    [normalized],
+  );
+
+  const row = result.rows[0];
+  if (!row?.massagePriceId) return null;
+
+  const unitPrice = Number(row.amountEur);
+  if (!Number.isFinite(unitPrice) || unitPrice <= 0) return null;
+
+  return {
+    massagePriceId: row.massagePriceId,
+    title: row.title,
+    description: row.description ?? "",
+    unitPrice: Number(unitPrice.toFixed(0)),
+  };
+}
 
 export async function getMassageDurationMap(): Promise<
   Record<string, { amountEur: number; defaultLabel: string }>
 > {
   const durations = await listActiveMassageDurations();
-  const source = durations.length > 0 ? durations : FALLBACK_MASSAGE_DURATIONS;
 
   const map: Record<string, { amountEur: number; defaultLabel: string }> = {};
-  for (const duration of source) {
+  for (const duration of durations) {
     map[normalizeDurationCode(duration.code)] = {
       amountEur: Number(duration.amountEur.toFixed(0)),
-      defaultLabel: duration.label,
+      defaultLabel: duration.title,
     };
   }
 

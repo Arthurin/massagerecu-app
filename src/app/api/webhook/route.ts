@@ -11,14 +11,16 @@ import {
 } from "@/lib/administration/processSuccessfulPaymentAdministration";
 import { sendAdminMail } from "@/lib/email/sendAdminPaymentNotification";
 
-import { MASSAGE_CATALOG } from "@/lib/catalog/massageCatalog";
 import { extractFromStripeMetadata } from "@/lib/stripe/metaData";
 import { StripeCarteCadeauMetadata } from "@/lib/stripe/types";
-import { MassageCatalogItem } from "@/lib/catalog/types";
 import {
   getLivreRecettesByPaymentIntentId,
   linkLivreRecettesClientFromGiftcardBuyer,
 } from "@/lib/db/livreRecettes";
+import {
+  getGiftcardMassageDurationByPriceId,
+  GiftcardMassageDuration,
+} from "@/lib/db/massageDurations";
 import {
   resolveOrCreateClientByName,
   upsertClientAddressById,
@@ -350,11 +352,14 @@ async function handlePaymentIntentSucceeded(
     );
     // on récupère les metadata et on vérifie qu'elles sont valides
     const metadata = extractFromStripeMetadata(paymentIntent.metadata);
-    const catalogItem = MASSAGE_CATALOG[metadata.massagePriceId];
+    const catalogItem = await getGiftcardMassageDurationByPriceId(
+      metadata.massagePriceId,
+    );
 
     if (!catalogItem) {
       throw new Error(
-        "Massage inconnu dans le catalogue, id :" + metadata.massagePriceId,
+        "Massage inconnu ou indisponible en base, id :" +
+          metadata.massagePriceId,
       );
     }
 
@@ -679,7 +684,7 @@ function normalizeErrorMessage(err: unknown, maxLength = 500) {
 function getGiftCardFullData(
   id: string,
   safePrice: number,
-  catalogItem: MassageCatalogItem,
+  catalogItem: GiftcardMassageDuration,
   metadata: StripeCarteCadeauMetadata,
   charge: Stripe.Charge,
   paymentId: string,

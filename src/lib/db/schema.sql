@@ -233,9 +233,21 @@ ON CONFLICT (id) DO NOTHING;
 CREATE TABLE IF NOT EXISTS massage_durations (
   code TEXT PRIMARY KEY,
   label TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  massage_price_id TEXT,
   amount_eur NUMERIC(10, 0) NOT NULL CHECK (amount_eur > 0),
+  can_be_purchased_as_gift_card BOOLEAN NOT NULL DEFAULT FALSE,
   active BOOLEAN NOT NULL DEFAULT TRUE
 );
+
+ALTER TABLE massage_durations
+ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT '';
+
+ALTER TABLE massage_durations
+ADD COLUMN IF NOT EXISTS massage_price_id TEXT;
+
+ALTER TABLE massage_durations
+ADD COLUMN IF NOT EXISTS can_be_purchased_as_gift_card BOOLEAN NOT NULL DEFAULT FALSE;
 
 INSERT INTO massage_durations (code, label, amount_eur, active)
 VALUES
@@ -244,6 +256,25 @@ VALUES
   ('1h30', 'Massage de 1h30', 80, TRUE),
   ('2h', 'Massage de 2h', 100, TRUE)
 ON CONFLICT (code) DO NOTHING;
+
+UPDATE massage_durations
+SET
+  description = CASE code
+    WHEN '45min' THEN 'Massage de 45min.'
+    WHEN '1h' THEN 'Carte cadeau pour un massage de 1h.'
+    WHEN '1h30' THEN 'Carte cadeau pour un massage de 1h30.'
+    WHEN '2h' THEN 'Carte cadeau pour un massage de 2h.'
+    ELSE description
+  END,
+  can_be_purchased_as_gift_card = CASE
+    WHEN code IN ('1h', '1h30', '2h') THEN TRUE
+    ELSE FALSE
+  END
+WHERE code IN ('45min', '1h', '1h30', '2h');
+
+CREATE UNIQUE INDEX IF NOT EXISTS massage_durations_massage_price_id_idx
+  ON massage_durations(massage_price_id)
+  WHERE massage_price_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS app_settings (
   key TEXT PRIMARY KEY,
