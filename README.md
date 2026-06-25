@@ -224,6 +224,8 @@ J’ai deux environnements de test.
 Il y a Turquoise Tunnel qui me sert en préprod=intégration=preview.
 Il y a Verdigris Beam qui est utilisé en local.
 
+Pour simuler un paiement réussi en local et en préprod : 4242424242424242
+
 Pour recevoir les webhooks Stripe en local :
 
 ```bash
@@ -240,15 +242,17 @@ stripe login
 
 ## Tech Stack
 
-- Bootstrap 5.1.3
 - React 19
-- Next.js 15
+- Next.js 15 : serveur avec App router et Server Side Rendering + middleware pour faire proxy
+- Bootstrap 5.1.3
 - TypeScript
-- Font Awesome
-- Neon (Postgres)
+- Neon (PostgresSQL)
 - Stripe API 2025-08-27.basil (Payment Element + Elements)
 - Mail : Nodemailer + API Gmail + sanitize-html
+- Calendrier : API Google Calendar
+- Stockage sur le cloud : Cloudflare
 - PDF : pdf-lib
+- Font Awesome
 - Tests : Vitest + GitHub Workflow
 
 Amélioration prévue :
