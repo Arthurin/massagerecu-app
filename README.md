@@ -53,6 +53,8 @@ Notification admin des paiements (succès/erreur) :
 npx tsx .\src\scripts\test-admin-notification-mail.ts
 ```
 
+Que se passe t-il si un client achète une carte cadeau en ligne et utilise une adresse mail qui n’existe pas ? Techniquement c’est tout de même envoyé avec ma boîte mail, dans mes logs ça indique un succès. Pas longtemps après je vais recevoir un mail automatique pour me prévenir : "Delivery Status Notification (Failure)"
+
 ### Livre de recettes (table PostgreSQL)
 
 Le livre de recettes est stocké en base de données dans la table `livre_recettes`.
