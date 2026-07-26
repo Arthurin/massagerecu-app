@@ -30,8 +30,10 @@ type ClientProfileGiftcard = {
   title: string;
   quantity: number;
   message: string | null;
+  buyerFirstName: string | null;
   buyerName: string | null;
   buyerClientId: number | null;
+  recipientFirstName: string | null;
   recipientName: string | null;
   recipientClientId: number | null;
   dateCreation: string;
@@ -107,6 +109,13 @@ function normalizeOptionalText(
   return normalized ? normalized : null;
 }
 
+function formatPersonName(
+  firstName: string | null | undefined,
+  lastName: string | null | undefined,
+): string | null {
+  return normalizeOptionalText([firstName, lastName].filter(Boolean).join(" "));
+}
+
 function normalizePersonName(value: string): string {
   return value
     .normalize("NFD")
@@ -165,7 +174,10 @@ function collectKnownClientRelations(profile: ClientProfile | null): {
     profile.giftcards
       .filter((giftcard) => giftcard.isRecipient)
       .map((giftcard) => {
-        const name = normalizeOptionalText(giftcard.buyerName);
+        const name = formatPersonName(
+          giftcard.buyerFirstName,
+          giftcard.buyerName,
+        );
         if (!name) return null;
 
         return {
@@ -180,7 +192,10 @@ function collectKnownClientRelations(profile: ClientProfile | null): {
     profile.giftcards
       .filter((giftcard) => giftcard.isBuyer)
       .map((giftcard) => {
-        const name = normalizeOptionalText(giftcard.recipientName);
+        const name = formatPersonName(
+          giftcard.recipientFirstName,
+          giftcard.recipientName,
+        );
         if (!name) return null;
 
         return {
@@ -713,13 +728,19 @@ export default function AdminClientsPageClient() {
                     {!giftcard.isBuyer && (
                       <p>
                         <strong>De la part de :</strong>{" "}
-                        {giftcard.buyerName || "Inconnu"}
+                        {formatPersonName(
+                          giftcard.buyerFirstName,
+                          giftcard.buyerName,
+                        ) || "Inconnu"}
                       </p>
                     )}
                     {!giftcard.isRecipient && (
                       <p>
                         <strong>Pour :</strong>{" "}
-                        {giftcard.recipientName || "Inconnu"}
+                        {formatPersonName(
+                          giftcard.recipientFirstName,
+                          giftcard.recipientName,
+                        ) || "Inconnu"}
                       </p>
                     )}
                     {giftcard.message && (

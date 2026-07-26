@@ -27,8 +27,10 @@ export type AdminClientProfileGiftcard = {
   title: string;
   quantity: number;
   message: string | null;
+  buyerFirstName: string | null;
   buyerName: string | null;
   buyerClientId: number | null;
+  recipientFirstName: string | null;
   recipientName: string | null;
   recipientClientId: number | null;
   dateCreation: string;
@@ -265,8 +267,10 @@ export async function getAdminClientProfileById(
     title: string;
     quantity: unknown;
     message: string | null;
+    buyerFirstName: string | null;
     buyerName: string | null;
     buyerClientId: unknown;
+    recipientFirstName: string | null;
     recipientName: string | null;
     recipientClientId: unknown;
     dateCreation: string;
@@ -290,8 +294,10 @@ export async function getAdminClientProfileById(
       g.title,
       g.quantity,
       g.message,
+      g.buyer_first_name AS "buyerFirstName",
       g.buyer_name AS "buyerName",
       g.buyer_client_id AS "buyerClientId",
+      g.recipient_first_name AS "recipientFirstName",
       g.recipient_name AS "recipientName",
       g.recipient_client_id AS "recipientClientId",
       g.date_creation::text AS "dateCreation",
@@ -369,8 +375,10 @@ export async function getAdminClientProfileById(
       title: row.title,
       quantity: toPositiveInt(row.quantity, "quantity"),
       message: normalizeOptionalNotes(row.message),
+      buyerFirstName: row.buyerFirstName,
       buyerName: row.buyerName,
       buyerClientId: toPositiveIntOrNull(row.buyerClientId),
+      recipientFirstName: row.recipientFirstName,
       recipientName: row.recipientName,
       recipientClientId: toPositiveIntOrNull(row.recipientClientId),
       dateCreation: row.dateCreation,

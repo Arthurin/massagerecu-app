@@ -1,4 +1,5 @@
 export interface StripeCarteCadeauMetadata {
+  recipientFirstName: string;
   recipientName: string;
   message: string;
   massagePriceId: string;
@@ -6,6 +7,7 @@ export interface StripeCarteCadeauMetadata {
 }
 
 export const STRIPE_CARTE_CADEAU_METADATA_KEYS = [
+  "recipientFirstName",
   "recipientName",
   "message",
   "massagePriceId",

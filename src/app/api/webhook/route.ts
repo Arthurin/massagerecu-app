@@ -403,7 +403,9 @@ async function handlePaymentIntentSucceeded(
         id: giftId,
         paymentIntentId,
         livreRecettesId: null,
+        buyerFirstName: data.buyerFirstName,
         buyerName: data.buyerName,
+        recipientFirstName: data.recipientFirstName,
         recipientName: data.recipientName,
         dateCreation: data.dateCreation,
         dateExpiration: data.dateExpiration,
@@ -428,8 +430,8 @@ async function handlePaymentIntentSucceeded(
     let customerEmailSent = false;
     try {
       const pdfFields = {
-        nomDestinataire: data.recipientName,
-        nomAcheteur: data.buyerName,
+        nomDestinataire: data.recipientFullName,
+        nomAcheteur: data.buyerFullName,
         soin: data.giftCardDisplayLabel,
         dateExpiration: data.dateExpiration.toLocaleDateString("fr-FR"),
         idCarteCadeau: data.giftId,
@@ -442,7 +444,7 @@ async function handlePaymentIntentSucceeded(
         amount: data.priceWithCurrency,
         giftId: data.giftId,
         pdfBytes,
-        recipientName: data.recipientName,
+        recipientName: data.recipientFullName,
       });
       customerEmailSent = true;
       let purchaseClientResolution: GiftcardPurchaseClientResolutionResult = {
@@ -455,8 +457,8 @@ async function handlePaymentIntentSucceeded(
         purchaseClientResolution = await resolveGiftcardClientsOnPurchase({
           giftcardId: giftId,
           paymentIntentId,
-          buyerName: data.buyerName,
-          recipientName: data.recipientName,
+          buyerName: data.buyerFullName,
+          recipientName: data.recipientFullName,
           buyerAddressText: data.buyerAddressText,
         });
       } catch (err: unknown) {
@@ -473,7 +475,7 @@ async function handlePaymentIntentSucceeded(
       const administrationResult = await processSuccessfulPaymentAdministration(
         {
           paymentIntentId,
-          clientNom: data.buyerName,
+          clientNom: data.buyerFullName,
           clientAddress: data.buyerAddress,
           naturePrestation,
           montantEncaisse: data.amountEur,
@@ -548,13 +550,13 @@ async function handlePaymentIntentSucceeded(
         status: "success",
         paymentIntentId,
         numeroFacture: administrationResult.numeroFacture,
-        clientNom: data.buyerName,
+        clientNom: data.buyerFullName,
         clientEmail: data.buyerEmail,
         montantEncaisse: data.amountEur,
         moyenPaiement,
         giftId,
         giftExpiration: data.dateExpiration,
-        benefiaire: data.recipientName,
+        benefiaire: data.recipientFullName,
         dateEncaissement: data.dateCreation,
         giftTitle: data.giftCardDisplayLabel,
         r2Key: administrationResult.r2Key,
@@ -615,13 +617,13 @@ async function handlePaymentIntentSucceeded(
           status: "error",
           paymentIntentId,
           numeroFacture: numeroFactureForAdmin,
-          clientNom: data.buyerName,
+          clientNom: data.buyerFullName,
           clientEmail: data.buyerEmail,
           montantEncaisse: data.amountEur,
           moyenPaiement,
           giftId,
           giftExpiration: data.dateExpiration,
-          benefiaire: data.recipientName,
+          benefiaire: data.recipientFullName,
           dateEncaissement: data.dateCreation,
           giftTitle: data.giftCardDisplayLabel,
           r2Key: administrationContext?.r2Key ?? null,
@@ -707,8 +709,8 @@ function getGiftCardFullData(
     );
   }
 
-  const buyerName = charge.billing_details.name;
-  if (buyerName === null) {
+  const buyerFullNameFromStripe = charge.billing_details.name;
+  if (buyerFullNameFromStripe === null) {
     throw new Error(
       "Le nom de l'acheteur pour ce paiement n'a pas pu etre recupere (charge.billing_details.name est null)",
     );
@@ -716,13 +718,21 @@ function getGiftCardFullData(
 
   const buyerAddress = getInvoiceAddressFromCharge(charge);
   const buyerAddressText = formatClientAddressText(buyerAddress);
+  const buyer = splitFullName(buyerFullNameFromStripe);
+  const recipientFirstName = metadata.recipientFirstName ?? "";
+  const recipientName = metadata.recipientName ?? "";
+  const recipientFullName = formatFullName(recipientFirstName, recipientName);
 
   return {
     giftId: id,
     serviceLabel,
     giftCardDisplayLabel,
-    recipientName: metadata.recipientName ?? "",
-    buyerName,
+    recipientFirstName,
+    recipientName,
+    recipientFullName,
+    buyerFirstName: buyer.firstName,
+    buyerName: buyer.lastName,
+    buyerFullName: formatFullName(buyer.firstName, buyer.lastName),
     buyerEmail: email,
     buyerAddress,
     buyerAddressText,
@@ -735,6 +745,26 @@ function getGiftCardFullData(
     dateCreation,
     dateExpiration,
     paymentId,
+  };
+}
+
+function formatFullName(firstName: string, lastName: string): string {
+  return [firstName, lastName].filter(Boolean).join(" ").trim();
+}
+
+function splitFullName(fullName: string): {
+  firstName: string;
+  lastName: string;
+} {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+
+  if (parts.length < 2) {
+    return { firstName: "", lastName: parts[0] ?? "" };
+  }
+
+  return {
+    firstName: parts[0],
+    lastName: parts.slice(1).join(" "),
   };
 }
 

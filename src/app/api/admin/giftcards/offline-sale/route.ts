@@ -115,6 +115,10 @@ function formatDateFr(value: Date): string {
   }).format(value);
 }
 
+function formatFullName(firstName: string, lastName: string): string {
+  return [firstName, lastName].join(" ").trim();
+}
+
 function bytesToBase64(bytes: Uint8Array): string {
   return Buffer.from(bytes).toString("base64");
 }
@@ -233,11 +237,21 @@ export async function POST(req: NextRequest) {
     }
 
     const quantity = normalizeQuantity(payload.quantity);
+    const buyerFirstName = normalizeRequiredText(
+      payload.buyerFirstName,
+      "buyerFirstName",
+    );
     const buyerName = normalizeRequiredText(payload.buyerName, "buyerName");
+    const recipientFirstName = normalizeRequiredText(
+      payload.recipientFirstName,
+      "recipientFirstName",
+    );
     const recipientName = normalizeRequiredText(
       payload.recipientName,
       "recipientName",
     );
+    const buyerFullName = formatFullName(buyerFirstName, buyerName);
+    const recipientFullName = formatFullName(recipientFirstName, recipientName);
     const message = normalizeOptionalMessage(payload.message);
     const moyenPaiement = normalizePaymentMethod(payload.moyenPaiement);
     const dateCreation = parseSaleDate(payload.dateVente);
@@ -248,11 +262,11 @@ export async function POST(req: NextRequest) {
 
     const recipientResolution = await resolveOfflineGiftcardClient(
       "bénéficiaire",
-      recipientName,
+      recipientFullName,
     );
     const buyerResolution = await resolveOfflineGiftcardClient(
       "acheteur",
-      buyerName,
+      buyerFullName,
     );
     const warnings = [
       buildClientWarning("acheteur", buyerResolution),
@@ -265,7 +279,9 @@ export async function POST(req: NextRequest) {
       id: giftcardId,
       paymentIntentId: null,
       livreRecettesId: null,
+      buyerFirstName,
       buyerName,
+      recipientFirstName,
       recipientName,
       buyerClientId: buyerResolution.clientId,
       recipientClientId: recipientResolution.clientId,
@@ -282,8 +298,8 @@ export async function POST(req: NextRequest) {
     giftcardIdForFailure = giftcardId;
 
     const giftcardPdfBytes = await generatePDF({
-      nomDestinataire: recipientName,
-      nomAcheteur: buyerName,
+      nomDestinataire: recipientFullName,
+      nomAcheteur: buyerFullName,
       soin: giftCardDisplayLabel,
       dateExpiration: formatDateFr(dateExpiration),
       idCarteCadeau: giftcardId,
@@ -293,7 +309,7 @@ export async function POST(req: NextRequest) {
 
     const administrationResult = await processOfflineGiftcardAdministration({
       giftcardId,
-      clientNom: buyerName,
+      clientNom: buyerFullName,
       clientId: buyerResolution.clientId,
       clientAddress: null,
       montantEncaisse: amountEur,
@@ -334,7 +350,7 @@ export async function POST(req: NextRequest) {
           buyerResolution.clientId !== null
             ? {
                 id: buyerResolution.clientId,
-                nomComplet: buyerResolution.nomComplet ?? buyerName,
+                nomComplet: buyerResolution.nomComplet ?? buyerFullName,
                 status: buyerResolution.status,
               }
             : null,
@@ -342,7 +358,7 @@ export async function POST(req: NextRequest) {
           recipientResolution.clientId !== null
             ? {
                 id: recipientResolution.clientId,
-                nomComplet: recipientResolution.nomComplet ?? recipientName,
+                nomComplet: recipientResolution.nomComplet ?? recipientFullName,
                 status: recipientResolution.status,
               }
             : null,

@@ -16,6 +16,7 @@ export function exportToStripeMetadata(
     message.length > 250 ? message.slice(0, 250) : message;
 
   return {
+    recipientFirstName: data.recipientFirstName,
     recipientName: data.recipientName,
     message: truncateMessage(data.message ?? ""),
     massagePriceId: data.massagePriceId,

@@ -5,7 +5,9 @@ export interface GiftCardInsert {
   paymentIntentId: string | null;
   livreRecettesId?: number | null;
 
+  buyerFirstName?: string | null;
   buyerName: string | null;
+  recipientFirstName?: string | null;
   recipientName: string | null;
   buyerClientId?: number | null;
   recipientClientId?: number | null;
@@ -65,7 +67,9 @@ export async function createGiftcard(data: GiftCardInsert) {
       id,
       payment_intent_id,
       livre_recettes_id,
+      buyer_first_name,
       buyer_name,
+      recipient_first_name,
       recipient_name,
       buyer_client_id,
       recipient_client_id,
@@ -83,9 +87,9 @@ export async function createGiftcard(data: GiftCardInsert) {
     VALUES (
       $1, $2, $3, $4, $5,
       $6, $7, $8, $9,
-      $10, $11, $12,
-      $13, $14, $15,
-      $16, $17
+      $10, $11, $12, $13,
+      $14, $15, $16,
+      $17, $18, $19
     )
     RETURNING id
     `,
@@ -94,7 +98,9 @@ export async function createGiftcard(data: GiftCardInsert) {
       data.paymentIntentId,
       data.livreRecettesId ?? null,
 
+      data.buyerFirstName ?? null,
       data.buyerName,
+      data.recipientFirstName ?? null,
       data.recipientName,
       data.buyerClientId ?? null,
       data.recipientClientId ?? null,
@@ -140,7 +146,9 @@ export async function getGiftcardByPaymentIntent(paymentIntentId: string) {
 
 export type GiftcardClientResolutionData = {
   id: string;
+  buyerFirstName: string | null;
   buyerName: string | null;
+  recipientFirstName: string | null;
   recipientName: string | null;
   buyerClientId: number | null;
   recipientClientId: number | null;
@@ -154,7 +162,9 @@ export async function getGiftcardClientResolutionData(
     `
     SELECT
       id,
+      buyer_first_name AS "buyerFirstName",
       buyer_name AS "buyerName",
+      recipient_first_name AS "recipientFirstName",
       recipient_name AS "recipientName",
       buyer_client_id AS "buyerClientId",
       recipient_client_id AS "recipientClientId",

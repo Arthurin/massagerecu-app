@@ -38,6 +38,13 @@ const GOOGLE_CALENDAR_SCOPE =
 const CALENDAR_SYNC_SOURCE_PREFIX = "google_calendar_massages";
 const DEFAULT_TIMEZONE = "Europe/Paris";
 
+function formatGiftcardPersonName(
+  firstName: string | null,
+  lastName: string | null,
+): string {
+  return [firstName, lastName].filter(Boolean).join(" ").trim();
+}
+
 type CalendarEventLite = {
   id: string;
   updated: Date;
@@ -326,10 +333,17 @@ async function resolveGiftcardClientsSnapshot(
     giftcard.recipientClientId,
   );
   const linkedLivreRecettesId = toPositiveIntOrNull(giftcard.livreRecettesId);
-
-  const recipientResolution = await resolveOrCreateClientByName(
-    giftcard.recipientName ?? "",
+  const recipientFullName = formatGiftcardPersonName(
+    giftcard.recipientFirstName,
+    giftcard.recipientName,
   );
+  const buyerFullName = formatGiftcardPersonName(
+    giftcard.buyerFirstName,
+    giftcard.buyerName,
+  );
+
+  const recipientResolution =
+    await resolveOrCreateClientByName(recipientFullName);
   if (
     (recipientResolution.status === "matched" ||
       recipientResolution.status === "created") &&
@@ -341,9 +355,7 @@ async function resolveGiftcardClientsSnapshot(
     );
   }
 
-  const buyerResolution = await resolveOrCreateClientByName(
-    giftcard.buyerName ?? "",
-  );
+  const buyerResolution = await resolveOrCreateClientByName(buyerFullName);
   if (
     (buyerResolution.status === "matched" ||
       buyerResolution.status === "created") &&
@@ -374,12 +386,12 @@ async function resolveGiftcardClientsSnapshot(
     recipientResolution.status === "ambiguous"
   ) {
     warnings.push(
-      `Ambiguite beneficiaire (${giftcard.recipientName || "inconnu"}) : ${formatClientSuggestions(recipientResolution.suggestions)}`,
+      `Ambiguite beneficiaire (${recipientFullName || "inconnu"}) : ${formatClientSuggestions(recipientResolution.suggestions)}`,
     );
   }
   if (ambiguityWarningShouldNotify && buyerResolution.status === "ambiguous") {
     warnings.push(
-      `Ambiguite acheteur (${giftcard.buyerName || "inconnu"}) : ${formatClientSuggestions(buyerResolution.suggestions)}`,
+      `Ambiguite acheteur (${buyerFullName || "inconnu"}) : ${formatClientSuggestions(buyerResolution.suggestions)}`,
     );
   }
 
@@ -434,7 +446,7 @@ async function resolveGiftcardClientsSnapshot(
       : "empty";
 
   return {
-    parsedClientName: giftcard.recipientName,
+    parsedClientName: recipientFullName || null,
     resolvedClientId,
     clientResolutionStatus,
     clientResolutionSuggestions: {

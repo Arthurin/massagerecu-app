@@ -21,7 +21,9 @@ CREATE TABLE IF NOT EXISTS giftcards (
   id TEXT PRIMARY KEY, -- ex: 260127.1
   payment_intent_id TEXT UNIQUE, -- idempotence Stripe, nullable (vente physique possible)
   livre_recettes_id BIGINT,
+  buyer_first_name TEXT,
   buyer_name TEXT,
+  recipient_first_name TEXT,
   recipient_name TEXT,
   buyer_client_id BIGINT,
   recipient_client_id BIGINT,
@@ -43,6 +45,12 @@ CREATE TABLE IF NOT EXISTS giftcards (
 
 ALTER TABLE giftcards
 ADD COLUMN IF NOT EXISTS livre_recettes_id BIGINT;
+
+ALTER TABLE giftcards
+ADD COLUMN IF NOT EXISTS buyer_first_name TEXT;
+
+ALTER TABLE giftcards
+ADD COLUMN IF NOT EXISTS recipient_first_name TEXT;
 
 ALTER TABLE giftcards
 ADD COLUMN IF NOT EXISTS amount_left NUMERIC(10, 0) NOT NULL DEFAULT 0;
@@ -95,7 +103,9 @@ SELECT
   id,
   title,
   amount_left,
+  buyer_first_name,
   buyer_name,
+  recipient_first_name,
   recipient_name,
   date_creation,
   date_expiration,

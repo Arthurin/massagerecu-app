@@ -6,6 +6,7 @@ export interface MassageOption {
 }
 
 export interface CarteCadeauFormData {
+  recipientFirstName: string;
   recipientName: string;
   message: string;
   quantity: number;

@@ -123,7 +123,9 @@ export default function OfflineGiftcardSalePageClient({
     catalog[0]?.massagePriceId ?? "",
   );
   const [quantity, setQuantity] = useState(1);
+  const [buyerFirstName, setBuyerFirstName] = useState("");
   const [buyerName, setBuyerName] = useState("");
+  const [recipientFirstName, setRecipientFirstName] = useState("");
   const [recipientName, setRecipientName] = useState("");
   const [message, setMessage] = useState("");
   const [dateVente, setDateVente] = useState(getTodayInputValue);
@@ -147,7 +149,9 @@ export default function OfflineGiftcardSalePageClient({
     : 0;
   const canSubmit =
     Boolean(selectedCatalogItem) &&
+    buyerFirstName.trim().length > 0 &&
     buyerName.trim().length > 0 &&
+    recipientFirstName.trim().length > 0 &&
     recipientName.trim().length > 0 &&
     !submitting;
 
@@ -168,7 +172,9 @@ export default function OfflineGiftcardSalePageClient({
         body: JSON.stringify({
           massagePriceId,
           quantity,
+          buyerFirstName,
           buyerName,
+          recipientFirstName,
           recipientName,
           message,
           dateVente,
@@ -262,23 +268,47 @@ export default function OfflineGiftcardSalePageClient({
 
             <div className={styles.grid}>
               <label className={styles.field}>
-                <span>De la part de</span>
+                <span>De la part de - Prénom</span>
                 <input
                   type="text"
-                  value={buyerName}
-                  onChange={(event) => setBuyerName(event.target.value)}
-                  placeholder="Ex: Agnès Varda"
+                  value={buyerFirstName}
+                  onChange={(event) => setBuyerFirstName(event.target.value)}
+                  placeholder="Ex: Agnès"
                   required
                 />
               </label>
 
               <label className={styles.field}>
-                <span>Pour</span>
+                <span>De la part de - Nom</span>
+                <input
+                  type="text"
+                  value={buyerName}
+                  onChange={(event) => setBuyerName(event.target.value)}
+                  placeholder="Ex: Varda"
+                  required
+                />
+              </label>
+
+              <label className={styles.field}>
+                <span>Pour - Prénom</span>
+                <input
+                  type="text"
+                  value={recipientFirstName}
+                  onChange={(event) =>
+                    setRecipientFirstName(event.target.value)
+                  }
+                  placeholder="Ex: Agnès"
+                  required
+                />
+              </label>
+
+              <label className={styles.field}>
+                <span>Pour - Nom</span>
                 <input
                   type="text"
                   value={recipientName}
                   onChange={(event) => setRecipientName(event.target.value)}
-                  placeholder="Prénom Nom"
+                  placeholder="Ex: Varda"
                   required
                 />
               </label>
