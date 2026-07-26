@@ -224,7 +224,7 @@ Dépannage rapide R2 :
 
 J’ai deux environnements de test.
 Il y a Turquoise Tunnel qui me sert en préprod=intégration=preview.
-Il y a Verdigris Beam qui est utilisé en local.
+Il y a Local-dev qui est utilisé en local.
 
 Pour simuler un paiement réussi en local et en préprod : 4242424242424242
 
@@ -234,13 +234,16 @@ Pour recevoir les webhooks Stripe en local :
 stripe listen --forward-to localhost:3000/api/webhook
 ```
 
-et si jamais il y a besois de changer d’environnement de test pour aller sur Turquoise Tunnel par exemple il faut se relogger mais normalement en local on va tester uniquement avec Verdigris Beam.
+et si jamais il y a besoin de changer d’environnement de test pour aller sur Turquoise Tunnel par exemple il faut se relogger mais normalement en local on va tester uniquement avec Verdigris Beam.
 
 Connexion (à faire tous les 90 jours environ) :
 
 ```bash
 stripe login
 ```
+
+- Il faut bien faire attention à sélectionner le bon compte depuis l’interface web de stripe lorsqu’on veut confirmer l’authentification.
+- Il faut ensuite mettre à jour la variable d’environnement STRIPE_WEBHOOK_SECRET. On le récupère en effectuant la commande d’écoute du webhook dans le terminal (voir plus haut "stripe listen")
 
 ## Tech Stack
 

@@ -78,6 +78,32 @@ Fichier principal : `src/app/admin/clients/page.tsx`
   - vert : badge `Bénéficiair·e` et badge `Utilisation d'une carte cadeau`
   - marron : boutons d'action comme `Enregistrer`
 
+## Modèle client, relations et historique
+
+- La table `clients` est un référentiel de regroupement et d'affichage, pas la source de vérité des documents transactionnels.
+- `clients.nom_complet` est le nom affiché ; `nom_normalise` sert aux correspondances exactes sans accents ni ponctuation. `nom_normalise` est volontairement non unique : ne pas ajouter de contrainte unique sur cette colonne.
+- La résolution automatique par `resolveOrCreateClientByName` n'associe automatiquement qu'un unique résultat exact. En cas de plusieurs résultats exacts, l'ambiguïté reste non bloquante et doit être visible plutôt que choisie arbitrairement.
+- Les références directes vers une fiche client sont limitées à :
+  - `giftcards.buyer_client_id` pour l'acheteur·euse d'une carte cadeau
+  - `giftcards.recipient_client_id` pour le ou la bénéficiaire d'une carte cadeau
+  - `livre_recettes.client_id` pour la personne associée à une facture
+  - `calendar_event_ingestions.resolved_client_id` pour le client résolu depuis un événement Google Agenda
+- Toute évolution qui réattribue, remplace ou retire une fiche client doit auditer et garder cohérentes ces quatre références. Ne pas se contenter des contraintes SQL `ON DELETE SET NULL`, qui évitent une erreur technique mais peuvent perdre un regroupement métier.
+- `giftcard_usages` ne référence pas directement `clients` : son lien passe par `giftcard_id`. Les consommations suivent donc la carte cadeau associée.
+- Les champs texte transactionnels sont des snapshots historiques. Ne pas les réécrire automatiquement lorsqu'une fiche client est corrigée ou réattribuée :
+  - `giftcards.buyer_first_name`, `buyer_name`, `recipient_first_name`, `recipient_name`, email et message
+  - `livre_recettes.client_nom`
+  - `calendar_event_ingestions.event_summary`, `event_notes`, `parsed_client_name`, `massage_duration_raw` et `massage_title`
+- Les PDF de carte cadeau, factures déjà générées, emails envoyés et données Stripe sont également historiques : une correction de lien client ne doit ni les régénérer ni les modifier en silence.
+- Si le nom affiché d'une fiche client est modifié, recalculer `nom_normalise` avec `normalizeClientNameForMatch` et conserver les notes/adresses existantes sauf choix explicite de l'admin.
+
+## Stripe et liens métier
+
+- Stripe n'a pas de clé étrangère vers `clients`. Les rapprochements métier Stripe reposent sur `payment_intent_id`.
+- `giftcards.payment_intent_id` et `livre_recettes.payment_intent_id` assurent l'idempotence et le lien entre paiement, carte cadeau et facture ; ne pas les changer pour corriger une fiche client.
+- Les achats en ligne résolvent séparément l'acheteur·euse et le ou la bénéficiaire après le paiement, de manière non bloquante. Une erreur ou ambiguïté de résolution ne doit jamais annuler le paiement, la facture, le PDF ou l'email.
+- Une vente boutique conserve `payment_intent_id = NULL` ; ne jamais lui inventer un identifiant Stripe pour l'aligner avec les ventes en ligne.
+
 ## Vente boutique carte cadeau
 
 Fichiers principaux :
@@ -115,6 +141,9 @@ Règles métier :
 - `massage_name` est optionnel.
 - Si aucun titre libre de massage n'est présent, ne rien afficher dans l'historique admin pour ce champ.
 - Ne pas réintroduire de doublon entre `massage_title` et un second libellé équivalent.
+- Chaque ligne de `calendar_event_ingestions` est un snapshot versionné d'un événement Google (`calendar_event_id` et date de mise à jour). Pour corriger une association client, modifier uniquement le lien de résolution concerné : ne pas recréer l'ingestion, ni rejouer la synchronisation, ni recréer une consommation de carte cadeau ou une ligne `livre_recettes`.
+- Pour un massage hors carte cadeau, `resolved_client_id` et la ligne `livre_recettes.client_id` associée doivent désigner la même personne lorsqu'ils sont tous les deux renseignés.
+- Pour une consommation de carte cadeau, le client de l'ingestion correspond au ou à la bénéficiaire ; l'acheteur·euse reste porté par `giftcards.buyer_client_id` et, pour la facture de vente, par `livre_recettes.client_id`.
 
 ## Schéma et données à ne pas réintroduire
 
