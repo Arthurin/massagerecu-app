@@ -10,6 +10,10 @@ const ADMIN_LINKS = [
     href: "/admin/clients",
   },
   {
+    label: "Historique CC",
+    href: "/admin/cartes-cadeaux/historique",
+  },
+  {
     label: "Vente CC en physique",
     href: "/admin/cartes-cadeaux/vente-boutique",
   },

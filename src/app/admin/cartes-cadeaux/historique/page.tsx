@@ -1,0 +1,26 @@
+import { listAdminGiftcardHistory } from "@/lib/db/adminGiftcards";
+import { createLogger } from "@/lib/logger";
+import GiftcardHistoryPageClient from "./GiftcardHistoryPageClient";
+
+const logger = createLogger("admin.cartes_cadeaux.historique");
+
+export default async function GiftcardHistoryPage() {
+  try {
+    const giftcards = await listAdminGiftcardHistory();
+    return <GiftcardHistoryPageClient giftcards={giftcards} />;
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error ? error.message : "Unknown giftcard history error";
+    logger.error({
+      event: "giftcard_history.load_failed",
+      message,
+    });
+
+    return (
+      <GiftcardHistoryPageClient
+        giftcards={[]}
+        loadError="Impossible de charger l'historique des cartes cadeau."
+      />
+    );
+  }
+}

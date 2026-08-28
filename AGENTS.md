@@ -56,6 +56,7 @@ Fichier principal : `src/app/admin/clients/page.tsx`
 - Utiliser en priorité `ADMIN_BASIC_AUTH_USER` et `ADMIN_BASIC_AUTH_PASSWORD`.
 - La page admin ne doit pas afficher le header/footer public du site.
 - La navigation interne admin est portée par `src/app/admin/layout.tsx` et ne doit être visible que sur les routes `/admin`.
+- Le menu admin contient, dans cet ordre : `Suivi clients et CC`, `Historique CC`, `Vente CC en physique`, `Export livre recette`, `Export newsletter`.
 - `/admin` doit rediriger vers `/admin/clients`.
 - La fiche client peut être ouverte directement via `/admin/clients?clientId=<id>`.
 - Quand on clique manuellement sur un résultat de recherche admin :
