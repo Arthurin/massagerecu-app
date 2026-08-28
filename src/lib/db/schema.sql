@@ -11,11 +11,60 @@ CREATE TABLE IF NOT EXISTS clients (
 ALTER TABLE clients
 ADD COLUMN IF NOT EXISTS adresse_postale TEXT;
 
+ALTER TABLE clients
+ADD COLUMN IF NOT EXISTS merged_into_client_id BIGINT;
+
+ALTER TABLE clients
+ADD COLUMN IF NOT EXISTS merged_at TIMESTAMPTZ;
+
 CREATE INDEX IF NOT EXISTS clients_nom_normalise_idx
   ON clients (nom_normalise);
 
 CREATE INDEX IF NOT EXISTS clients_nom_normalise_trgm_idx
   ON clients USING gin (nom_normalise gin_trgm_ops);
+
+CREATE INDEX IF NOT EXISTS clients_active_nom_normalise_idx
+  ON clients (nom_normalise)
+  WHERE merged_into_client_id IS NULL;
+
+CREATE TABLE IF NOT EXISTS client_name_aliases (
+  id BIGSERIAL PRIMARY KEY,
+  client_id BIGINT NOT NULL,
+  nom_complet TEXT NOT NULL,
+  nom_normalise TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (client_id, nom_normalise)
+);
+
+CREATE INDEX IF NOT EXISTS client_name_aliases_nom_normalise_idx
+  ON client_name_aliases (nom_normalise);
+
+CREATE TABLE IF NOT EXISTS client_merge_audits (
+  id BIGSERIAL PRIMARY KEY,
+  source_client_id BIGINT NOT NULL,
+  target_client_id BIGINT NOT NULL,
+  note TEXT,
+  moved_giftcard_buyer_count INTEGER NOT NULL DEFAULT 0,
+  moved_giftcard_recipient_count INTEGER NOT NULL DEFAULT 0,
+  moved_livre_recettes_count INTEGER NOT NULL DEFAULT 0,
+  moved_calendar_ingestion_count INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CHECK (source_client_id <> target_client_id)
+);
+
+CREATE TABLE IF NOT EXISTS client_reference_reassignment_audits (
+  id BIGSERIAL PRIMARY KEY,
+  source_client_id BIGINT NOT NULL,
+  target_client_id BIGINT NOT NULL,
+  reference_type TEXT NOT NULL CHECK (
+    reference_type IN ('giftcard_buyer', 'giftcard_recipient', 'calendar_ingestion')
+  ),
+  reference_id TEXT NOT NULL,
+  livre_recettes_id BIGINT,
+  invoice_client_status TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CHECK (source_client_id <> target_client_id)
+);
 
 CREATE TABLE IF NOT EXISTS giftcards (
   id TEXT PRIMARY KEY, -- ex: 260127.1
@@ -54,6 +103,108 @@ ADD COLUMN IF NOT EXISTS recipient_first_name TEXT;
 
 ALTER TABLE giftcards
 ADD COLUMN IF NOT EXISTS amount_left NUMERIC(10, 0) NOT NULL DEFAULT 0;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'clients_merged_into_client_id_fk'
+  ) THEN
+    ALTER TABLE clients
+    ADD CONSTRAINT clients_merged_into_client_id_fk
+      FOREIGN KEY (merged_into_client_id)
+      REFERENCES clients(id)
+      ON UPDATE CASCADE
+      ON DELETE SET NULL;
+  END IF;
+END
+$$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'client_reference_reassignment_audits_source_client_id_fk'
+  ) THEN
+    ALTER TABLE client_reference_reassignment_audits
+    ADD CONSTRAINT client_reference_reassignment_audits_source_client_id_fk
+      FOREIGN KEY (source_client_id)
+      REFERENCES clients(id)
+      ON UPDATE CASCADE
+      ON DELETE RESTRICT;
+  END IF;
+END
+$$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'client_reference_reassignment_audits_target_client_id_fk'
+  ) THEN
+    ALTER TABLE client_reference_reassignment_audits
+    ADD CONSTRAINT client_reference_reassignment_audits_target_client_id_fk
+      FOREIGN KEY (target_client_id)
+      REFERENCES clients(id)
+      ON UPDATE CASCADE
+      ON DELETE RESTRICT;
+  END IF;
+END
+$$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'client_name_aliases_client_id_fk'
+  ) THEN
+    ALTER TABLE client_name_aliases
+    ADD CONSTRAINT client_name_aliases_client_id_fk
+      FOREIGN KEY (client_id)
+      REFERENCES clients(id)
+      ON UPDATE CASCADE
+      ON DELETE CASCADE;
+  END IF;
+END
+$$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'client_merge_audits_source_client_id_fk'
+  ) THEN
+    ALTER TABLE client_merge_audits
+    ADD CONSTRAINT client_merge_audits_source_client_id_fk
+      FOREIGN KEY (source_client_id)
+      REFERENCES clients(id)
+      ON UPDATE CASCADE
+      ON DELETE RESTRICT;
+  END IF;
+END
+$$;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'client_merge_audits_target_client_id_fk'
+  ) THEN
+    ALTER TABLE client_merge_audits
+    ADD CONSTRAINT client_merge_audits_target_client_id_fk
+      FOREIGN KEY (target_client_id)
+      REFERENCES clients(id)
+      ON UPDATE CASCADE
+      ON DELETE RESTRICT;
+  END IF;
+END
+$$;
 
 DO $$
 BEGIN

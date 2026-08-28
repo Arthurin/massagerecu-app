@@ -49,6 +49,7 @@ export type AdminClientProfile = {
     nomComplet: string;
     notesPerso: string | null;
     adressePostale: string | null;
+    mergedIntoClientId: number | null;
   };
   massages: AdminClientProfileMassage[];
   giftcards: AdminClientProfileGiftcard[];
@@ -126,21 +127,53 @@ export async function searchAdminClientsByName(
 
   const result = await pool.query<{ id: unknown; nomComplet: string }>(
     `
+    WITH client_names AS (
+      SELECT
+        id,
+        nom_complet AS "nomComplet",
+        nom_normalise AS "matchName",
+        nom_complet AS "displayName"
+      FROM clients
+      WHERE merged_into_client_id IS NULL
+
+      UNION ALL
+
+      SELECT
+        client.id,
+        client.nom_complet AS "nomComplet",
+        alias.nom_normalise AS "matchName",
+        alias.nom_complet AS "displayName"
+      FROM client_name_aliases alias
+      INNER JOIN clients client
+        ON client.id = alias.client_id
+      WHERE client.merged_into_client_id IS NULL
+    ),
+    ranked_clients AS (
+      SELECT
+        id,
+        "nomComplet",
+        MIN(
+          CASE
+            WHEN "matchName" = $1 THEN 0
+            WHEN "matchName" LIKE $1 || '%' THEN 1
+            WHEN "displayName" ILIKE $2 || '%' THEN 2
+            ELSE 3
+          END
+        ) AS match_rank,
+        MAX(similarity("matchName", $1)) AS match_similarity
+      FROM client_names
+      WHERE "matchName" LIKE '%' || $1 || '%'
+         OR "displayName" ILIKE '%' || $2 || '%'
+      GROUP BY id, "nomComplet"
+    )
     SELECT
       id,
-      nom_complet AS "nomComplet"
-    FROM clients
-    WHERE nom_normalise LIKE '%' || $1 || '%'
-       OR nom_complet ILIKE '%' || $2 || '%'
+      "nomComplet"
+    FROM ranked_clients
     ORDER BY
-      CASE
-        WHEN nom_normalise = $1 THEN 0
-        WHEN nom_normalise LIKE $1 || '%' THEN 1
-        WHEN nom_complet ILIKE $2 || '%' THEN 2
-        ELSE 3
-      END,
-      similarity(nom_normalise, $1) DESC,
-      nom_complet ASC,
+      match_rank ASC,
+      match_similarity DESC,
+      "nomComplet" ASC,
       id ASC
     LIMIT $3
     `,
@@ -179,6 +212,7 @@ export async function searchAdminClientsByGiftcardPrefix(
     INNER JOIN clients c
       ON c.id = g.recipient_client_id
     WHERE g.recipient_client_id IS NOT NULL
+      AND c.merged_into_client_id IS NULL
       AND g.id ILIKE $1 || '%'
     ORDER BY
       CASE WHEN g.id = $1 THEN 0 ELSE 1 END,
@@ -220,13 +254,15 @@ export async function getAdminClientProfileById(
     nomComplet: string;
     notesPerso: string | null;
     adressePostale: string | null;
+    mergedIntoClientId: unknown;
   }>(
     `
     SELECT
       id,
       nom_complet AS "nomComplet",
       notes_perso AS "notesPerso",
-      adresse_postale AS "adressePostale"
+      adresse_postale AS "adressePostale",
+      merged_into_client_id AS "mergedIntoClientId"
     FROM clients
     WHERE id = $1
     LIMIT 1
@@ -361,6 +397,7 @@ export async function getAdminClientProfileById(
       nomComplet: client.nomComplet,
       notesPerso: normalizeOptionalNotes(client.notesPerso),
       adressePostale: normalizeOptionalAddress(client.adressePostale),
+      mergedIntoClientId: toPositiveIntOrNull(client.mergedIntoClientId),
     },
     massages: massageRows.rows.map((row) => ({
       ingestionId: toPositiveInt(row.ingestionId, "ingestionId"),

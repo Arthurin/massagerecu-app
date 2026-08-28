@@ -168,6 +168,127 @@
   flex-wrap: wrap;
 }
 
+.managementIntro {
+  margin: 0 0 0.7rem;
+  color: #5e5e5e;
+  line-height: 1.45;
+}
+
+.secondaryButton,
+.inlineActionButton,
+.targetResultButton {
+  border: 1px solid #b9ad9e;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #704132;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.secondaryButton {
+  min-height: 40px;
+  padding: 0.5rem 0.85rem;
+}
+
+.secondaryButton:hover,
+.secondaryButton:focus,
+.inlineActionButton:hover,
+.inlineActionButton:focus,
+.targetResultButton:hover,
+.targetResultButton:focus {
+  border-color: #9f4f3f;
+  background: #fff8f4;
+}
+
+.secondaryButton:disabled,
+.inlineActionButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.managementForm {
+  margin-top: 0.9rem;
+  padding: 0.85rem;
+  border: 1px solid #d9c7ba;
+  border-radius: 10px;
+  background: #fffdf9;
+}
+
+.managementForm h4 {
+  margin: 0 0 0.35rem;
+  color: #704132;
+}
+
+.targetResultsList {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+}
+
+.targetResultButton {
+  min-height: 38px;
+  padding: 0.45rem 0.7rem;
+  text-align: left;
+}
+
+.targetResultButton span {
+  color: #606060;
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.targetResultButtonSelected {
+  border-color: #4d78c9;
+  background: #e6efff;
+  color: #244c96;
+}
+
+.targetSelection {
+  margin: 0.7rem 0 0;
+  color: #383838;
+}
+
+.mergePreview {
+  margin: 0.8rem 0;
+  padding: 0.75rem;
+  border-left: 4px solid #4d78c9;
+  border-radius: 6px;
+  background: #edf4ff;
+  color: #24405f;
+}
+
+.mergePreview p {
+  margin: 0;
+}
+
+.mergePreview p + p {
+  margin-top: 0.45rem;
+}
+
+.mergePreview ul {
+  margin: 0.45rem 0;
+  padding-left: 1.25rem;
+}
+
+.mergePreview li + li {
+  margin-top: 0.2rem;
+}
+
+.managementTextarea {
+  width: 100%;
+  border: 1px solid #d2ccbf;
+  border-radius: 10px;
+  padding: 0.65rem 0.75rem;
+  font-size: 0.95rem;
+  resize: vertical;
+}
+
+.managementTextarea:focus {
+  outline: none;
+  border-color: #b37a58;
+  box-shadow: 0 0 0 0.2rem rgba(179, 122, 88, 0.18);
+}
+
 .saveButton {
   border: none;
   border-radius: 999px;
@@ -231,6 +352,24 @@
 
 .itemCard p + p {
   margin-top: 0.32rem;
+}
+
+.inlineActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.7rem;
+}
+
+.inlineActionButton {
+  min-height: 34px;
+  padding: 0.36rem 0.65rem;
+  margin-top: 0.7rem;
+  font-size: 0.88rem;
+}
+
+.inlineActions .inlineActionButton {
+  margin-top: 0;
 }
 
 .massageGiftcardFlag {

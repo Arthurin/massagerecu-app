@@ -96,6 +96,10 @@ Fichier principal : `src/app/admin/clients/page.tsx`
   - `calendar_event_ingestions.event_summary`, `event_notes`, `parsed_client_name`, `massage_duration_raw` et `massage_title`
 - Les PDF de carte cadeau, factures déjà générées, emails envoyés et données Stripe sont également historiques : une correction de lien client ne doit ni les régénérer ni les modifier en silence.
 - Si le nom affiché d'une fiche client est modifié, recalculer `nom_normalise` avec `normalizeClientNameForMatch` et conserver les notes/adresses existantes sauf choix explicite de l'admin.
+- Une fiche fusionnée est conservée et marquée par `clients.merged_into_client_id` ; elle ne doit plus apparaître dans les recherches ni recevoir de nouvelles associations métier.
+- Les anciens noms utiles doivent être conservés dans `client_name_aliases` sur la fiche active afin que les prochaines résolutions automatiques retrouvent le bon client.
+- Les fusions et réattributions passent par `src/lib/db/clientManagement.ts`. Elles doivent rester transactionnelles, verrouiller les fiches et références concernées, mettre à jour toutes les clés relationnelles et créer une trace dans les tables d'audit dédiées.
+- Une réattribution ponctuelle ne modifie que la clé sélectionnée. Si elle concerne l'acheteur·euse d'une carte cadeau ou une réservation, réaligner `livre_recettes.client_id` seulement lorsque la facture est vide ou désigne la même fiche source ; ne jamais écraser une troisième fiche.
 
 ## Stripe et liens métier
 

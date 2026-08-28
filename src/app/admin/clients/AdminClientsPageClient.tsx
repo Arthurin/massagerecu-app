@@ -52,6 +52,7 @@ type ClientProfile = {
     nomComplet: string;
     notesPerso: string | null;
     adressePostale: string | null;
+    mergedIntoClientId: number | null;
   };
   massages: ClientProfileMassage[];
   giftcards: ClientProfileGiftcard[];
@@ -60,6 +61,22 @@ type ClientProfile = {
 type KnownClientRelation = {
   clientId: number | null;
   name: string;
+};
+
+type ManagementAction =
+  | { kind: "merge" }
+  | { kind: "giftcard"; giftcardId: string; role: "buyer" | "recipient" }
+  | { kind: "massage"; ingestionId: number };
+
+type ClientMergePreview = {
+  sourceClient: { id: number; nomComplet: string };
+  targetClient: { id: number; nomComplet: string };
+  giftcardBuyerCount: number;
+  giftcardRecipientCount: number;
+  livreRecettesCount: number;
+  calendarIngestionCount: number;
+  sourceNotesWillBePreserved: boolean;
+  sourceAddressWillBeCopied: boolean;
 };
 
 const SEARCH_DEBOUNCE_MS = 250;
@@ -237,6 +254,7 @@ export default function AdminClientsPageClient() {
   const [profile, setProfile] = useState<ClientProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileReloadKey, setProfileReloadKey] = useState(0);
 
   const [notesDraft, setNotesDraft] = useState("");
   const [notesSaveState, setNotesSaveState] = useState<
@@ -244,9 +262,37 @@ export default function AdminClientsPageClient() {
   >("idle");
   const [notesSaveMessage, setNotesSaveMessage] = useState<string | null>(null);
 
+  const [managementAction, setManagementAction] =
+    useState<ManagementAction | null>(null);
+  const [targetQuery, setTargetQuery] = useState("");
+  const [targetResults, setTargetResults] = useState<ClientSearchItem[]>([]);
+  const [targetLoading, setTargetLoading] = useState(false);
+  const [targetError, setTargetError] = useState<string | null>(null);
+  const [targetClient, setTargetClient] = useState<ClientSearchItem | null>(
+    null,
+  );
+  const [mergePreview, setMergePreview] = useState<ClientMergePreview | null>(
+    null,
+  );
+  const [mergeNote, setMergeNote] = useState("");
+  const [managementState, setManagementState] = useState<
+    "idle" | "loading" | "submitting" | "error"
+  >("idle");
+  const [managementMessage, setManagementMessage] = useState<string | null>(
+    null,
+  );
+  const [managementSuccess, setManagementSuccess] = useState<string | null>(
+    null,
+  );
+
   const normalizedQuery = useMemo(
     () => query.replace(/\s+/g, " ").trim(),
     [query],
+  );
+
+  const normalizedTargetQuery = useMemo(
+    () => targetQuery.replace(/\s+/g, " ").trim(),
+    [targetQuery],
   );
 
   const knownClientRelations = useMemo(
@@ -385,6 +431,15 @@ export default function AdminClientsPageClient() {
 
         if (cancelled) return;
 
+        if (data.profile.client.mergedIntoClientId) {
+          const targetId = data.profile.client.mergedIntoClientId;
+          setQuery("");
+          setSelectedClientId(targetId);
+          setHighlightedGiftcardId(null);
+          router.replace(`${pathname}?clientId=${targetId}`);
+          return;
+        }
+
         setProfile(data.profile);
         setNotesDraft(data.profile.client.notesPerso ?? "");
         setNotesSaveState("idle");
@@ -408,7 +463,105 @@ export default function AdminClientsPageClient() {
     return () => {
       cancelled = true;
     };
-  }, [selectedClientId]);
+  }, [pathname, profileReloadKey, router, selectedClientId]);
+
+  useEffect(() => {
+    if (!managementAction || !normalizedTargetQuery) {
+      setTargetResults([]);
+      setTargetError(null);
+      setTargetLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    const timeoutId = window.setTimeout(async () => {
+      try {
+        setTargetLoading(true);
+        setTargetError(null);
+        const response = await fetch(
+          `/api/admin/clients/search?q=${encodeURIComponent(normalizedTargetQuery)}`,
+          { cache: "no-store" },
+        );
+        const data = (await response.json()) as {
+          ok: boolean;
+          results?: ClientSearchItem[];
+          error?: string;
+        };
+        if (!response.ok || !data.ok) {
+          throw new Error(data.error || `HTTP ${response.status}`);
+        }
+        if (cancelled) return;
+
+        const seen = new Set<number>();
+        const nextResults = (data.results ?? []).filter((item) => {
+          if (item.id === selectedClientId || seen.has(item.id)) return false;
+          seen.add(item.id);
+          return true;
+        });
+        setTargetResults(nextResults);
+      } catch (error: unknown) {
+        if (cancelled) return;
+        setTargetResults([]);
+        setTargetError(
+          error instanceof Error ? error.message : "Erreur de recherche",
+        );
+      } finally {
+        if (!cancelled) setTargetLoading(false);
+      }
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeoutId);
+    };
+  }, [managementAction, normalizedTargetQuery, selectedClientId]);
+
+  useEffect(() => {
+    if (
+      managementAction?.kind !== "merge" ||
+      !selectedClientId ||
+      !targetClient
+    ) {
+      setMergePreview(null);
+      return;
+    }
+
+    let cancelled = false;
+    const targetClientId = targetClient.id;
+    async function loadMergePreview() {
+      try {
+        setManagementState("loading");
+        setManagementMessage(null);
+        const response = await fetch(
+          `/api/admin/clients/${selectedClientId}/merge-preview?targetClientId=${targetClientId}`,
+          { cache: "no-store" },
+        );
+        const data = (await response.json()) as {
+          ok: boolean;
+          preview?: ClientMergePreview;
+          error?: string;
+        };
+        if (!response.ok || !data.ok || !data.preview) {
+          throw new Error(data.error || `HTTP ${response.status}`);
+        }
+        if (cancelled) return;
+        setMergePreview(data.preview);
+        setManagementState("idle");
+      } catch (error: unknown) {
+        if (cancelled) return;
+        setMergePreview(null);
+        setManagementState("error");
+        setManagementMessage(
+          error instanceof Error ? error.message : "Aperçu impossible",
+        );
+      }
+    }
+
+    void loadMergePreview();
+    return () => {
+      cancelled = true;
+    };
+  }, [managementAction, selectedClientId, targetClient]);
 
   const canSaveNotes = Boolean(profile) && notesSaveState !== "saving";
 
@@ -460,6 +613,122 @@ export default function AdminClientsPageClient() {
         error instanceof Error ? error.message : "Erreur de sauvegarde";
       setNotesSaveState("error");
       setNotesSaveMessage(message);
+    }
+  }
+
+  function openManagementAction(action: ManagementAction) {
+    setManagementAction(action);
+    setTargetQuery("");
+    setTargetResults([]);
+    setTargetClient(null);
+    setTargetError(null);
+    setMergePreview(null);
+    setMergeNote("");
+    setManagementState("idle");
+    setManagementMessage(null);
+    setManagementSuccess(null);
+  }
+
+  function closeManagementAction() {
+    setManagementAction(null);
+    setTargetQuery("");
+    setTargetResults([]);
+    setTargetClient(null);
+    setTargetError(null);
+    setMergePreview(null);
+    setMergeNote("");
+    setManagementState("idle");
+    setManagementMessage(null);
+  }
+
+  function getManagementActionLabel(action: ManagementAction): string {
+    if (action.kind === "merge") return "Fusionner cette fiche";
+    if (action.kind === "massage") return "Réattribuer cette réservation";
+    return action.role === "buyer"
+      ? "Réattribuer l'acheteur·euse"
+      : "Réattribuer le ou la bénéficiaire";
+  }
+
+  function formatInvoiceReassignmentMessage(status: unknown): string {
+    switch (status) {
+      case "updated":
+        return " La facture liée a aussi été réattribuée.";
+      case "already_target":
+        return " La facture liée pointait déjà vers cette fiche.";
+      case "conflict_existing":
+        return " Attention : la facture liée pointait vers une autre fiche et n'a pas été modifiée.";
+      case "missing":
+        return " Attention : la facture liée est introuvable et n'a pas été modifiée.";
+      default:
+        return "";
+    }
+  }
+
+  async function submitManagementAction() {
+    if (!managementAction || !selectedClientId || !targetClient) return;
+    if (managementAction.kind === "merge" && !mergePreview) return;
+
+    try {
+      setManagementState("submitting");
+      setManagementMessage(null);
+      setManagementSuccess(null);
+
+      let endpoint = "";
+      let body: Record<string, unknown> = {
+        targetClientId: targetClient.id,
+      };
+
+      if (managementAction.kind === "merge") {
+        endpoint = `/api/admin/clients/${selectedClientId}/merge`;
+        body = { ...body, note: mergeNote };
+      } else if (managementAction.kind === "giftcard") {
+        endpoint = `/api/admin/clients/${selectedClientId}/giftcards/${encodeURIComponent(managementAction.giftcardId)}/reassign`;
+        body = { ...body, role: managementAction.role };
+      } else {
+        endpoint = `/api/admin/clients/${selectedClientId}/massages/${managementAction.ingestionId}/reassign`;
+      }
+
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = (await response.json()) as {
+        ok: boolean;
+        error?: string;
+        result?: {
+          targetClient?: { id: number; nomComplet: string };
+          invoiceClientStatus?: string;
+        };
+      };
+      if (!response.ok || !data.ok || !data.result) {
+        throw new Error(data.error || `HTTP ${response.status}`);
+      }
+
+      if (managementAction.kind === "merge") {
+        const mergedTarget = data.result.targetClient ?? targetClient;
+        setManagementSuccess(
+          `La fiche a été fusionnée avec ${mergedTarget.nomComplet}.`,
+        );
+        closeManagementAction();
+        setQuery("");
+        setSelectedClientId(mergedTarget.id);
+        setHighlightedGiftcardId(null);
+        updateClientUrl(mergedTarget.id);
+        return;
+      }
+
+      const actionLabel = getManagementActionLabel(managementAction);
+      setManagementSuccess(
+        `${actionLabel} effectué.${formatInvoiceReassignmentMessage(data.result.invoiceClientStatus)}`,
+      );
+      closeManagementAction();
+      setProfileReloadKey((value) => value + 1);
+    } catch (error: unknown) {
+      setManagementState("error");
+      setManagementMessage(
+        error instanceof Error ? error.message : "Correction impossible",
+      );
     }
   }
 
@@ -579,6 +848,184 @@ export default function AdminClientsPageClient() {
             </header>
 
             <div className={styles.block}>
+              <h3>Corriger une association</h3>
+              <p className={styles.managementIntro}>
+                Utilisez la fusion pour un doublon. Pour une erreur isolée,
+                réattribuez directement la carte cadeau ou la réservation
+                concernée.
+              </p>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                onClick={() => openManagementAction({ kind: "merge" })}
+              >
+                Fusionner cette fiche avec une autre
+              </button>
+              {managementSuccess && (
+                <p className={styles.successInline}>{managementSuccess}</p>
+              )}
+
+              {managementAction && (
+                <div className={styles.managementForm}>
+                  <h4>{getManagementActionLabel(managementAction)}</h4>
+                  <p className={styles.info}>
+                    {managementAction.kind === "merge"
+                      ? "Toutes les associations de cette fiche seront déplacées vers la fiche cible. Les noms, factures, PDFs et événements historiques ne seront pas réécrits."
+                      : "Sélectionnez la fiche qui doit porter cette association."}
+                  </p>
+
+                  <label
+                    className={styles.label}
+                    htmlFor="client-target-search"
+                  >
+                    Rechercher la fiche cible
+                  </label>
+                  <input
+                    id="client-target-search"
+                    className={styles.searchInput}
+                    type="search"
+                    autoComplete="off"
+                    placeholder="Ex: Agnès Varda"
+                    value={targetQuery}
+                    onChange={(event) => {
+                      setTargetQuery(event.target.value);
+                      setTargetClient(null);
+                      setMergePreview(null);
+                      setManagementMessage(null);
+                    }}
+                  />
+                  {targetLoading && (
+                    <p className={styles.info}>Recherche en cours...</p>
+                  )}
+                  {targetError && <p className={styles.error}>{targetError}</p>}
+                  {normalizedTargetQuery &&
+                    !targetLoading &&
+                    targetResults.length === 0 &&
+                    !targetError && (
+                      <p className={styles.info}>Aucune autre fiche trouvée.</p>
+                    )}
+                  <div className={styles.targetResultsList}>
+                    {targetResults.map((item) => (
+                      <button
+                        key={`target-${item.id}`}
+                        type="button"
+                        className={`${styles.targetResultButton} ${
+                          targetClient?.id === item.id
+                            ? styles.targetResultButtonSelected
+                            : ""
+                        }`}
+                        onClick={() => {
+                          setTargetClient(item);
+                          setTargetQuery(item.nomComplet);
+                          setMergePreview(null);
+                          setManagementMessage(null);
+                        }}
+                      >
+                        {item.nomComplet} <span>ID #{item.id}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {targetClient && (
+                    <p className={styles.targetSelection}>
+                      Fiche cible : <strong>{targetClient.nomComplet}</strong>{" "}
+                      (ID #{targetClient.id})
+                    </p>
+                  )}
+
+                  {managementAction.kind === "merge" && targetClient && (
+                    <>
+                      {managementState === "loading" && (
+                        <p className={styles.info}>
+                          Préparation de l&apos;aperçu...
+                        </p>
+                      )}
+                      {mergePreview && (
+                        <div className={styles.mergePreview}>
+                          <p>
+                            <strong>Aperçu de la fusion :</strong>
+                          </p>
+                          <ul>
+                            <li>
+                              {mergePreview.giftcardBuyerCount} carte(s) cadeau
+                              comme acheteur·euse
+                            </li>
+                            <li>
+                              {mergePreview.giftcardRecipientCount} carte(s)
+                              cadeau comme bénéficiaire
+                            </li>
+                            <li>
+                              {mergePreview.livreRecettesCount} facture(s) ou
+                              ligne(s) de livre de recettes
+                            </li>
+                            <li>
+                              {mergePreview.calendarIngestionCount}{" "}
+                              réservation(s) Google Agenda synchronisée(s)
+                            </li>
+                          </ul>
+                          {mergePreview.sourceNotesWillBePreserved && (
+                            <p>
+                              Les notes de la fiche source seront conservées.
+                            </p>
+                          )}
+                          {mergePreview.sourceAddressWillBeCopied && (
+                            <p>
+                              L&apos;adresse source sera ajoutée à la fiche
+                              cible.
+                            </p>
+                          )}
+                        </div>
+                      )}
+                      <label className={styles.label} htmlFor="merge-note">
+                        Note de fusion facultative
+                      </label>
+                      <textarea
+                        id="merge-note"
+                        className={styles.managementTextarea}
+                        value={mergeNote}
+                        onChange={(event) => setMergeNote(event.target.value)}
+                        maxLength={2000}
+                        rows={3}
+                        placeholder="Ex: faute de frappe lors de la réservation"
+                      />
+                    </>
+                  )}
+
+                  {managementMessage && (
+                    <p className={styles.errorInline}>{managementMessage}</p>
+                  )}
+                  <div className={styles.notesActions}>
+                    <button
+                      type="button"
+                      className={styles.secondaryButton}
+                      disabled={managementState === "submitting"}
+                      onClick={closeManagementAction}
+                    >
+                      Annuler
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.saveButton}
+                      disabled={
+                        !targetClient ||
+                        managementState === "loading" ||
+                        managementState === "submitting" ||
+                        (managementAction.kind === "merge" && !mergePreview)
+                      }
+                      onClick={() => void submitManagementAction()}
+                    >
+                      {managementState === "submitting"
+                        ? "Correction en cours..."
+                        : managementAction.kind === "merge"
+                          ? "Confirmer la fusion"
+                          : "Confirmer la réattribution"}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className={styles.block}>
               <h3>Notes globales</h3>
               <textarea
                 className={styles.notesInput}
@@ -656,6 +1103,18 @@ export default function AdminClientsPageClient() {
                         <strong>Notes :</strong> {massage.eventNotes}
                       </p>
                     )}
+                    <button
+                      type="button"
+                      className={styles.inlineActionButton}
+                      onClick={() =>
+                        openManagementAction({
+                          kind: "massage",
+                          ingestionId: massage.ingestionId,
+                        })
+                      }
+                    >
+                      Réattribuer cette réservation
+                    </button>
                   </article>
                 ))}
               </div>
@@ -749,6 +1208,38 @@ export default function AdminClientsPageClient() {
                         {giftcard.message}
                       </p>
                     )}
+                    <div className={styles.inlineActions}>
+                      {giftcard.isBuyer && (
+                        <button
+                          type="button"
+                          className={styles.inlineActionButton}
+                          onClick={() =>
+                            openManagementAction({
+                              kind: "giftcard",
+                              giftcardId: giftcard.id,
+                              role: "buyer",
+                            })
+                          }
+                        >
+                          Réattribuer l&apos;acheteur·euse
+                        </button>
+                      )}
+                      {giftcard.isRecipient && (
+                        <button
+                          type="button"
+                          className={styles.inlineActionButton}
+                          onClick={() =>
+                            openManagementAction({
+                              kind: "giftcard",
+                              giftcardId: giftcard.id,
+                              role: "recipient",
+                            })
+                          }
+                        >
+                          Réattribuer le ou la bénéficiaire
+                        </button>
+                      )}
+                    </div>
                   </article>
                 ))}
               </div>

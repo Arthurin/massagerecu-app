@@ -80,12 +80,28 @@ async function findExactClients(
 ): Promise<ClientSuggestion[]> {
   const result = await pool.query<{ id: unknown; nomComplet: string }>(
     `
+    WITH matching_client_ids AS (
+      SELECT id
+      FROM clients
+      WHERE merged_into_client_id IS NULL
+        AND nom_normalise = $1
+
+      UNION
+
+      SELECT alias.client_id
+      FROM client_name_aliases alias
+      INNER JOIN clients client
+        ON client.id = alias.client_id
+      WHERE client.merged_into_client_id IS NULL
+        AND alias.nom_normalise = $1
+    )
     SELECT
-      id,
-      nom_complet AS "nomComplet"
-    FROM clients
-    WHERE nom_normalise = $1
-    ORDER BY id ASC
+      client.id,
+      client.nom_complet AS "nomComplet"
+    FROM clients client
+    INNER JOIN matching_client_ids match
+      ON match.id = client.id
+    ORDER BY client.id ASC
     LIMIT 20
     `,
     [nomNormalise],
@@ -109,11 +125,37 @@ async function findNearestClients(
 ): Promise<ClientSuggestion[]> {
   const result = await pool.query<{ id: unknown; nomComplet: string }>(
     `
+    WITH candidate_names AS (
+      SELECT
+        id AS client_id,
+        nom_normalise AS match_name
+      FROM clients
+      WHERE merged_into_client_id IS NULL
+
+      UNION ALL
+
+      SELECT
+        alias.client_id,
+        alias.nom_normalise AS match_name
+      FROM client_name_aliases alias
+      INNER JOIN clients client
+        ON client.id = alias.client_id
+      WHERE client.merged_into_client_id IS NULL
+    ),
+    ranked_clients AS (
+      SELECT
+        client_id,
+        MAX(similarity(match_name, $1)) AS similarity_score
+      FROM candidate_names
+      GROUP BY client_id
+    )
     SELECT
-      id,
-      nom_complet AS "nomComplet"
-    FROM clients
-    ORDER BY nom_normalise <-> $1
+      client.id,
+      client.nom_complet AS "nomComplet"
+    FROM ranked_clients ranked
+    INNER JOIN clients client
+      ON client.id = ranked.client_id
+    ORDER BY ranked.similarity_score DESC, client.nom_complet ASC, client.id ASC
     LIMIT $2
     `,
     [nomNormalise, limit],
