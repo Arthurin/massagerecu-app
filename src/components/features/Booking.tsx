@@ -1,21 +1,11 @@
+"use client";
+
 import { getCalApi } from "@calcom/embed-react";
 import { useEffect } from "react";
-export default function Booking() {
+export default function MyApp() {
   useEffect(() => {
     (async function () {
       const cal = await getCalApi({ namespace: "1h" });
-      cal("floatingButton", {
-        calLink: "massagerecu/1h",
-        config: {
-          layout: "month_view",
-          useSlotsViewOnSmallScreen: "true",
-          theme: "light",
-        },
-        buttonText: "Massage de 1h",
-        hideButtonIcon: false,
-        buttonPosition: "bottom-left",
-        buttonColor: "#9b5445",
-      });
       cal("ui", {
         theme: "light",
         hideEventTypeDetails: false,
@@ -23,4 +13,13 @@ export default function Booking() {
       });
     })();
   }, []);
+  return (
+    <button
+      data-cal-namespace="1h"
+      data-cal-link="massagerecu/1h"
+      data-cal-config='{"layout":"month_view","useSlotsViewOnSmallScreen":"true","theme":"light"}'
+    >
+      Click me
+    </button>
+  );
 }
