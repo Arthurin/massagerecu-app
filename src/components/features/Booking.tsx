@@ -2,24 +2,34 @@
 
 import { getCalApi } from "@calcom/embed-react";
 import { useEffect } from "react";
-export default function MyApp() {
+
+type BookingProps = {
+  namespace: string;
+  calLink: string;
+  label: string;
+};
+
+export default function Booking({ namespace, calLink, label }: BookingProps) {
   useEffect(() => {
     (async function () {
-      const cal = await getCalApi({ namespace: "1h" });
+      const cal = await getCalApi({ namespace });
       cal("ui", {
         theme: "light",
         hideEventTypeDetails: false,
         layout: "month_view",
       });
     })();
-  }, []);
+  }, [namespace]);
+
   return (
     <button
-      data-cal-namespace="1h"
-      data-cal-link="massagerecu/1h"
+      type="button"
+      className="booking-button"
+      data-cal-namespace={namespace}
+      data-cal-link={calLink}
       data-cal-config='{"layout":"month_view","useSlotsViewOnSmallScreen":"true","theme":"light"}'
     >
-      Massage de 1h
+      {label}
     </button>
   );
 }

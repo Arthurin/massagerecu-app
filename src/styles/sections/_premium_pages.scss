@@ -242,6 +242,115 @@
   }
 }
 
+.reserver-page {
+  .booking-container {
+    max-width: 980px;
+  }
+
+  .booking-introduction {
+    max-width: 650px;
+    margin: 0 auto 1.6rem;
+  }
+
+  .booking-eyebrow {
+    display: inline-block;
+    margin-bottom: 0.55rem;
+    color: var(--page-primary-deep);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .booking-introduction h2 {
+    color: var(--page-encre);
+    font-family: var(--font-lora), serif;
+    font-size: clamp(1.55rem, 3vw, 2.1rem);
+  }
+
+  .booking-introduction p {
+    color: var(--page-soft-ink);
+    margin-bottom: 0;
+  }
+
+  .booking-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .booking-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.35rem;
+    border: 1px solid rgba(169, 131, 79, 0.3);
+    border-radius: 18px;
+    background: linear-gradient(135deg, #fffdf9 0%, #f7ebdb 100%);
+    box-shadow: 0 12px 28px rgba(28, 20, 16, 0.08);
+    transition:
+      transform 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  .booking-option:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 35px rgba(28, 20, 16, 0.14);
+  }
+
+  .booking-duration,
+  .booking-price {
+    margin: 0;
+  }
+
+  .booking-duration {
+    color: var(--page-encre);
+    font-family: var(--font-lora), serif;
+    font-size: 1.18rem;
+    font-weight: 700;
+  }
+
+  .booking-price {
+    margin-top: 0.25rem;
+    color: var(--page-primary-deep);
+    font-size: 1.4rem;
+    font-weight: 700;
+  }
+
+  .booking-price span {
+    color: var(--page-soft-ink);
+    font-size: 0.8rem;
+    font-weight: 400;
+  }
+
+  .booking-button {
+    flex: 0 0 auto;
+    padding: 0.72rem 1rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--page-primary);
+    box-shadow: 0 7px 16px rgba(155, 84, 69, 0.22);
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 700;
+    transition:
+      background-color 180ms ease,
+      transform 180ms ease;
+  }
+
+  .booking-button:hover {
+    background: var(--page-primary-deep);
+    transform: translateY(-1px);
+  }
+
+  .booking-button:focus-visible {
+    outline: 3px solid rgba(169, 131, 79, 0.45);
+    outline-offset: 3px;
+  }
+}
+
 @media (max-width: 767px) {
   .faq-page .accordion-button {
     font-size: 1.06rem;
@@ -263,5 +372,13 @@
   .prestations-page .prestationsSection {
     padding: 0.7rem;
     border-radius: 14px;
+  }
+
+  .reserver-page .booking-options {
+    grid-template-columns: 1fr;
+  }
+
+  .reserver-page .booking-option {
+    padding: 1.15rem;
   }
 }
