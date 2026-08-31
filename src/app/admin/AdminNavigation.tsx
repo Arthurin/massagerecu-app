@@ -6,7 +6,7 @@ import styles from "./layout.module.scss";
 
 const ADMIN_LINKS = [
   {
-    label: "Suivi clients et CC",
+    label: "Recherche",
     href: "/admin/clients",
   },
   {
