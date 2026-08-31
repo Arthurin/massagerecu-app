@@ -19,7 +19,7 @@ export default function MyApp() {
       data-cal-link="massagerecu/1h"
       data-cal-config='{"layout":"month_view","useSlotsViewOnSmallScreen":"true","theme":"light"}'
     >
-      Click me
+      Massage de 1h
     </button>
   );
 }
