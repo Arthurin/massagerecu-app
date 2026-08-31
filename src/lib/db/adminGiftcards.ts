@@ -96,11 +96,12 @@ export async function listAdminGiftcardHistory(): Promise<
     ORDER BY g.date_creation DESC, g.id DESC
     `,
   );
-
+  console.log("2 - giftcardRows OK", giftcardRows.rows.length);
   const giftcardIds = giftcardRows.rows.map((row) => row.id);
   const usagesByGiftcardId = new Map<string, AdminGiftcardHistoryUsage[]>();
 
   if (giftcardIds.length > 0) {
+    console.log("3 - avant usageRows");
     const usageRows = await pool.query<{
       giftcardId: string;
       massageDate: string | null;
@@ -128,7 +129,7 @@ export async function listAdminGiftcardHistory(): Promise<
       usagesByGiftcardId.set(row.giftcardId, usages);
     }
   }
-
+  console.log("5 - avant return");
   return giftcardRows.rows.map((row) => ({
     id: row.id,
     title: row.title,

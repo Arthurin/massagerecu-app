@@ -9,12 +9,15 @@ export default async function GiftcardHistoryPage() {
     const giftcards = await listAdminGiftcardHistory();
     return <GiftcardHistoryPageClient giftcards={giftcards} />;
   } catch (error: unknown) {
+    console.error("❌ GIFT CARD HISTORY ERROR:", error);
     const message =
       error instanceof Error ? error.message : "Unknown giftcard history error";
     logger.error({
       event: "giftcard_history.load_failed",
       message,
     });
+
+    console.error("❌ GIFT CARD HISTORY MESSAGE:", message);
 
     return (
       <GiftcardHistoryPageClient
