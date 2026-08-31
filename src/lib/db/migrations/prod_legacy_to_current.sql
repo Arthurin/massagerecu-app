@@ -483,7 +483,7 @@ CREATE TABLE IF NOT EXISTS app_settings (
 );
 
 INSERT INTO app_settings (key, value)
-VALUES ('calendar_description_ignore_prefix', 'Je vous invite à')
+VALUES ('calendar_description_ignore_prefix', 'Massage')
 ON CONFLICT (key) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS calendar_sync_states (

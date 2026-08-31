@@ -120,3 +120,13 @@ WHERE id = 1;
 Variables recommandées :
 
 - `ADMIN_EXPORT_SECRET` : secret requis pour les exports admin CSV (header `x-admin-export-secret` ou `Authorization: Bearer ...`).
+-
+
+## comment testen en intégration le script de migration
+
+### importer la branche de prod
+
+Pour cela il faut aller sur le projet d’integration, cliquer sur dashboard, puis en haut à droite sur le bouton import data. Récupérer l’adresse de la bdd de prod dans .env.prod à la ligne :
+"Recommended for most uses
+DATABASE_URL=postgresql://neondb_owner"
+Il faut ensuite la définir comme branche par défaut (ou actualiser) pour la voir dans la liste des branches "import-2026-08..."
