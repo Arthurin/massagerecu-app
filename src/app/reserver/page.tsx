@@ -7,7 +7,12 @@ export const metadata: Metadata = {
 
 const bookingOptions = [
   { duration: "Massage de 1h", price: "60 €", namespace: "1h" },
-  { duration: "Massage de 1h30", price: "80 €", namespace: "1h30" },
+  {
+    duration: "Massage de 1h30",
+    price: "80 €",
+    namespace: "1h30",
+    isRecommended: true,
+  },
   { duration: "Massage de 2h", price: "100 €", namespace: "2h" },
   { duration: "Massage de 45 min", price: "50 €", namespace: "45min" },
 ];
@@ -18,27 +23,34 @@ export default function Reserver() {
       <div className="container">
         <div className="text-center">
           <h1 className="section-heading text-uppercase">
-            Prise de rendez-vous en ligne
+            Réserver votre massage
           </h1>
           <p className="section-subheading text-muted">
-            Service disponible 24/7, n&apos;attendez plus pour réserver !
+            Choisissez votre durée et réservez votre créneau en quelques
+            instants, à toute heure.
           </p>
         </div>
 
-        <div className="row justify-content-center">
-          <div className="col-11 text-justify">
+        <div className="reservation-information">
+          <div className="reservation-information-main">
             <p>
-              Le règlement s&apos;effectue lors du rendez-vous : en liquide, par
-              CB ou avec une carte cadeau.
+              Le règlement s&apos;effectue sur place, en espèces, par carte
+              bancaire ou avec une carte cadeau.
             </p>
             <p>
-              Vous ne savez pas quel massage choisir ? Je conseille généralement
-              de découvrir le massage Indien qui est très populaire et souvent
-              apprécié pour la douceur qu&apos;il apporte. Au début du
-              rendez-vous nous avons aussi un temps pour échanger et si besoin
-              pour ajuster le choix du massage.
+              Vous hésitez sur le massage à choisir ? Aucun souci : nous prenons
+              quelques minutes au début de la séance pour échanger sur vos
+              envies et vos besoins. Nous pourrons alors choisir, ou ajuster
+              ensemble, le massage le plus adapté à votre moment.
             </p>
           </div>
+          <aside className="first-session-note">
+            <span>Première séance ?</span>
+            <p>
+              Le massage Indien est souvent une belle première découverte, pour
+              son rythme enveloppant et profondément relaxant.
+            </p>
+          </aside>
         </div>
       </div>
 
@@ -54,12 +66,23 @@ export default function Reserver() {
 
         <div className="booking-options">
           {bookingOptions.map((option) => (
-            <article className="booking-option" key={option.namespace}>
+            <article
+              className={`booking-option${option.isRecommended ? " booking-option-recommended" : ""}`}
+              key={option.namespace}
+            >
+              {option.isRecommended && (
+                <span className="booking-recommendation">Durée optimale</span>
+              )}
               <div>
                 <p className="booking-duration">{option.duration}</p>
                 <p className="booking-price">
                   {option.price} <span>la séance</span>
                 </p>
+                {option.isRecommended && (
+                  <p className="booking-benefit">
+                    Le meilleur équilibre pour prendre son temps.
+                  </p>
+                )}
               </div>
               <Booking
                 namespace={option.namespace}

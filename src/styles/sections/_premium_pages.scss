@@ -21,6 +21,47 @@
 .contact-page,
 .prestations-page,
 .reserver-page {
+  .reservation-information {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(230px, 0.85fr);
+    gap: 1.25rem;
+    align-items: stretch;
+    max-width: 960px;
+    margin: 2rem auto 0;
+  }
+
+  .reservation-information-main,
+  .first-session-note {
+    border-radius: 16px;
+  }
+
+  .reservation-information-main {
+    padding: 1.15rem 1.3rem;
+    color: var(--page-soft-ink);
+  }
+
+  .reservation-information-main p:last-child,
+  .first-session-note p {
+    margin-bottom: 0;
+  }
+
+  .first-session-note {
+    padding: 1.15rem 1.25rem;
+    border: 1px solid rgba(169, 131, 79, 0.35);
+    background: linear-gradient(145deg, #fffdf9 0%, #f3e5d1 100%);
+    box-shadow: 0 10px 22px rgba(28, 20, 16, 0.08);
+    color: var(--page-soft-ink);
+  }
+
+  .first-session-note span {
+    display: block;
+    margin-bottom: 0.45rem;
+    color: var(--page-encre);
+    font-family: var(--font-lora), serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+
   background:
     radial-gradient(
       circle at 86% 8%,
@@ -280,6 +321,7 @@
   }
 
   .booking-option {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -297,6 +339,25 @@
   .booking-option:hover {
     transform: translateY(-3px);
     box-shadow: 0 18px 35px rgba(28, 20, 16, 0.14);
+  }
+
+  .booking-option-recommended {
+    border-color: rgba(181, 105, 88, 0.65);
+    background: linear-gradient(135deg, #fffaf4 0%, #f3dfd4 100%);
+  }
+
+  .booking-recommendation {
+    position: absolute;
+    top: -0.7rem;
+    left: 1.15rem;
+    padding: 0.28rem 0.65rem;
+    border-radius: 999px;
+    background: var(--page-primary-deep);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
   }
 
   .booking-duration,
@@ -322,6 +383,13 @@
     color: var(--page-soft-ink);
     font-size: 0.8rem;
     font-weight: 400;
+  }
+
+  .booking-benefit {
+    margin: 0.35rem 0 0;
+    color: var(--page-soft-ink);
+    font-size: 0.78rem;
+    line-height: 1.35;
   }
 
   .booking-button {
@@ -376,6 +444,16 @@
 
   .reserver-page .booking-options {
     grid-template-columns: 1fr;
+  }
+
+  .reserver-page .reservation-information {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+    margin-top: 1.35rem;
+  }
+
+  .reserver-page .reservation-information-main {
+    padding: 0.8rem 0.2rem;
   }
 
   .reserver-page .booking-option {
