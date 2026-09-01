@@ -16,6 +16,7 @@
   --page-ivory: var(--surface-3);
   --page-sand: var(--surface-4);
 }
+
 .faq-page,
 .contact-page,
 .prestations-page,
@@ -314,7 +315,7 @@
 
   .booking-practical-details p::before {
     position: absolute;
-    top: 0.55em;
+    top: 0.85em;
     left: 0;
     width: 0.35rem;
     height: 0.35rem;
@@ -325,10 +326,10 @@
 
   .booking-option {
     position: relative;
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
+    column-gap: 1rem;
     padding: 1.35rem;
     border: 1px solid rgba(169, 131, 79, 0.3);
     border-radius: 18px;
@@ -389,6 +390,7 @@
   }
 
   .booking-benefit {
+    grid-column: 1;
     margin: 0.35rem 0 0;
     color: var(--page-soft-ink);
     font-size: 0.78rem;
@@ -396,7 +398,8 @@
   }
 
   .booking-button {
-    flex: 0 0 auto;
+    grid-column: 2;
+    grid-row: 1 / span 2;
     padding: 0.72rem 1rem;
     border: 0;
     border-radius: 999px;
@@ -419,6 +422,28 @@
   .booking-button:focus-visible {
     outline: 3px solid rgba(169, 131, 79, 0.45);
     outline-offset: 3px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+  .reserver-page .booking-option {
+    grid-template-columns: 1fr;
+    row-gap: 0.8rem;
+  }
+
+  .reserver-page .booking-option-details,
+  .reserver-page .booking-button,
+  .reserver-page .booking-benefit {
+    grid-column: 1;
+  }
+
+  .reserver-page .booking-button {
+    grid-row: auto;
+    justify-self: start;
+  }
+
+  .reserver-page .booking-benefit {
+    margin-top: 0;
   }
 }
 

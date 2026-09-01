@@ -47,20 +47,20 @@ export default function Reserver() {
                     Durée recommandée
                   </span>
                 )}
-                <div>
+                <div className="booking-option-details">
                   <p className="booking-duration">{option.duration}</p>
                   <p className="booking-price">{option.price}</p>
-                  {option.isRecommended && (
-                    <p className="booking-benefit">
-                      Idéale pour profiter pleinement de la séance.
-                    </p>
-                  )}
                 </div>
                 <Booking
                   namespace={option.namespace}
                   calLink={`massagerecu/${option.namespace}`}
                   label="Voir les créneaux"
                 />
+                {option.isRecommended && (
+                  <p className="booking-benefit">
+                    Idéale pour profiter pleinement de la séance.
+                  </p>
+                )}
               </article>
             ))}
           </div>
@@ -71,7 +71,7 @@ export default function Reserver() {
               prendrons quelques minutes pour choisir ensemble celui qui vous
               convient.
             </p>
-            <h2>À savoir</h2>
+            <span className="booking-eyebrow">À savoir</span>
             <div className="booking-practical-details">
               <p>
                 Vous recevrez un e-mail de confirmation après votre réservation.
