@@ -55,6 +55,11 @@ export type AdminClientProfile = {
   giftcards: AdminClientProfileGiftcard[];
 };
 
+export type CreatedAdminClient = {
+  id: number;
+  nomComplet: string;
+};
+
 function clampInteger(
   value: number,
   min: number,
@@ -103,6 +108,38 @@ function normalizeOptionalAddress(
   if (value === null || value === undefined) return null;
   const normalized = value.replace(/\r\n/g, "\n").trim();
   return normalized ? normalized : null;
+}
+
+export async function createAdminClient(
+  rawName: string,
+): Promise<CreatedAdminClient> {
+  const nomComplet = normalizeClientName(rawName);
+  const nomNormalise = normalizeClientNameForMatch(nomComplet);
+
+  if (!nomComplet || !nomNormalise) {
+    throw new Error("Nom du client invalide");
+  }
+
+  const result = await pool.query<{ id: unknown; nomComplet: string }>(
+    `
+    INSERT INTO clients (nom_complet, nom_normalise)
+    VALUES ($1, $2)
+    RETURNING
+      id,
+      nom_complet AS "nomComplet"
+    `,
+    [nomComplet, nomNormalise],
+  );
+
+  const client = result.rows[0];
+  if (!client) {
+    throw new Error("Création client impossible");
+  }
+
+  return {
+    id: toPositiveInt(client.id, "id"),
+    nomComplet: client.nomComplet,
+  };
 }
 
 function toNonNegativeInt(value: unknown): number {

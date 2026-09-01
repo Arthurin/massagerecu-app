@@ -190,6 +190,20 @@
   padding: 0.5rem 0.85rem;
 }
 
+.createClientForm {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.9rem 0;
+  padding: 0.9rem;
+  border: 1px solid #d9c7ba;
+  border-radius: 10px;
+  background: #fffdf9;
+}
+
+.createClientForm .label:not(:first-child) {
+  margin-top: 0.3rem;
+}
+
 .secondaryButton:hover,
 .secondaryButton:focus,
 .inlineActionButton:hover,
