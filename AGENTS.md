@@ -141,6 +141,8 @@ Formats attendus :
 - carte cadeau : `<duree_ou_montant> · CC <id_carte_cadeau> [·<massage_name>]`
 - massage hors carte cadeau : `<duree_ou_montant> · <Prenom Nom> [·<massage_name>]`
 
+La durée peut être saisie avec son code (`1h`, `1h30`…) ou son libellé catalogue (`Massage de 1h`…). Le dernier séparateur `·` est accepté même si aucun nom de massage ne suit.
+
 Règles métier :
 
 - `massage_name` est optionnel.

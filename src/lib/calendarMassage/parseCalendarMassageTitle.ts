@@ -77,8 +77,14 @@ function parseDurationOrAmountToken(
   durationMap: MassageDurationMap,
 ): ParsedDurationOrAmount | null {
   const normalizedToken = normalizeText(rawToken);
+  const normalizedDurationKey = normalizeMassageDurationKey(normalizedToken);
   const durationConfig =
-    durationMap[normalizeMassageDurationKey(normalizedToken)];
+    durationMap[normalizedDurationKey] ??
+    Object.values(durationMap).find(
+      (config) =>
+        normalizeMassageDurationKey(config.defaultLabel) ===
+        normalizedDurationKey,
+    );
 
   if (durationConfig) {
     return {
@@ -126,6 +132,10 @@ export function parseCalendarMassageTitle(
     .split("·")
     .map((part) => normalizeText(part));
 
+  if (chunks[chunks.length - 1] === "") {
+    chunks.pop();
+  }
+
   if (chunks.some((part) => !part)) {
     return {
       ok: false,
@@ -137,7 +147,7 @@ export function parseCalendarMassageTitle(
     return {
       ok: false,
       reason:
-        "Format invalide. Attendu: <massage_duration||montant_custom> · CC <id_carte_cadeau> [·<massage_name>] ou <massage_duration||montant_custom> · <prenom nom> [·<massage_name>]",
+        "Format invalide. Attendu: <massage_duration_ou_libelle||montant_custom> · CC <id_carte_cadeau> [·<massage_name>] ou <massage_duration_ou_libelle||montant_custom> · <prenom nom> [·<massage_name>]",
     };
   }
 

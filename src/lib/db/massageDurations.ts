@@ -146,10 +146,12 @@ export async function getMassageDurationMapActiveForHistory(): Promise<
 
   const map: Record<string, { amountEur: number; defaultLabel: string }> = {};
   for (const duration of durations) {
-    map[normalizeDurationCode(duration.code)] = {
+    const durationConfig = {
       amountEur: Number(duration.amountEur.toFixed(0)),
       defaultLabel: duration.title,
     };
+    map[normalizeDurationCode(duration.code)] = durationConfig;
+    map[normalizeDurationCode(duration.title)] = durationConfig;
   }
 
   return map;

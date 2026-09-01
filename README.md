@@ -117,6 +117,8 @@ Format strict du titre d'événement :
 - carte cadeau : `<massage_duration||montant_custom> · CC <id_carte_cadeau> [·<massage_name>]`
 - hors carte cadeau : `<massage_duration||montant_custom> · <Prénom Nom> [·<massage_name>]`
 
+La durée peut être saisie avec son code (`1h`, `1h30`…) ou son libellé catalogue (`Massage de 1h`…). Le dernier séparateur `·` est accepté même si aucun nom de massage ne suit.
+
 Prestations reconnues par défaut :
 
 - `45min` -> `50 €`

@@ -110,6 +110,25 @@ const tests: TestCase[] = [
     },
   },
   {
+    name: "accepte un libelle de duree et un separateur final sans massage_name",
+    run: () => {
+      const parsed = parseCalendarMassageTitle(
+        `Massage de 1h · ${TEST_CLIENT_NAME} ·`,
+        { massageDurationMap: TEST_MASSAGE_DURATION_MAP },
+      );
+
+      assert.equal(parsed.ok, true);
+      if (!parsed.ok) return;
+
+      assert.equal(parsed.value.kind, "massage");
+      if (parsed.value.kind !== "massage") return;
+
+      assert.equal(parsed.value.montantEur, 60);
+      assert.equal(parsed.value.clientNom, TEST_CLIENT_NAME);
+      assert.equal(parsed.value.massageName, null);
+    },
+  },
+  {
     name: "supporte montant custom hors carte cadeau",
     run: () => {
       const parsed = parseCalendarMassageTitle(
