@@ -30,7 +30,7 @@ export default function Reserver() {
           </p>
         </div>
 
-        <div className="container espacement booking-container">
+        <div className="espacement booking-container">
           <div className="booking-introduction text-center">
             <span className="booking-eyebrow">Choisissez votre durée</span>
             <h2>Quelle durée souhaitez-vous ?</h2>
@@ -63,24 +63,25 @@ export default function Reserver() {
                 />
               </article>
             ))}
-
-            <p>
-              Vous hésitez sur le massage ? Vous pourrez le choisir lors de la
-              réservation.
-            </p>
           </div>
 
-          <div className="">
+          <aside className="booking-complementary-info">
+            <p className="booking-reassurance">
+              Vous hésitez sur le massage à choisir ? Aucun souci, nous
+              prendrons quelques minutes pour choisir ensemble celui qui vous
+              convient.
+            </p>
             <h2>À savoir</h2>
-
-            <p>
-              Vous recevrez un e-mail de confirmation après votre réservation.
-            </p>
-            <p>
-              Le règlement s'effectue sur place, en espèces, par carte bancaire
-              ou avec une carte cadeau.
-            </p>
-          </div>
+            <div className="booking-practical-details">
+              <p>
+                Vous recevrez un e-mail de confirmation après votre réservation.
+              </p>
+              <p>
+                Le règlement s'effectue sur place, en espèces, par carte
+                bancaire ou avec une carte cadeau.
+              </p>
+            </div>
+          </aside>
         </div>
       </div>
     </section>
