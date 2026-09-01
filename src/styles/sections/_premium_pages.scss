@@ -16,7 +16,11 @@
   --page-ivory: var(--surface-3);
   --page-sand: var(--surface-4);
 }
-
+.reserver-page {
+  .first-session-note {
+    height: fit-content;
+  }
+}
 .faq-page,
 .contact-page,
 .prestations-page,
@@ -289,7 +293,6 @@
   }
 
   .booking-introduction {
-    max-width: 650px;
     margin: 0 auto 1.6rem;
   }
 

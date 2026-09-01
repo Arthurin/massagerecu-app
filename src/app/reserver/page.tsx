@@ -26,25 +26,19 @@ export default function Reserver() {
             Réserver votre massage
           </h1>
           <p className="section-subheading text-muted">
-            Choisissez votre durée et réservez votre créneau en quelques
-            instants, à toute heure.
+            Votre parenthèse bien-être commence ici.
           </p>
         </div>
 
         <div className="reservation-information">
-          <div className="reservation-information-main">
-            <p>
-              Le règlement s&apos;effectue sur place, en espèces, par carte
-              bancaire ou avec une carte cadeau.
-            </p>
-            <p>
-              Vous hésitez sur le massage à choisir ? Aucun souci : nous prenons
-              quelques minutes au début de la séance pour échanger sur vos
-              envies et vos besoins. Nous pourrons alors choisir, ou ajuster
-              ensemble, le massage le plus adapté à votre moment.
-            </p>
-          </div>
           <aside className="first-session-note">
+            <span>Vous hésitez sur le massage à choisir ?</span>
+            <p>
+              Aucun souci : nous prenons quelques minutes au début de la séance
+              pour échanger sur vos envies et vos besoins. Nous pourrons alors
+              choisir, ou ajuster ensemble, le massage le plus adapté à votre
+              moment.
+            </p>
             <span>Première séance ?</span>
             <p>
               Le massage Indien est souvent une belle première découverte, pour
@@ -57,10 +51,14 @@ export default function Reserver() {
       <div className="container espacement booking-container">
         <div className="booking-introduction text-center">
           <span className="booking-eyebrow">Choisissez votre moment</span>
-          <h2>Votre parenthèse bien-être commence ici</h2>
+          <h2>Sélectionnez la durée qui vous convient</h2>
           <p>
-            Sélectionnez la durée qui vous convient, puis choisissez simplement
-            le créneau idéal dans l&apos;agenda.
+            À la fin de votre réservation vous allez recevoir un e-mail de
+            confirmation, pensez à vérifier votre dossier spam si nécessaire.
+          </p>
+          <p>
+            Le règlement s&apos;effectue sur place : en espèces, par carte
+            bancaire ou avec une carte cadeau.
           </p>
         </div>
 
