@@ -123,7 +123,7 @@ export function parseCalendarMassageTitle(
   }
 
   const chunks = normalizedSummary
-    .split("/")
+    .split("·")
     .map((part) => normalizeText(part));
 
   if (chunks.some((part) => !part)) {
@@ -137,7 +137,7 @@ export function parseCalendarMassageTitle(
     return {
       ok: false,
       reason:
-        "Format invalide. Attendu: <massage_duration||montant_custom> / CC <id_carte_cadeau> [/<massage_name>] ou <massage_duration||montant_custom> / <prenom nom> [/<massage_name>]",
+        "Format invalide. Attendu: <massage_duration||montant_custom> · CC <id_carte_cadeau> [·<massage_name>] ou <massage_duration||montant_custom> · <prenom nom> [·<massage_name>]",
     };
   }
 
@@ -157,7 +157,7 @@ export function parseCalendarMassageTitle(
 
   const secondSegment = chunks[1];
   const trailingSegment =
-    chunks.length > 2 ? chunks.slice(2).join(" / ") : null;
+    chunks.length > 2 ? chunks.slice(2).join(" · ") : null;
 
   const hasCcPrefixInSecondSegment = /^CC\b/i.test(secondSegment);
   const giftcardId = parseGiftcardSegment(secondSegment);

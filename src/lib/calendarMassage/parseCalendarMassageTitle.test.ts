@@ -18,7 +18,7 @@ const tests: TestCase[] = [
   {
     name: "parse un evenement carte cadeau standard avec duree",
     run: () => {
-      const parsed = parseCalendarMassageTitle("1h / CC 260127.1", {
+      const parsed = parseCalendarMassageTitle("1h · CC 260127.1", {
         massageDurationMap: TEST_MASSAGE_DURATION_MAP,
       });
 
@@ -38,7 +38,7 @@ const tests: TestCase[] = [
     name: "supporte un massage_name optionnel sur carte cadeau",
     run: () => {
       const parsed = parseCalendarMassageTitle(
-        "1h / CC 260127.1 / Deep Tissue",
+        "1h · CC 260127.1 · Deep Tissue",
         { massageDurationMap: TEST_MASSAGE_DURATION_MAP },
       );
 
@@ -57,7 +57,7 @@ const tests: TestCase[] = [
     name: "supporte un texte optionnel libre apres l'id de carte cadeau",
     run: () => {
       const parsed = parseCalendarMassageTitle(
-        "1h / CC 260127.1 / Agnès Varda verification",
+        "1h · CC 260127.1 · Agnès Varda verification",
         { massageDurationMap: TEST_MASSAGE_DURATION_MAP },
       );
 
@@ -74,7 +74,7 @@ const tests: TestCase[] = [
   {
     name: "supporte montant custom sur carte cadeau",
     run: () => {
-      const parsed = parseCalendarMassageTitle("75 / CC 260127.1", {
+      const parsed = parseCalendarMassageTitle("75 · CC 260127.1", {
         massageDurationMap: TEST_MASSAGE_DURATION_MAP,
       });
 
@@ -93,7 +93,7 @@ const tests: TestCase[] = [
   {
     name: "parse un evenement massage standard",
     run: () => {
-      const parsed = parseCalendarMassageTitle(`1h30 / ${TEST_CLIENT_NAME}`, {
+      const parsed = parseCalendarMassageTitle(`1h30 · ${TEST_CLIENT_NAME}`, {
         massageDurationMap: TEST_MASSAGE_DURATION_MAP,
       });
 
@@ -113,7 +113,7 @@ const tests: TestCase[] = [
     name: "supporte montant custom hors carte cadeau",
     run: () => {
       const parsed = parseCalendarMassageTitle(
-        `75 / ${TEST_CLIENT_NAME} / Massage cocooning`,
+        `75 · ${TEST_CLIENT_NAME} · Massage cocooning`,
         { massageDurationMap: TEST_MASSAGE_DURATION_MAP },
       );
 
@@ -131,7 +131,20 @@ const tests: TestCase[] = [
   {
     name: "retourne invalide sur ancien format carte cadeau",
     run: () => {
-      const parsed = parseCalendarMassageTitle("CC 260127.1 / 1h", {
+      const parsed = parseCalendarMassageTitle("CC 260127.1 · 1h", {
+        massageDurationMap: TEST_MASSAGE_DURATION_MAP,
+      });
+
+      assert.equal(parsed.ok, false);
+      if (parsed.ok) return;
+
+      assert.ok(parsed.reason.length > 0);
+    },
+  },
+  {
+    name: "retourne invalide avec l'ancien delimiteur slash",
+    run: () => {
+      const parsed = parseCalendarMassageTitle("1h / CC 260127.1", {
         massageDurationMap: TEST_MASSAGE_DURATION_MAP,
       });
 
@@ -144,7 +157,7 @@ const tests: TestCase[] = [
   {
     name: "retourne invalide si premier segment n'est ni duree ni montant",
     run: () => {
-      const parsed = parseCalendarMassageTitle(`blabla / ${TEST_CLIENT_NAME}`, {
+      const parsed = parseCalendarMassageTitle(`blabla · ${TEST_CLIENT_NAME}`, {
         massageDurationMap: TEST_MASSAGE_DURATION_MAP,
       });
 

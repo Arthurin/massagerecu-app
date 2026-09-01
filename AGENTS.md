@@ -138,8 +138,8 @@ Fichiers principaux :
 
 Formats attendus :
 
-- carte cadeau : `<duree_ou_montant> / CC <id_carte_cadeau> [/<massage_name>]`
-- massage hors carte cadeau : `<duree_ou_montant> / <Prenom Nom> [/<massage_name>]`
+- carte cadeau : `<duree_ou_montant> · CC <id_carte_cadeau> [·<massage_name>]`
+- massage hors carte cadeau : `<duree_ou_montant> · <Prenom Nom> [·<massage_name>]`
 
 Règles métier :
 

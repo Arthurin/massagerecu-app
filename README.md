@@ -114,8 +114,8 @@ Un agenda Google dédié peut servir de source pour déclarer les massages réal
 
 Format strict du titre d'événement :
 
-- carte cadeau : `<massage_duration||montant_custom> / CC <id_carte_cadeau> [/<massage_name>]`
-- hors carte cadeau : `<massage_duration||montant_custom> / <Prénom Nom> [/<massage_name>]`
+- carte cadeau : `<massage_duration||montant_custom> · CC <id_carte_cadeau> [·<massage_name>]`
+- hors carte cadeau : `<massage_duration||montant_custom> · <Prénom Nom> [·<massage_name>]`
 
 Prestations reconnues par défaut :
 
