@@ -348,6 +348,7 @@
   .booking-option-recommended {
     border-color: rgba(181, 105, 88, 0.65);
     background: linear-gradient(135deg, #fffaf4 0%, #f3dfd4 100%);
+    padding-bottom: 3rem;
   }
 
   .booking-recommendation {
@@ -390,8 +391,11 @@
   }
 
   .booking-benefit {
-    grid-column: 1;
-    margin: 0.35rem 0 0;
+    position: absolute;
+    right: 1.35rem;
+    bottom: 1rem;
+    left: 1.35rem;
+    margin: 0;
     color: var(--page-soft-ink);
     font-size: 0.78rem;
     line-height: 1.35;
@@ -399,7 +403,7 @@
 
   .booking-button {
     grid-column: 2;
-    grid-row: 1 / span 2;
+    grid-row: 1;
     padding: 0.72rem 1rem;
     border: 0;
     border-radius: 999px;
@@ -425,25 +429,21 @@
   }
 }
 
-@media (min-width: 768px) and (max-width: 991px) {
+@media (min-width: 768px) and (max-width: 991px), (max-width: 420px) {
   .reserver-page .booking-option {
     grid-template-columns: 1fr;
+    align-content: start;
     row-gap: 0.8rem;
   }
 
   .reserver-page .booking-option-details,
-  .reserver-page .booking-button,
-  .reserver-page .booking-benefit {
+  .reserver-page .booking-button {
     grid-column: 1;
   }
 
   .reserver-page .booking-button {
     grid-row: auto;
     justify-self: start;
-  }
-
-  .reserver-page .booking-benefit {
-    margin-top: 0;
   }
 }
 
@@ -491,5 +491,17 @@
 
   .reserver-page .booking-option {
     padding: 1.15rem;
+  }
+
+  .reserver-page .booking-option-recommended {
+    padding-bottom: 1.15rem;
+  }
+
+  .reserver-page .booking-benefit {
+    position: static;
+    grid-column: 1 / -1;
+    margin-top: 0.9rem;
+    padding-top: 0.7rem;
+    border-top: 1px solid rgba(169, 131, 79, 0.28);
   }
 }
