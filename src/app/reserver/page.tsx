@@ -14,7 +14,7 @@ const bookingOptions = [
     isRecommended: true,
   },
   { duration: "Massage de 2h", price: "100 €", namespace: "2h" },
-  { duration: "Massage de 45 min", price: "50 €", namespace: "45min" },
+  { duration: "Massage de 45min", price: "50 €", namespace: "45min" },
 ];
 
 export default function Reserver() {
@@ -30,65 +30,57 @@ export default function Reserver() {
           </p>
         </div>
 
-        <div className="reservation-information">
-          <aside className="first-session-note">
-            <span>Vous hésitez sur le massage à choisir ?</span>
-            <p>
-              Aucun souci : nous prenons quelques minutes au début de la séance
-              pour échanger sur vos envies et vos besoins. Nous pourrons alors
-              choisir, ou ajuster ensemble, le massage le plus adapté à votre
-              moment.
-            </p>
-            <span>Première séance ?</span>
-            <p>
-              Le massage Indien est souvent une belle première découverte, pour
-              son rythme enveloppant et profondément relaxant.
-            </p>
-          </aside>
-        </div>
-      </div>
+        <div className="container espacement booking-container">
+          <div className="booking-introduction text-center">
+            <span className="booking-eyebrow">Choisissez votre durée</span>
+            <h2>Quelle durée souhaitez-vous ?</h2>
+          </div>
 
-      <div className="container espacement booking-container">
-        <div className="booking-introduction text-center">
-          <span className="booking-eyebrow">Choisissez votre moment</span>
-          <h2>Sélectionnez la durée qui vous convient</h2>
-          <p>
-            À la fin de votre réservation vous allez recevoir un e-mail de
-            confirmation, pensez à vérifier votre dossier spam si nécessaire.
-          </p>
-          <p>
-            Le règlement s&apos;effectue sur place : en espèces, par carte
-            bancaire ou avec une carte cadeau.
-          </p>
-        </div>
-
-        <div className="booking-options">
-          {bookingOptions.map((option) => (
-            <article
-              className={`booking-option${option.isRecommended ? " booking-option-recommended" : ""}`}
-              key={option.namespace}
-            >
-              {option.isRecommended && (
-                <span className="booking-recommendation">Durée optimale</span>
-              )}
-              <div>
-                <p className="booking-duration">{option.duration}</p>
-                <p className="booking-price">
-                  {option.price} <span>la séance</span>
-                </p>
+          <div className="booking-options">
+            {bookingOptions.map((option) => (
+              <article
+                className={`booking-option${option.isRecommended ? " booking-option-recommended" : ""}`}
+                key={option.namespace}
+              >
                 {option.isRecommended && (
-                  <p className="booking-benefit">
-                    Le meilleur équilibre pour prendre son temps.
-                  </p>
+                  <span className="booking-recommendation">
+                    Durée recommandée
+                  </span>
                 )}
-              </div>
-              <Booking
-                namespace={option.namespace}
-                calLink={`massagerecu/${option.namespace}`}
-                label="Choisir ce créneau"
-              />
-            </article>
-          ))}
+                <div>
+                  <p className="booking-duration">{option.duration}</p>
+                  <p className="booking-price">{option.price}</p>
+                  {option.isRecommended && (
+                    <p className="booking-benefit">
+                      Idéale pour profiter pleinement de la séance.
+                    </p>
+                  )}
+                </div>
+                <Booking
+                  namespace={option.namespace}
+                  calLink={`massagerecu/${option.namespace}`}
+                  label="Voir les créneaux"
+                />
+              </article>
+            ))}
+
+            <p>
+              Vous hésitez sur le massage ? Vous pourrez le choisir lors de la
+              réservation.
+            </p>
+          </div>
+
+          <div className="">
+            <h2>À savoir</h2>
+
+            <p>
+              Vous recevrez un e-mail de confirmation après votre réservation.
+            </p>
+            <p>
+              Le règlement s'effectue sur place, en espèces, par carte bancaire
+              ou avec une carte cadeau.
+            </p>
+          </div>
         </div>
       </div>
     </section>
