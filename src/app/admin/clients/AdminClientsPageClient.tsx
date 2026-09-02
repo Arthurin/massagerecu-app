@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, type FormEvent, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import styles from "./page.module.scss";
 
@@ -246,6 +246,15 @@ export default function AdminClientsPageClient() {
   const [results, setResults] = useState<ClientSearchItem[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [isCreateClientFormOpen, setIsCreateClientFormOpen] = useState(false);
+  const [newClientFirstName, setNewClientFirstName] = useState("");
+  const [newClientLastName, setNewClientLastName] = useState("");
+  const [createClientState, setCreateClientState] = useState<
+    "idle" | "submitting" | "error"
+  >("idle");
+  const [createClientMessage, setCreateClientMessage] = useState<string | null>(
+    null,
+  );
 
   const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
   const [highlightedGiftcardId, setHighlightedGiftcardId] = useState<
@@ -307,6 +316,48 @@ export default function AdminClientsPageClient() {
       params.set("giftcardId", giftcardId);
     }
     router.push(`${pathname}?${params.toString()}`);
+  }
+
+  async function onCreateClient(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    try {
+      setCreateClientState("submitting");
+      setCreateClientMessage(null);
+
+      const response = await fetch("/api/admin/clients", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          firstName: newClientFirstName,
+          lastName: newClientLastName,
+        }),
+      });
+      const data = (await response.json()) as {
+        ok: boolean;
+        error?: string;
+        client?: { id: number; nomComplet: string };
+      };
+
+      if (!response.ok || !data.ok || !data.client) {
+        throw new Error(data.error || `HTTP ${response.status}`);
+      }
+
+      setNewClientFirstName("");
+      setNewClientLastName("");
+      setIsCreateClientFormOpen(false);
+      setCreateClientState("idle");
+      setQuery("");
+      setResults([]);
+      setSelectedClientId(data.client.id);
+      setHighlightedGiftcardId(null);
+      updateClientUrl(data.client.id);
+    } catch (error: unknown) {
+      setCreateClientState("error");
+      setCreateClientMessage(
+        error instanceof Error ? error.message : "Création impossible",
+      );
+    }
   }
 
   useEffect(() => {
@@ -764,6 +815,63 @@ export default function AdminClientsPageClient() {
     <main className={styles.page}>
       <section className={styles.searchPanel}>
         <h1 className={styles.title}>Recherche client</h1>
+        <button
+          type="button"
+          className={styles.secondaryButton}
+          onClick={() => {
+            setIsCreateClientFormOpen((current) => !current);
+            setCreateClientMessage(null);
+            setCreateClientState("idle");
+          }}
+        >
+          Créer un nouveau client
+        </button>
+
+        {isCreateClientFormOpen && (
+          <form className={styles.createClientForm} onSubmit={onCreateClient}>
+            <label className={styles.label} htmlFor="new-client-first-name">
+              Prénom
+            </label>
+            <input
+              id="new-client-first-name"
+              className={styles.searchInput}
+              type="text"
+              autoComplete="given-name"
+              value={newClientFirstName}
+              onChange={(event) => setNewClientFirstName(event.target.value)}
+              required
+            />
+            <label className={styles.label} htmlFor="new-client-last-name">
+              Nom
+            </label>
+            <input
+              id="new-client-last-name"
+              className={styles.searchInput}
+              type="text"
+              autoComplete="family-name"
+              value={newClientLastName}
+              onChange={(event) => setNewClientLastName(event.target.value)}
+              required
+            />
+            <div className={styles.notesActions}>
+              <button
+                type="submit"
+                className={styles.saveButton}
+                disabled={createClientState === "submitting"}
+              >
+                {createClientState === "submitting"
+                  ? "Création en cours..."
+                  : "Créer le client"}
+              </button>
+              {createClientMessage && (
+                <span className={styles.errorInline}>
+                  {createClientMessage}
+                </span>
+              )}
+            </div>
+          </form>
+        )}
+
         <input
           id="client-search"
           className={styles.searchInput}
