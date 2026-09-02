@@ -101,11 +101,11 @@ export default function FAQPage() {
                     masser la zone.
                   </p>
                   <p>
-                    Mon tableau de prestations indique les massages pour
-                    lesquels il est nécessaire d'être en sous-vêtements : optez
-                    pour le moins couvrant possible afin de ne pas limiter les
-                    gestes de massage, mais privilégier avant tout le confort.
-                    Des strings jetables sont aussi à disposition.
+                    Ma carte des massages indique ceux pour lesquels il est
+                    nécessaire d'être en sous-vêtements : optez pour le moins
+                    couvrant possible afin de ne pas limiter les gestes de
+                    massage, mais privilégier avant tout le confort. Des strings
+                    jetables sont aussi à disposition.
                   </p>
                 </div>
               </div>

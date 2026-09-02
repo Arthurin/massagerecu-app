@@ -140,10 +140,10 @@ export default function Home() {
               <p>
                 Je considère le massage comme un moyen simple et efficace pour
                 se sentir bien dans son corps et dans son esprit. J'ai choisi de
-                vous proposer dans ma carte de prestations uniquement les
-                massages les plus populaires dans différents styles de massage :
-                du moment cocooning au massage dynamique, avec une huile de
-                massages ou bien en tenue habillé.
+                vous proposer dans ma carte des massages uniquement les plus
+                populaires dans différents styles de massage : du moment
+                cocooning au massage dynamique, avec une huile de massages ou
+                bien en tenue habillé.
               </p>
               <p>J'espère que vous apprécierez votre soin en ma compagnie.</p>
               <p>Au plaisir de vous rencontrer,</p>

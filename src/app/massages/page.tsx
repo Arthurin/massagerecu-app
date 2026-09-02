@@ -3,36 +3,33 @@ import Image from "next/image";
 import TableauMassages from "@/components/layout/TableauMassages";
 
 export const metadata: Metadata = {
-  title: "Prestations",
+  title: "Les Massages",
 };
 
-export default function Prestations() {
+export default function Massages() {
   return (
     <>
       <section id="premiere-section" className="page-section prestations-page">
         <div className="container-lg">
           <div className="text-center">
-            <h1 className="section-heading text-uppercase">Tarifs</h1>
+            <h1 className="section-heading text-uppercase">
+              La carte des massages
+            </h1>
             <p className="section-subheading text-muted">
-              Toutes les informations en un coup d'œil
+              Découvrez les massages proposés, leurs durées et leurs tarifs.
             </p>
           </div>
-
+          <div className="section-heading">
+            <h2>Durées et tarifs</h2>
+          </div>
           <TableauMassages />
         </div>
       </section>
 
       <section id="portfolio" className="page-section prestations-showcase">
         <div className="container-lg">
-          <div className="text-center">
-            <h1 className="section-heading text-uppercase">
-              Carte des massages
-            </h1>
-            <p className="section-subheading text-muted">
-              Je propose différents types de massages pour répondre à vos envies
-              : massage cocooning ou dynamique, massage huilé ou massage des
-              pieds.
-            </p>
+          <div className="section-heading">
+            <h2>Découvrez les massages</h2>
           </div>
 
           <div className="row">

@@ -77,7 +77,7 @@ const Header: React.FC = () => {
 
   const items = [
     { title: "Accueil", url: "/" },
-    { title: "Prestations", url: "/prestations" },
+    { title: "Les Massages", url: "/massages" },
     { title: "Carte cadeau", url: "/carte-cadeau" },
     { title: "FAQ", url: "/faq" },
     { title: "Contact", url: "/contact" },
