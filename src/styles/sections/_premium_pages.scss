@@ -274,8 +274,18 @@
     gap: 1rem;
   }
 
+  .booking-massages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.8rem;
+    margin-top: 0.7rem;
+  }
+
   .booking-massage {
-    margin-bottom: 0px;
+    margin: 0;
+    color: var(--page-soft-ink);
+    font-size: 0.8rem;
+    line-height: 1.35;
   }
 
   .booking-complementary-info {
