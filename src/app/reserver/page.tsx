@@ -6,15 +6,48 @@ export const metadata: Metadata = {
 };
 
 const bookingOptions = [
-  { duration: "Massage de 1h", price: "60 €", namespace: "1h" },
+  {
+    duration: "Massage de 1h",
+    price: "60 €",
+    namespace: "1h",
+    massages: [
+      "Massage Indien",
+      "Massage Balinais",
+      "Massage Thaïlandais",
+      "Massage Haut du corps",
+      "Reflexologie plantaire",
+    ],
+  },
   {
     duration: "Massage de 1h30",
     price: "80 €",
     namespace: "1h30",
     isRecommended: true,
+    massages: [
+      "Massage Indien",
+      "Massage Balinais",
+      "Massage Thaïlandais",
+      "Massage Haut du corps",
+      "Shiatsu",
+    ],
   },
-  { duration: "Massage de 2h", price: "100 €", namespace: "2h" },
-  { duration: "Massage de 45min", price: "50 €", namespace: "45min" },
+  {
+    duration: "Massage de 2h",
+    price: "100 €",
+    namespace: "2h",
+    massages: [
+      "Massage Indien",
+      "Massage Balinais",
+      "Massage Thaïlandais",
+      "Shiatsu",
+    ],
+  },
+  {
+    duration: "Massage de 45min",
+    price: "50 €",
+    namespace: "45min",
+    massages: ["Massage Haut du corps", "Reflexologie plantaire"],
+  },
 ];
 
 export default function Reserver() {
@@ -50,6 +83,13 @@ export default function Reserver() {
                 <div className="booking-option-details">
                   <p className="booking-duration">{option.duration}</p>
                   <p className="booking-price">{option.price}</p>
+                  <div className="booking-massages">
+                    {option.massages.map((massageName) => (
+                      <p key={massageName} className="booking-massage">
+                        - {massageName}
+                      </p>
+                    ))}
+                  </div>
                 </div>
                 <Booking
                   namespace={option.namespace}
