@@ -1,4 +1,5 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { buildExcelCsv, isAdminExportAuthorized } from "@/lib/adminExport";
 import { listNewsletterSubscribersForExport } from "@/lib/db/newsletter";
 import { createLogger } from "@/lib/logger";
 
@@ -6,27 +7,8 @@ const logger = createLogger("api.admin.newsletter.export");
 
 export const runtime = "nodejs";
 
-function isAuthorized(req: NextRequest): boolean {
-  const secret = process.env.NEWSLETTER_EXPORT_SECRET;
-  if (!secret) return false;
-
-  const bearer = req.headers.get("authorization");
-  const headerSecret = req.headers.get("x-newsletter-export-secret");
-
-  if (headerSecret && headerSecret === secret) return true;
-  if (bearer && bearer === `Bearer ${secret}`) return true;
-
-  return false;
-}
-
-function escapeCsv(value: string): string {
-  const safe = value.replace(/\r?\n/g, " ").trim();
-  if (!/[",\n]/.test(safe)) return safe;
-  return `"${safe.replace(/"/g, '""')}"`;
-}
-
 export async function GET(req: NextRequest) {
-  if (!isAuthorized(req)) {
+  if (!isAdminExportAuthorized(req)) {
     logger.warn({
       event: "newsletter.export_unauthorized",
       message: "Unauthorized newsletter export attempt",
@@ -37,9 +19,10 @@ export async function GET(req: NextRequest) {
 
   try {
     const subscribers = await listNewsletterSubscribersForExport();
-    const csv = ["email", ...subscribers.map((item) => escapeCsv(item.email))].join(
-      "\n",
-    );
+    const csv = buildExcelCsv([
+      ["email"],
+      ...subscribers.map((item) => [item.email]),
+    ]);
     const date = new Date().toISOString().slice(0, 10);
 
     logger.audit({
@@ -60,7 +43,9 @@ export async function GET(req: NextRequest) {
     });
   } catch (error: unknown) {
     const message =
-      error instanceof Error ? error.message : "Unknown newsletter export error";
+      error instanceof Error
+        ? error.message
+        : "Unknown newsletter export error";
 
     logger.error({
       event: "newsletter.export_failed",

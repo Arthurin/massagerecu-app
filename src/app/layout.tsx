@@ -1,10 +1,7 @@
 import { Metadata } from "next";
 import { bellefair, lora, roboto } from "@/styles/fonts";
 import "@/styles/styles.scss";
-import BootstrapClient from "@/components/features/BootstrapClient";
-import BootstrapNavbarBehavior from "@/components/features/BootstrapNavbarBehavior";
-import Header from "@/components/layout/Header";
-import Footer from "@/components/layout/Footer";
+import AppChrome from "@/components/layout/AppChrome";
 import { config } from "@fortawesome/fontawesome-svg-core";
 import "@fortawesome/fontawesome-svg-core/styles.css";
 config.autoAddCss = false; // Disable automatic addition of CSS
@@ -29,19 +26,7 @@ export default function RootLayout({
         id="page-top"
         className={`antialiased ${bellefair.variable} ${roboto.variable} ${lora.variable}`}
       >
-        {/* Header */}
-        <Header />
-        {/* Charge Bootstrap */}
-        <BootstrapClient />
-        {/* Charge les scripts pour réduire la taille du heeder et referme la barre de navigation lorsqu'il y a un menu déroulant qui reçoit un clic*/}
-        <BootstrapNavbarBehavior />
-
-        {children}
-
-        {/* Footer */}
-        <Footer />
-
-        <BootstrapClient />
+        <AppChrome>{children}</AppChrome>
       </body>
     </html>
   );

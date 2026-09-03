@@ -17,6 +17,7 @@
     "*.{js,jsx,ts,tsx,json,md,css,scss,yml,yaml}": "prettier --write"
   },
   "dependencies": {
+    "@calcom/embed-react": "^1.5.3",
     "@fortawesome/fontawesome-svg-core": "^7.1.0",
     "@fortawesome/free-brands-svg-icons": "^7.1.0",
     "@fortawesome/free-regular-svg-icons": "^7.1.0",

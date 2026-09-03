@@ -1,0 +1,272 @@
+.page {
+  width: min(980px, 100% - 1.5rem);
+  margin: 2rem auto 3rem;
+}
+
+.panel {
+  background: #ffffff;
+  border: 1px solid #e6e1d6;
+  border-radius: 14px;
+  padding: 1rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+}
+
+.header {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+}
+
+.header h1,
+.reassignmentPanel h2 {
+  margin: 0;
+  font-size: 1.45rem;
+}
+
+.header p,
+.kicker,
+.reassignmentPanel p,
+.giftcardCard p {
+  margin: 0;
+}
+
+.header > p:last-child {
+  color: #555;
+}
+
+.kicker {
+  color: #9f4f3f;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.error {
+  margin: 0.7rem 0 0;
+  color: #a2262a;
+  font-weight: 700;
+}
+
+.successMessage {
+  margin: 0 0 1rem;
+  border: 1px solid #b9d9be;
+  border-radius: 10px;
+  padding: 0.7rem 0.8rem;
+  background: #f1faef;
+  color: #1d6b3b;
+  font-weight: 650;
+}
+
+.emptyState {
+  margin: 0;
+  border: 1px dashed #d8cbb8;
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  background: #faf7f0;
+  color: #4f463b;
+}
+
+.giftcardList {
+  max-height: min(68vh, 760px);
+  overflow-y: auto;
+  display: grid;
+  gap: 0.7rem;
+  padding-right: 0.35rem;
+  scrollbar-color: #b37a58 #f2eee6;
+  scrollbar-width: thin;
+}
+
+.giftcardList::-webkit-scrollbar {
+  width: 10px;
+}
+
+.giftcardList::-webkit-scrollbar-track {
+  border-radius: 999px;
+  background: #f2eee6;
+}
+
+.giftcardList::-webkit-scrollbar-thumb {
+  border: 2px solid #f2eee6;
+  border-radius: 999px;
+  background: #b37a58;
+}
+
+.giftcardCard {
+  border: 1px solid #e4ddcf;
+  border-radius: 10px;
+  padding: 0.8rem;
+  background: #ffffff;
+}
+
+.giftcardCard p {
+  line-height: 1.45;
+}
+
+.giftcardCard p + p {
+  margin-top: 0.38rem;
+}
+
+.giftcardTitle {
+  color: #312f2b;
+  font-size: 1.02rem;
+}
+
+.giftcardCard a {
+  color: #9f4f3f;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: rgba(159, 79, 63, 0.35);
+  text-underline-offset: 0.14em;
+}
+
+.giftcardCard a:hover,
+.giftcardCard a:focus {
+  color: #7f3c30;
+  text-decoration-color: currentColor;
+}
+
+.inlineButton,
+.targetButton,
+.secondaryButton,
+.primaryButton {
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.inlineButton {
+  margin-left: 0.45rem;
+  border: 1px solid #b9ad9e;
+  padding: 0.2rem 0.5rem;
+  background: #ffffff;
+  color: #704132;
+  font-size: 0.82rem;
+}
+
+.inlineButton:hover,
+.inlineButton:focus,
+.secondaryButton:hover,
+.secondaryButton:focus,
+.targetButton:hover,
+.targetButton:focus {
+  border-color: #9f4f3f;
+  background: #fff8f4;
+}
+
+.unlinkedHint {
+  display: inline-block;
+  margin-left: 0.45rem;
+  color: #6d6459;
+  font-size: 0.82rem;
+  font-style: italic;
+}
+
+.reassignmentPanel {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0 0 1rem;
+  border: 1px solid #d9c7ba;
+  border-radius: 12px;
+  padding: 0.9rem;
+  background: #fffdf9;
+}
+
+.reassignmentPanel h2 {
+  color: #704132;
+  font-size: 1.08rem;
+}
+
+.reassignmentPanel > p {
+  color: #555;
+  line-height: 1.45;
+}
+
+.label {
+  font-weight: 650;
+}
+
+.searchInput {
+  width: 100%;
+  border: 1px solid #cfc7b8;
+  border-radius: 10px;
+  padding: 0.7rem 0.85rem;
+  min-height: 44px;
+  font: inherit;
+}
+
+.searchInput:focus {
+  outline: none;
+  border-color: #b37a58;
+  box-shadow: 0 0 0 0.2rem rgba(179, 122, 88, 0.2);
+}
+
+.info {
+  color: #5e5e5e;
+}
+
+.targetResults {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.targetButton {
+  border: 1px solid #b9ad9e;
+  padding: 0.45rem 0.7rem;
+  background: #ffffff;
+  color: #704132;
+  text-align: left;
+}
+
+.targetButton span {
+  color: #606060;
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.targetButtonSelected {
+  border-color: #4d78c9;
+  background: #e6efff;
+  color: #244c96;
+}
+
+.targetSelection {
+  color: #383838;
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.secondaryButton,
+.primaryButton {
+  min-height: 42px;
+  padding: 0.55rem 0.95rem;
+}
+
+.secondaryButton {
+  border: 1px solid #b9ad9e;
+  background: #ffffff;
+  color: #704132;
+}
+
+.primaryButton {
+  border: none;
+  background: #9f4f3f;
+  color: #ffffff;
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (min-width: 760px) {
+  .panel {
+    padding: 1.25rem;
+  }
+}

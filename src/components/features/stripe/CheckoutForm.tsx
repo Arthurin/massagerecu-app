@@ -129,6 +129,9 @@ export default function CheckoutForm({
         className="mb-3"
         options={{
           mode: "billing",
+          display: {
+            name: "split",
+          },
           defaultValues: addressDefaultValues ?? undefined,
           fields: {
             phone: "never",

@@ -17,7 +17,7 @@ type PaymentStatus =
 
 type StepState = "pending" | "active" | "done" | "error";
 
-const MAX_RETRIES = 15;
+const MAX_RETRIES = 30;
 const RETRY_DELAY_MS = 1000;
 const INITIAL_DELAY_MS = 1500;
 
@@ -38,16 +38,6 @@ export default function PaymentSuccess({
   const isFetchFailed = status === "fetch_failed";
   const isPending = isProcessing || isTimeout || isFetchFailed;
   const statusTone = isSuccess ? "success" : isPending ? "processing" : "error";
-
-  const statusTitle = isSuccess
-    ? "Commande envoyée"
-    : isTimeout
-      ? "Traitement en cours — confirmation en attente"
-      : isFetchFailed
-        ? "Vérification en attente"
-        : isProcessing
-          ? "Traitement en cours"
-          : "Problème lors du traitement";
 
   const errorStep =
     status === "failed" ? 3 : status === "error" ? (hasResult ? 2 : 1) : null;
@@ -207,28 +197,19 @@ export default function PaymentSuccess({
       className={`payment-success payment-success--${statusTone}`}
       aria-live="polite"
     >
-      {/* EN-TÊTE */}
-      <div className="payment-success__header">
-        <div className="payment-success__icon" aria-hidden="true">
-          {isSuccess ? (
-            <span className="payment-success__icon-glyph" aria-hidden="true">
-              ✅
-            </span>
-          ) : isTimeout || isFetchFailed ? (
-            <span className="payment-success__icon-glyph" aria-hidden="true">
-              ⏳
-            </span>
-          ) : isPending ? (
-            <span
-              className="payment-success__icon-spinner"
-              aria-hidden="true"
-            />
-          ) : (
-            "!"
-          )}
-        </div>
-        <h3 className="payment-success__title">{statusTitle}</h3>
-      </div>
+      <h3 className="payment-success__title">Merci pour votre achat ✅</h3>
+      {/* INTRO */}
+      <p className="payment-success__intro-lead">
+        <strong>
+          Votre paiement a bien été pris en compte. <br />
+          Votre carte cadeau vous sera envoyée par email une fois prête.
+        </strong>
+        <br />
+        Le traitement de votre commande se fait en arrière-plan. <br />
+        Vous pouvez quitter cette page et poursuivre votre navigation.
+      </p>
+
+      <h4>Suivi de l’avancement</h4>
 
       {/* ETAPES */}
       <div className="payment-success__steps" aria-label="Suivi du traitement">
@@ -263,19 +244,19 @@ export default function PaymentSuccess({
       {/* SUCCESS */}
       {isSuccess && (
         <div className="payment-success__stack">
-          <p>Votre carte cadeau est prête.</p>
-
           <div className="payment-success__panel payment-success__panel--success">
-            <p>
+            <p className="payment-success__paragraph">
               {email
-                ? "Elle vient d'être envoyée à :"
-                : "Elle vous sera envoyée par email dans quelques instants."}
+                ? "Votre carte cadeau vient d'être envoyée à : "
+                : "Votre carte cadeau vous a été envoyée par email."}
+
+              {email && <span className="payment-success__email">{email}</span>}
             </p>
-            {email && <p className="payment-success__email">{email}</p>}
           </div>
 
           <p className="payment-success__hint">
-            Pensez à vérifier vos spam si besoin.
+            Si vous ne la recevez pas dans les prochaines minutes, pensez à
+            vérifier vos spams ou à me contacter.
           </p>
         </div>
       )}
@@ -284,13 +265,15 @@ export default function PaymentSuccess({
       {isTimeout && (
         <div className="payment-success__stack">
           <p>
-            Votre paiement a bien été confirmé et le traitement continue en
-            arrière-plan. Vous pouvez quitter la page et poursuivre votre
-            navigation. Vous recevrez votre carte cadeau par email dès qu’elle
-            sera prête.
+            Le traitement de votre commande prend plus de temps que prévu. Votre
+            paiement est bien validé, et votre carte cadeau sera envoyée dès que
+            le traitement sera terminé.
           </p>
           <div className="payment-success__panel">
-            <p>Si vous n’avez rien reçu d’ici 30 minutes, contactez‑moi.</p>
+            <p>
+              Si vous n’avez rien reçu d’ici 30 minutes, contactez‑moi afin que
+              je puisse corriger la situation rapidement.
+            </p>
             <a
               href="mailto:massagerecu@gmail.com"
               aria-label="Contacter moi par email"
@@ -305,13 +288,16 @@ export default function PaymentSuccess({
       {isFetchFailed && (
         <div className="payment-success__stack">
           <p>
-            Nous n'avons pas pu confirmer le résultat de la commande pour
-            l’instant. Votre paiement a bien été pris en compte et le traitement
-            peut continuer en arrière-plan. Vous recevrez votre carte cadeau par
-            email dès qu’elle sera prête.
+            Impossible de vérifier l’avancement de la commande pour le moment
+            (erreur de connexion serveur). Votre paiement est bien validé et
+            votre carte cadeau sera envoyée dès qu’elle sera prête.
           </p>
           <div className="payment-success__panel">
-            <p>Si vous n’avez rien reçu d’ici 30 minutes, contactez‑moi.</p>
+            <p>
+              Si vous n’avez rien reçu d’ici 30 minutes, contactez‑moi afin que
+              je puisse corriger la situation rapidement en me précisant que
+              vous voyez le message "erreur de connexion serveur".
+            </p>
             <a
               href="mailto:massagerecu@gmail.com"
               aria-label="Contacter moi par email"
@@ -326,15 +312,17 @@ export default function PaymentSuccess({
       {isError && (
         <div className="payment-success__stack">
           <p>
-            Votre paiement a bien été confirmé, mais une erreur est survenue
-            lors du traitement de votre commande. Je suis désolé pour la gêne
-            occasionnée.
+            Une erreur est survenue lors du traitement de votre commande. Votre
+            demande est bien enregistrée, rien n’est perdu. Je suis là pour
+            régler ce genre de problème et faire en sorte que vous receviez
+            votre carte cadeau au plus vite.
           </p>
 
           <div className="payment-success__panel payment-success__panel--error">
             <p>
-              Contactez-moi par email pour recevoir votre carte cadeau au plus
-              vite :
+              Merci de me contacter afin que je puisse corriger la situation
+              rapidement. Précisez dans votre message votre nom et la date
+              approximative de votre commande.
             </p>
             <a
               href="mailto:massagerecu@gmail.com"

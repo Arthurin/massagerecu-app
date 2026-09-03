@@ -1,8 +1,8 @@
 "use client";
 
 import type { Ref } from "react";
-import { useEffect, useState, FormEvent, useRef } from "react";
-import { MassageOption, CarteCadeauFormData } from "./types";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { CarteCadeauFormData, MassageOption } from "./types";
 
 interface Props {
   massage: MassageOption;
@@ -17,94 +17,125 @@ export default function CarteCadeauForm({
   initialData,
   formRef,
 }: Props) {
+  const [recipientFirstName, setRecipientFirstName] = useState(
+    initialData?.recipientFirstName ?? "",
+  );
   const [recipientName, setRecipientName] = useState(
     initialData?.recipientName ?? "",
   );
   const [message, setMessage] = useState(initialData?.message ?? "");
   const [quantity, setQuantity] = useState(initialData?.quantity ?? 1);
-  const [isIncorrect, setIsIncorrect] = useState<boolean>(false);
-  const recipientInputRef = useRef<HTMLInputElement | null>(null);
+  const [isIncorrect, setIsIncorrect] = useState(false);
+  const recipientFirstNameRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (!initialData) {
-      setRecipientName("");
-      setMessage("");
-      setQuantity(1);
-      return;
-    }
-
-    setRecipientName(initialData.recipientName ?? "");
-    setMessage(initialData.message ?? "");
-    setQuantity(initialData.quantity ?? 1);
+    setRecipientFirstName(initialData?.recipientFirstName ?? "");
+    setRecipientName(initialData?.recipientName ?? "");
+    setMessage(initialData?.message ?? "");
+    setQuantity(initialData?.quantity ?? 1);
   }, [initialData]);
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
 
-    if (!recipientName.trim()) {
+    if (!recipientFirstName.trim() || !recipientName.trim()) {
       setIsIncorrect(true);
-      recipientInputRef.current?.focus();
+      recipientFirstNameRef.current?.focus();
       return;
     }
 
     setIsIncorrect(false);
     onSubmit({
-      recipientName,
-      message: message.trim() || "",
+      recipientFirstName: recipientFirstName.trim(),
+      recipientName: recipientName.trim(),
+      message: message.trim(),
       quantity,
     });
   };
 
   return (
     <form ref={formRef} onSubmit={handleSubmit}>
-      {/* 🧾 Titre produit */}
       <h3 className="pb-4 text-center">
         {quantity > 1 ? `${quantity} x ` : ""}
         {massage.title}
       </h3>
-      {/* 🔢 Quantité */}
+
       <div className="margin-input">
-        <label className="form-label">Quantité</label>
+        <label className="form-label" htmlFor="giftcard-quantity">
+          Quantité
+        </label>
         <select
+          id="giftcard-quantity"
           value={quantity}
-          onChange={(e) => setQuantity(Number(e.target.value))}
+          onChange={(event) => setQuantity(Number(event.target.value))}
           className="form-select"
         >
-          {[1, 2, 3, 4, 5].map((q) => (
-            <option key={q} value={q}>
-              {q}
+          {[1, 2, 3, 4, 5].map((value) => (
+            <option key={value} value={value}>
+              {value}
             </option>
           ))}
         </select>
       </div>
 
-      {/* 🎁 Bénéficiaire */}
-      <div className="margin-input ">
+      <div className="margin-input">
         <label className="form-label">Pour</label>
-        <input
-          type="text"
-          ref={recipientInputRef}
-          value={recipientName}
-          onChange={(e) => {
-            const nextValue = e.target.value;
-            setRecipientName(nextValue);
-            if (isIncorrect && nextValue.trim()) {
-              setIsIncorrect(false);
-            }
-          }}
-          className={`form-control ${isIncorrect ? "form-input--error" : ""}`}
-          placeholder="Prénom + Nom"
-          aria-invalid={isIncorrect}
-          aria-describedby={isIncorrect ? "recipient-name-error" : undefined}
-        />
+        <div className="row g-2">
+          <div className="col-sm-6">
+            <input
+              type="text"
+              ref={recipientFirstNameRef}
+              value={recipientFirstName}
+              onChange={(event) => {
+                setRecipientFirstName(event.target.value);
+                if (
+                  isIncorrect &&
+                  event.target.value.trim() &&
+                  recipientName.trim()
+                ) {
+                  setIsIncorrect(false);
+                }
+              }}
+              className={`form-control ${isIncorrect ? "form-input--error" : ""}`}
+              placeholder="Prénom"
+              aria-label="Prénom du bénéficiaire"
+              aria-invalid={isIncorrect}
+              aria-describedby={
+                isIncorrect ? "recipient-name-error" : undefined
+              }
+            />
+          </div>
+          <div className="col-sm-6">
+            <input
+              type="text"
+              value={recipientName}
+              onChange={(event) => {
+                setRecipientName(event.target.value);
+                if (
+                  isIncorrect &&
+                  event.target.value.trim() &&
+                  recipientFirstName.trim()
+                ) {
+                  setIsIncorrect(false);
+                }
+              }}
+              className={`form-control ${isIncorrect ? "form-input--error" : ""}`}
+              placeholder="Nom"
+              aria-label="Nom du bénéficiaire"
+              aria-invalid={isIncorrect}
+              aria-describedby={
+                isIncorrect ? "recipient-name-error" : undefined
+              }
+            />
+          </div>
+        </div>
         {isIncorrect && (
           <p id="recipient-name-error" className="form-error-text">
-            Ce champ est incomplet.
+            Le prénom et le nom sont obligatoires.
           </p>
         )}
       </div>
 
-      {/* ✍️ Message */}
       <div>
         <div className="form-label-row">
           <label className="form-label" htmlFor="carte-cadeau-message">
@@ -117,7 +148,7 @@ export default function CarteCadeauForm({
         <textarea
           id="carte-cadeau-message"
           value={message}
-          onChange={(e) => setMessage(e.target.value)}
+          onChange={(event) => setMessage(event.target.value)}
           className="form-control"
           rows={3}
           maxLength={250}
@@ -126,7 +157,6 @@ export default function CarteCadeauForm({
         />
       </div>
 
-      {/* ➡️ CTA */}
       <div className="pt-4">
         <button type="submit" className="w-100 btn btn-secondary btn-lg">
           Continuer

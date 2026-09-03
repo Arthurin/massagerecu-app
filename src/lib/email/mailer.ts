@@ -56,15 +56,19 @@ export async function sendMail({
 
   try {
     const result = await transporter.sendMail(mailOptions);
+    const normalizedSubject = sanitizeText(subject);
+    const normalizedTo = sanitizeText(to);
+
     logger.audit({
       event: "mail.sent",
       message: "Email sent",
+      dedupeKey: `mail.sent|${normalizedTo}|${normalizedSubject}|${result.messageId}`,
       context: {
-        to,
-        messageId: result.messageId,
+        to: normalizedTo,
+        subject: normalizedSubject,
       },
     });
-    return result;
+    return;
   } catch (error) {
     logger.error({
       event: "mail.send_failed",

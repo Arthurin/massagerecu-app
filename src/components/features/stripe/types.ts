@@ -4,6 +4,7 @@ import { CarteCadeauFormData, MassageOption } from "../carte-cadeau/types";
 
 export interface StripeMetaData {
   checkoutData: {
+    recipientFirstName: string;
     recipientName: string;
     message: string;
     massagePriceId: string;

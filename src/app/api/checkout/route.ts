@@ -22,6 +22,7 @@ export async function POST(req: Request) {
     const { checkoutData } = body;
 
     const metadata = exportToStripeMetadata({
+      recipientFirstName: sanitizeText(checkoutData.recipientFirstName),
       recipientName: sanitizeText(checkoutData.recipientName),
       message: sanitizeText(checkoutData.message),
       quantity: checkoutData.quantity.toString(),
@@ -33,9 +34,16 @@ export async function POST(req: Request) {
      * ---------------------------------- */
     let amount = 0;
 
-    if (!checkoutData.massagePriceId || !checkoutData.quantity) {
+    if (
+      !checkoutData.massagePriceId ||
+      !checkoutData.quantity ||
+      !checkoutData.recipientFirstName?.trim() ||
+      !checkoutData.recipientName?.trim()
+    ) {
       return NextResponse.json(
-        { error: "commande invalide, prix/quantité manquante" },
+        {
+          error: "Commande invalide : prénom, nom, prix ou quantité manquant.",
+        },
         { status: 400 },
       );
     }
@@ -70,6 +78,7 @@ export async function POST(req: Request) {
      * 3️⃣ Création du PaymentIntent
      * ---------------------------------- */
     const idempotencyKey = createCheckoutIdempotencyKey({
+      recipientFirstName: checkoutData.recipientFirstName,
       recipientName: checkoutData.recipientName,
       massagePriceId: checkoutData.massagePriceId,
       quantity: checkoutData.quantity,
