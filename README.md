@@ -282,27 +282,21 @@ git fetch origin
 git rebase origin/main
 ```
 
-### Ajouter un tag
+### Pour publier en préprod
 
-Via GitHub : Release -> Create new release -> choisir le tag et `main`.
+Il faut donc se placer sur la branche preprod, puis fusionner ma feature (ex: feat-declaration) dans preprod (Branch → Merge into current branch). Penser à push à chaque étape.
 
-Ou en ligne de commande :
+### Pour publier en prod
 
-```bash
-git checkout main
-git pull origin main
-git tag -a v1.2.0 -m "Release v1.2.0"
-git push origin v1.2.0
-```
+Dans github, onglet Pull requests
+il faut que la branche (compare)preprod aille dans (base:main)
 
-Vérifications utiles :
+- une fois que les tests automatisés sont validés par github il suffit d’approuver la pull request pour
+  la merge. Vercel devrait deployer automatiquement en production.
 
-```bash
-git tag --list
-git show v1.2.0
-```
+### Après la publication en prod, création du tag de version
 
-### Règles SemVer
+Pour avoir un suivi de version propre, je vais dans l’onglet Code de github > releases > new release, je fais un nouveau tag et je génère la release note avec toutes les dernières pull request qui ont été faite depuis la dernière fois.
 
 Étant donné un numéro `MAJEUR.MINEUR.CORRECTIF` :
 
