@@ -266,6 +266,14 @@ Amélioration prévue :
 
 - Mettre à jour et utiliser `StripeErrorBoundary`
 
+## Comment faire une mise en prod en partant d’une bdd vide
+
+- lancer le script schema.sql, éventuellement modifier les valeurs pour que ça corresponde aux noms des massages que l’on souhaite.
+- renseigner dans facture_counter la bonne valeur de la dernière facture renseignée dans mon ancien système de facturation
+- renseigner dans la table massage_catalogue les ids stripe pour les achats des cartes cadeaux
+- dans app setting le champ "calendar_description_ignore_prefix" doit contenir, pour fonctionner avec cal.com, la valeur "Quoi:"
+- eventuellement tester l’achat d’une giftcard qui coûte 1 euro, pour cela il faut l’ajouter dans la base (avec l’id correspondant sur stripe)
+
 ## Git
 
 ### Bonnes pratiques Git
@@ -282,27 +290,21 @@ git fetch origin
 git rebase origin/main
 ```
 
-### Ajouter un tag
+### Pour publier en préprod
 
-Via GitHub : Release -> Create new release -> choisir le tag et `main`.
+Il faut donc se placer sur la branche preprod, puis fusionner ma feature (ex: feat-declaration) dans preprod (Branch → Merge into current branch). Penser à push à chaque étape.
 
-Ou en ligne de commande :
+### Pour publier en prod
 
-```bash
-git checkout main
-git pull origin main
-git tag -a v1.2.0 -m "Release v1.2.0"
-git push origin v1.2.0
-```
+Dans github, onglet Pull requests
+il faut que la branche (compare)preprod aille dans (base:main)
 
-Vérifications utiles :
+- une fois que les tests automatisés sont validés par github il suffit d’approuver la pull request pour
+  la merge. Vercel devrait deployer automatiquement en production.
 
-```bash
-git tag --list
-git show v1.2.0
-```
+### Après la publication en prod, création du tag de version
 
-### Règles SemVer
+Pour avoir un suivi de version propre, je vais dans l’onglet Code de github > releases > new release, je fais un nouveau tag et je génère la release note avec toutes les dernières pull request qui ont été faite depuis la dernière fois.
 
 Étant donné un numéro `MAJEUR.MINEUR.CORRECTIF` :
 
