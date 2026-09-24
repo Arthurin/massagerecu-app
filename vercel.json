@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/purge-logs",
       "schedule": "17 3 * * *"
+    },
+    {
+      "path": "/api/cron/calendar-massages-sync",
+      "schedule": "0 5 * * *"
     }
   ]
 }
