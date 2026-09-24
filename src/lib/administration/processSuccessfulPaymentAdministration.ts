@@ -90,7 +90,7 @@ function buildInvoiceFileName(
   numeroFactureFormate: string,
   clientNom: string,
 ): string {
-  return `Facture_${numeroFactureFormate}_Massage_Recu_${toSafeFileToken(clientNom)}.pdf`;
+  return `${numeroFactureFormate}_Massage_Recu_${toSafeFileToken(clientNom)}.pdf`;
 }
 
 async function reserveNumeroFacture({
