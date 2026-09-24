@@ -266,6 +266,14 @@ Amélioration prévue :
 
 - Mettre à jour et utiliser `StripeErrorBoundary`
 
+## Comment faire une mise en prod en partant d’une bdd vide
+
+- lancer le script schema.sql, éventuellement modifier les valeurs pour que ça corresponde aux noms des massages que l’on souhaite.
+- renseigner dans facture_counter la bonne valeur de la dernière facture renseignée dans mon ancien système de facturation
+- renseigner dans la table massage_catalogue les ids stripe pour les achats des cartes cadeaux
+- dans app setting le champ "calendar_description_ignore_prefix" doit contenir, pour fonctionner avec cal.com, la valeur "Quoi:"
+- eventuellement tester l’achat d’une giftcard qui coûte 1 euro, pour cela il faut l’ajouter dans la base (avec l’id correspondant sur stripe)
+
 ## Git
 
 ### Bonnes pratiques Git
