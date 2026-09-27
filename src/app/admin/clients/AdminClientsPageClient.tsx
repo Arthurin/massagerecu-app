@@ -66,7 +66,12 @@ type KnownClientRelation = {
 
 type ManagementAction =
   | { kind: "merge" }
-  | { kind: "giftcard"; giftcardId: string; role: "buyer" | "recipient" }
+  | {
+      kind: "giftcard";
+      giftcardId: string;
+      role: "buyer" | "recipient";
+      isUnlinked?: boolean;
+    }
   | { kind: "massage"; ingestionId: number };
 
 type ClientMergePreview = {
@@ -571,7 +576,14 @@ export default function AdminClientsPageClient() {
 
         const seen = new Set<number>();
         const nextResults = (data.results ?? []).filter((item) => {
-          if (item.id === selectedClientId || seen.has(item.id)) return false;
+          if (
+            ((managementAction.kind !== "giftcard" ||
+              !managementAction.isUnlinked) &&
+              item.id === selectedClientId) ||
+            seen.has(item.id)
+          ) {
+            return false;
+          }
           seen.add(item.id);
           return true;
         });
@@ -721,6 +733,7 @@ export default function AdminClientsPageClient() {
   function getManagementActionLabel(action: ManagementAction): string {
     if (action.kind === "merge") return "Fusionner cette fiche";
     if (action.kind === "massage") return "Réattribuer cette réservation";
+    if (action.isUnlinked) return "Attribuer à une fiche client";
     return action.role === "buyer"
       ? "Réattribuer l'acheteur"
       : "Réattribuer le bénéficiaire";
@@ -759,7 +772,9 @@ export default function AdminClientsPageClient() {
         endpoint = `/api/admin/clients/${selectedClientId}/merge`;
         body = { ...body, note: mergeNote };
       } else if (managementAction.kind === "giftcard") {
-        endpoint = `/api/admin/clients/${selectedClientId}/giftcards/${encodeURIComponent(managementAction.giftcardId)}/reassign`;
+        endpoint = managementAction.isUnlinked
+          ? `/api/admin/giftcards/${encodeURIComponent(managementAction.giftcardId)}/assign`
+          : `/api/admin/clients/${selectedClientId}/giftcards/${encodeURIComponent(managementAction.giftcardId)}/reassign`;
         body = { ...body, role: managementAction.role };
       } else {
         endpoint = `/api/admin/clients/${selectedClientId}/massages/${managementAction.ingestionId}/reassign`;
@@ -1351,6 +1366,22 @@ export default function AdminClientsPageClient() {
                             giftcard.buyerFirstName,
                             giftcard.buyerName,
                           ) || "Inconnu"}
+                          {!giftcard.buyerClientId && (
+                            <button
+                              type="button"
+                              className={styles.inlineActionButton}
+                              onClick={() =>
+                                openManagementAction({
+                                  kind: "giftcard",
+                                  giftcardId: giftcard.id,
+                                  role: "buyer",
+                                  isUnlinked: true,
+                                })
+                              }
+                            >
+                              Attribuer à une fiche client
+                            </button>
+                          )}
                         </p>
                       )}
                       {!giftcard.isRecipient && (
@@ -1360,6 +1391,22 @@ export default function AdminClientsPageClient() {
                             giftcard.recipientFirstName,
                             giftcard.recipientName,
                           ) || "Inconnu"}
+                          {!giftcard.recipientClientId && (
+                            <button
+                              type="button"
+                              className={styles.inlineActionButton}
+                              onClick={() =>
+                                openManagementAction({
+                                  kind: "giftcard",
+                                  giftcardId: giftcard.id,
+                                  role: "recipient",
+                                  isUnlinked: true,
+                                })
+                              }
+                            >
+                              Attribuer à une fiche client
+                            </button>
+                          )}
                         </p>
                       )}
                       {giftcard.message && (

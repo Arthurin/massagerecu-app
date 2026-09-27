@@ -108,6 +108,7 @@ Fichier principal : `src/app/admin/clients/page.tsx`
 - Les anciens noms utiles doivent être conservés dans `client_name_aliases` sur la fiche active afin que les prochaines résolutions automatiques retrouvent le bon client.
 - Les fusions et réattributions passent par `src/lib/db/clientManagement.ts`. Elles doivent rester transactionnelles, verrouiller les fiches et références concernées, mettre à jour toutes les clés relationnelles et créer une trace dans les tables d'audit dédiées.
 - Une réattribution ponctuelle ne modifie que la clé sélectionnée. Si elle concerne l'acheteur d'une carte cadeau ou une réservation, réaligner `livre_recettes.client_id` seulement lorsque la facture est vide ou désigne la même fiche source ; ne jamais écraser une troisième fiche.
+- L'attribution manuelle d'un rôle de carte cadeau non lié passe par `assignUnlinkedGiftcardClientReference`. Elle doit échouer si ce rôle a déjà été lié entre-temps et ne peut rattacher la facture de l'acheteur que si celle-ci ne désigne aucune fiche.
 
 ## Stripe et liens métier
 

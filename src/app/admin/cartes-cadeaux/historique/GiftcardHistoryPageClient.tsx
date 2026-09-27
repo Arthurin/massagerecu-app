@@ -16,7 +16,7 @@ type ClientSearchItem = {
 type ReassignmentAction = {
   giftcardId: string;
   role: "buyer" | "recipient";
-  sourceClientId: number;
+  sourceClientId: number | null;
 };
 
 type GiftcardHistoryPageClientProps = {
@@ -151,7 +151,8 @@ export default function GiftcardHistoryPageClient({
         setTargetResults(
           (data.results ?? []).filter((item) => {
             if (
-              item.id === reassignmentAction.sourceClientId ||
+              (reassignmentAction.sourceClientId !== null &&
+                item.id === reassignmentAction.sourceClientId) ||
               seen.has(item.id)
             ) {
               return false;
@@ -183,8 +184,6 @@ export default function GiftcardHistoryPageClient({
   ) {
     const sourceClientId =
       role === "buyer" ? giftcard.buyerClientId : giftcard.recipientClientId;
-    if (!sourceClientId) return;
-
     setReassignmentAction({
       giftcardId: giftcard.id,
       role,
@@ -232,17 +231,17 @@ export default function GiftcardHistoryPageClient({
       setActionMessage(null);
       setSuccessMessage(null);
 
-      const response = await fetch(
-        `/api/admin/clients/${reassignmentAction.sourceClientId}/giftcards/${encodeURIComponent(reassignmentAction.giftcardId)}/reassign`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            targetClientId: targetClient.id,
-            role: reassignmentAction.role,
-          }),
-        },
-      );
+      const endpoint = reassignmentAction.sourceClientId
+        ? `/api/admin/clients/${reassignmentAction.sourceClientId}/giftcards/${encodeURIComponent(reassignmentAction.giftcardId)}/reassign`
+        : `/api/admin/giftcards/${encodeURIComponent(reassignmentAction.giftcardId)}/assign`;
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetClientId: targetClient.id,
+          role: reassignmentAction.role,
+        }),
+      });
       const data = (await response.json()) as {
         ok: boolean;
         error?: string;
@@ -255,7 +254,9 @@ export default function GiftcardHistoryPageClient({
       const roleLabel =
         reassignmentAction.role === "buyer" ? "L'acheteur" : "Le bénéficiaire";
       setSuccessMessage(
-        `${roleLabel} a été réattribué·e à ${targetClient.nomComplet}.${formatInvoiceMessage(
+        `${roleLabel} a été ${
+          reassignmentAction.sourceClientId ? "réattribué" : "attribué"
+        } à ${targetClient.nomComplet}.${formatInvoiceMessage(
           data.result?.invoiceClientStatus,
         )}`,
       );
@@ -295,7 +296,7 @@ export default function GiftcardHistoryPageClient({
         {reassignmentAction && selectedGiftcard && (
           <section className={styles.reassignmentPanel}>
             <h2>
-              Réattribuer{" "}
+              {reassignmentAction.sourceClientId ? "Réattribuer" : "Attribuer"}{" "}
               {reassignmentAction.role === "buyer"
                 ? "l'acheteur"
                 : "le bénéficiaire"}
@@ -436,19 +437,15 @@ export default function GiftcardHistoryPageClient({
                     ) : (
                       buyerName
                     )}
-                    {giftcard.buyerClientId ? (
-                      <button
-                        type="button"
-                        className={styles.inlineButton}
-                        onClick={() => openReassignment(giftcard, "buyer")}
-                      >
-                        Réattribuer l&apos;acheteur
-                      </button>
-                    ) : (
-                      <span className={styles.unlinkedHint}>
-                        Fiche client non liée
-                      </span>
-                    )}
+                    <button
+                      type="button"
+                      className={styles.inlineButton}
+                      onClick={() => openReassignment(giftcard, "buyer")}
+                    >
+                      {giftcard.buyerClientId
+                        ? "Réattribuer l'acheteur"
+                        : "Attribuer à une fiche client"}
+                    </button>
                   </p>
                   <p>
                     <strong>Bénéficiaire :</strong>{" "}
@@ -463,19 +460,15 @@ export default function GiftcardHistoryPageClient({
                     ) : (
                       recipientName
                     )}
-                    {giftcard.recipientClientId ? (
-                      <button
-                        type="button"
-                        className={styles.inlineButton}
-                        onClick={() => openReassignment(giftcard, "recipient")}
-                      >
-                        Réattribuer le bénéficiaire
-                      </button>
-                    ) : (
-                      <span className={styles.unlinkedHint}>
-                        Fiche client non liée
-                      </span>
-                    )}
+                    <button
+                      type="button"
+                      className={styles.inlineButton}
+                      onClick={() => openReassignment(giftcard, "recipient")}
+                    >
+                      {giftcard.recipientClientId
+                        ? "Réattribuer le bénéficiaire"
+                        : "Attribuer à une fiche client"}
+                    </button>
                   </p>
                   <p
                     className={
