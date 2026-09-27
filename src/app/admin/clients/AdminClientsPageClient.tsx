@@ -839,117 +839,123 @@ export default function AdminClientsPageClient() {
 
   return (
     <main className={styles.page}>
-      <section className={styles.searchPanel}>
-        <h1 className={styles.title}>Recherche client</h1>
-        <button
-          type="button"
-          className={styles.secondaryButton}
-          onClick={() => {
-            setIsCreateClientFormOpen((current) => !current);
-            setCreateClientMessage(null);
-            setCreateClientState("idle");
-          }}
-        >
-          Créer un nouveau client
-        </button>
+      <div className={styles.sidebar}>
+        <section className={styles.createPanel}>
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            onClick={() => {
+              setIsCreateClientFormOpen((current) => !current);
+              setCreateClientMessage(null);
+              setCreateClientState("idle");
+            }}
+          >
+            Créer un nouveau client
+          </button>
 
-        {isCreateClientFormOpen && (
-          <form className={styles.createClientForm} onSubmit={onCreateClient}>
-            <label className={styles.label} htmlFor="new-client-first-name">
-              Prénom
-            </label>
-            <input
-              id="new-client-first-name"
-              className={styles.searchInput}
-              type="text"
-              autoComplete="given-name"
-              value={newClientFirstName}
-              onChange={(event) => setNewClientFirstName(event.target.value)}
-              required
-            />
-            <label className={styles.label} htmlFor="new-client-last-name">
-              Nom
-            </label>
-            <input
-              id="new-client-last-name"
-              className={styles.searchInput}
-              type="text"
-              autoComplete="family-name"
-              value={newClientLastName}
-              onChange={(event) => setNewClientLastName(event.target.value)}
-              required
-            />
-            <div className={styles.notesActions}>
-              <button
-                type="submit"
-                className={styles.saveButton}
-                disabled={createClientState === "submitting"}
-              >
-                {createClientState === "submitting"
-                  ? "Création en cours..."
-                  : "Créer le client"}
-              </button>
-              {createClientMessage && (
-                <span className={styles.errorInline}>
-                  {createClientMessage}
-                </span>
-              )}
-            </div>
-          </form>
-        )}
-
-        <input
-          id="client-search"
-          className={styles.searchInput}
-          type="search"
-          inputMode="search"
-          autoComplete="off"
-          placeholder="Ex: Agnès Varda ou 260422.2"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-
-        {searchLoading && <p className={styles.info}>Recherche en cours...</p>}
-        {searchError && <p className={styles.error}>{searchError}</p>}
-
-        {!searchLoading &&
-          normalizedQuery &&
-          results.length === 0 &&
-          !searchError && <p className={styles.info}>Aucun résultat.</p>}
-
-        <div className={styles.resultsList}>
-          {results.map((item, index) => {
-            const selected = item.id === selectedClientId;
-            return (
-              <button
-                key={`${item.id}-${item.searchKind ?? "name"}-${item.matchedGiftcardId ?? "none"}-${index}`}
-                type="button"
-                className={`${styles.resultButton} ${
-                  selected ? styles.resultButtonSelected : ""
-                }`}
-                onClick={() => {
-                  setSelectedClientId(item.id);
-                  const nextGiftcardId =
-                    item.searchKind === "giftcard" && item.matchedGiftcardId
-                      ? item.matchedGiftcardId
-                      : null;
-                  setHighlightedGiftcardId(nextGiftcardId);
-                  updateClientUrl(item.id, nextGiftcardId);
-                }}
-              >
-                <span className={styles.resultName}>{item.nomComplet}</span>
-                {item.searchKind === "giftcard" && item.matchedGiftcardId ? (
-                  <span className={styles.resultMeta}>
-                    Carte #{item.matchedGiftcardId} - ID #{item.id}
+          {isCreateClientFormOpen && (
+            <form className={styles.createClientForm} onSubmit={onCreateClient}>
+              <label className={styles.label} htmlFor="new-client-first-name">
+                Prénom
+              </label>
+              <input
+                id="new-client-first-name"
+                className={styles.searchInput}
+                type="text"
+                autoComplete="given-name"
+                value={newClientFirstName}
+                onChange={(event) => setNewClientFirstName(event.target.value)}
+                required
+              />
+              <label className={styles.label} htmlFor="new-client-last-name">
+                Nom
+              </label>
+              <input
+                id="new-client-last-name"
+                className={styles.searchInput}
+                type="text"
+                autoComplete="family-name"
+                value={newClientLastName}
+                onChange={(event) => setNewClientLastName(event.target.value)}
+                required
+              />
+              <div className={styles.notesActions}>
+                <button
+                  type="submit"
+                  className={styles.saveButton}
+                  disabled={createClientState === "submitting"}
+                >
+                  {createClientState === "submitting"
+                    ? "Création en cours..."
+                    : "Créer le client"}
+                </button>
+                {createClientMessage && (
+                  <span className={styles.errorInline}>
+                    {createClientMessage}
                   </span>
-                ) : (
-                  <span className={styles.resultMeta}>ID #{item.id}</span>
                 )}
-              </button>
-            );
-          })}
-        </div>
-      </section>
+              </div>
+            </form>
+          )}
+        </section>
+
+        <section className={styles.searchPanel}>
+          <h1 className={styles.title}>Recherche client</h1>
+          <input
+            id="client-search"
+            className={styles.searchInput}
+            type="search"
+            inputMode="search"
+            autoComplete="off"
+            placeholder="Ex: Agnès Varda ou 260422.2"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+
+          {searchLoading && (
+            <p className={styles.info}>Recherche en cours...</p>
+          )}
+          {searchError && <p className={styles.error}>{searchError}</p>}
+
+          {!searchLoading &&
+            normalizedQuery &&
+            results.length === 0 &&
+            !searchError && <p className={styles.info}>Aucun résultat.</p>}
+
+          <div className={styles.resultsList}>
+            {results.map((item, index) => {
+              const selected = item.id === selectedClientId;
+              return (
+                <button
+                  key={`${item.id}-${item.searchKind ?? "name"}-${item.matchedGiftcardId ?? "none"}-${index}`}
+                  type="button"
+                  className={`${styles.resultButton} ${
+                    selected ? styles.resultButtonSelected : ""
+                  }`}
+                  onClick={() => {
+                    setSelectedClientId(item.id);
+                    const nextGiftcardId =
+                      item.searchKind === "giftcard" && item.matchedGiftcardId
+                        ? item.matchedGiftcardId
+                        : null;
+                    setHighlightedGiftcardId(nextGiftcardId);
+                    updateClientUrl(item.id, nextGiftcardId);
+                  }}
+                >
+                  <span className={styles.resultName}>{item.nomComplet}</span>
+                  {item.searchKind === "giftcard" && item.matchedGiftcardId ? (
+                    <span className={styles.resultMeta}>
+                      Carte #{item.matchedGiftcardId} - ID #{item.id}
+                    </span>
+                  ) : (
+                    <span className={styles.resultMeta}>ID #{item.id}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      </div>
 
       <section className={styles.profilePanel}>
         {!selectedClientId && (
