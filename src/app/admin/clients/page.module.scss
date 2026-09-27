@@ -339,6 +339,21 @@
   padding: 0.75rem;
 }
 
+.itemCardGiftcardUnused {
+  border-color: #c8dec7;
+  background: #f2faf1;
+}
+
+.itemCardGiftcardPartiallyConsumed {
+  border-color: #ead2ac;
+  background: #fff8ed;
+}
+
+.itemCardGiftcardConsumed {
+  border-color: #e5c5c2;
+  background: #fff5f4;
+}
+
 .itemCardRegularMassage {
   border-color: #e4ddcf;
   background: #ffffff;
@@ -357,6 +372,11 @@
     0 0 0 2px rgba(77, 120, 201, 0.22),
     0 14px 28px rgba(77, 120, 201, 0.16);
   transform: translateY(-1px);
+}
+
+.expirationExpired {
+  color: #a2262a;
+  font-weight: 600;
 }
 
 .itemCard p {

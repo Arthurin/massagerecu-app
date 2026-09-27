@@ -103,6 +103,22 @@ function formatEur(value: number): string {
   return `${EURO_FORMATTER.format(value)} €`;
 }
 
+function isGiftcardExpiredWithBalance(
+  dateExpiration: string,
+  amountLeft: number,
+): boolean {
+  if (amountLeft <= 0) return false;
+
+  const expirationDate = new Date(`${dateExpiration}T12:00:00`);
+  if (Number.isNaN(expirationDate.getTime())) return false;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  expirationDate.setHours(0, 0, 0, 0);
+
+  return expirationDate < today;
+}
+
 function parsePositiveInt(value: string | null): number | null {
   if (!value) return null;
   const parsed = Number(value);
@@ -1234,122 +1250,141 @@ export default function AdminClientsPageClient() {
                 <p className={styles.info}>Aucune carte cadeau liée.</p>
               )}
               <div className={styles.stack}>
-                {profile.giftcards.map((giftcard) => (
-                  <article
-                    key={giftcard.id}
-                    className={`${styles.itemCard} ${
-                      highlightedGiftcardId === giftcard.id
-                        ? styles.itemCardHighlighted
-                        : ""
-                    }`}
-                  >
-                    <div className={styles.roleBadges}>
-                      {giftcard.isBuyer && (
-                        <span
-                          className={`${styles.roleBadge} ${styles.roleBadgeBuyer}`}
-                        >
-                          Acheteur
-                        </span>
-                      )}
-                      {giftcard.isRecipient && (
-                        <span
-                          className={`${styles.roleBadge} ${styles.roleBadgeRecipient}`}
-                        >
-                          Bénéficiaire
-                        </span>
-                      )}
-                    </div>
-                    <p>
-                      <strong>CC {giftcard.id} :</strong> {giftcard.quantity} x{" "}
-                      {giftcard.title}
-                    </p>
-                    <p>
-                      <strong>Expire le :</strong>{" "}
-                      {formatDate(giftcard.dateExpiration)}
-                    </p>
-                    <p>
-                      <strong>Montant consommé :</strong>{" "}
-                      {formatGiftcardAmount(
-                        giftcard.montantConsomme,
-                        giftcard.montantTotal,
-                      )}
-                    </p>
-                    {giftcard.massagesRealises.length > 0 && (
+                {profile.giftcards.map((giftcard) => {
+                  const giftcardStatusClass =
+                    giftcard.amountLeft <= 0
+                      ? styles.itemCardGiftcardConsumed
+                      : giftcard.montantConsomme <= 0
+                        ? styles.itemCardGiftcardUnused
+                        : styles.itemCardGiftcardPartiallyConsumed;
+                  const hasExpiredBalance = isGiftcardExpiredWithBalance(
+                    giftcard.dateExpiration,
+                    giftcard.amountLeft,
+                  );
+
+                  return (
+                    <article
+                      key={giftcard.id}
+                      className={`${styles.itemCard} ${giftcardStatusClass} ${
+                        highlightedGiftcardId === giftcard.id
+                          ? styles.itemCardHighlighted
+                          : ""
+                      }`}
+                    >
+                      <div className={styles.roleBadges}>
+                        {giftcard.isBuyer && (
+                          <span
+                            className={`${styles.roleBadge} ${styles.roleBadgeBuyer}`}
+                          >
+                            Acheteur
+                          </span>
+                        )}
+                        {giftcard.isRecipient && (
+                          <span
+                            className={`${styles.roleBadge} ${styles.roleBadgeRecipient}`}
+                          >
+                            Bénéficiaire
+                          </span>
+                        )}
+                      </div>
                       <p>
-                        <strong>Massages réalisés :</strong>{" "}
-                        {giftcard.massagesRealises
-                          .map(
-                            (usage) =>
-                              `${formatDate(usage.massageDate)} - ${formatEur(usage.montantConsomme)}`,
-                          )
-                          .join(", ")}
+                        <strong>CC {giftcard.id} :</strong> {giftcard.quantity}{" "}
+                        x {giftcard.title}
                       </p>
-                    )}
-                    <p>
-                      <strong>Reste :</strong>{" "}
-                      {formatGiftcardAmount(
-                        giftcard.amountLeft,
-                        giftcard.montantTotal,
-                      )}
-                    </p>
-                    {!giftcard.isBuyer && (
+                      <p
+                        className={
+                          hasExpiredBalance
+                            ? styles.expirationExpired
+                            : undefined
+                        }
+                      >
+                        <strong>Expire le :</strong>{" "}
+                        {formatDate(giftcard.dateExpiration)}
+                      </p>
                       <p>
-                        <strong>De la part de :</strong>{" "}
-                        {formatPersonName(
-                          giftcard.buyerFirstName,
-                          giftcard.buyerName,
-                        ) || "Inconnu"}
+                        <strong>Montant consommé :</strong>{" "}
+                        {formatGiftcardAmount(
+                          giftcard.montantConsomme,
+                          giftcard.montantTotal,
+                        )}
                       </p>
-                    )}
-                    {!giftcard.isRecipient && (
-                      <p>
-                        <strong>Pour :</strong>{" "}
-                        {formatPersonName(
-                          giftcard.recipientFirstName,
-                          giftcard.recipientName,
-                        ) || "Inconnu"}
-                      </p>
-                    )}
-                    {giftcard.message && (
-                      <p>
-                        <strong>Message de la carte cadeau :</strong>{" "}
-                        {giftcard.message}
-                      </p>
-                    )}
-                    <div className={styles.inlineActions}>
-                      {giftcard.isBuyer && (
-                        <button
-                          type="button"
-                          className={styles.inlineActionButton}
-                          onClick={() =>
-                            openManagementAction({
-                              kind: "giftcard",
-                              giftcardId: giftcard.id,
-                              role: "buyer",
-                            })
-                          }
-                        >
-                          Réattribuer l&apos;acheteur
-                        </button>
+                      {giftcard.massagesRealises.length > 0 && (
+                        <p>
+                          <strong>Massages réalisés :</strong>{" "}
+                          {giftcard.massagesRealises
+                            .map(
+                              (usage) =>
+                                `${formatDate(usage.massageDate)} - ${formatEur(usage.montantConsomme)}`,
+                            )
+                            .join(", ")}
+                        </p>
                       )}
-                      {giftcard.isRecipient && (
-                        <button
-                          type="button"
-                          className={styles.inlineActionButton}
-                          onClick={() =>
-                            openManagementAction({
-                              kind: "giftcard",
-                              giftcardId: giftcard.id,
-                              role: "recipient",
-                            })
-                          }
-                        >
-                          Réattribuer le bénéficiaire
-                        </button>
+                      <p>
+                        <strong>Reste :</strong>{" "}
+                        {formatGiftcardAmount(
+                          giftcard.amountLeft,
+                          giftcard.montantTotal,
+                        )}
+                      </p>
+                      {!giftcard.isBuyer && (
+                        <p>
+                          <strong>De la part de :</strong>{" "}
+                          {formatPersonName(
+                            giftcard.buyerFirstName,
+                            giftcard.buyerName,
+                          ) || "Inconnu"}
+                        </p>
                       )}
-                    </div>
-                  </article>
-                ))}
+                      {!giftcard.isRecipient && (
+                        <p>
+                          <strong>Pour :</strong>{" "}
+                          {formatPersonName(
+                            giftcard.recipientFirstName,
+                            giftcard.recipientName,
+                          ) || "Inconnu"}
+                        </p>
+                      )}
+                      {giftcard.message && (
+                        <p>
+                          <strong>Message de la carte cadeau :</strong>{" "}
+                          {giftcard.message}
+                        </p>
+                      )}
+                      <div className={styles.inlineActions}>
+                        {giftcard.isBuyer && (
+                          <button
+                            type="button"
+                            className={styles.inlineActionButton}
+                            onClick={() =>
+                              openManagementAction({
+                                kind: "giftcard",
+                                giftcardId: giftcard.id,
+                                role: "buyer",
+                              })
+                            }
+                          >
+                            Réattribuer l&apos;acheteur
+                          </button>
+                        )}
+                        {giftcard.isRecipient && (
+                          <button
+                            type="button"
+                            className={styles.inlineActionButton}
+                            onClick={() =>
+                              openManagementAction({
+                                kind: "giftcard",
+                                giftcardId: giftcard.id,
+                                role: "recipient",
+                              })
+                            }
+                          >
+                            Réattribuer le bénéficiaire
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             </div>
           </div>

@@ -43,6 +43,22 @@ function formatEur(value: number): string {
   return `${EURO_FORMATTER.format(value)} €`;
 }
 
+function isGiftcardExpiredWithBalance(
+  dateExpiration: string,
+  amountLeft: number,
+): boolean {
+  if (amountLeft <= 0) return false;
+
+  const expirationDate = new Date(`${dateExpiration}T12:00:00`);
+  if (Number.isNaN(expirationDate.getTime())) return false;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  expirationDate.setHours(0, 0, 0, 0);
+
+  return expirationDate < today;
+}
+
 function normalizeOptionalText(
   value: string | null | undefined,
 ): string | null {
@@ -374,9 +390,22 @@ export default function GiftcardHistoryPageClient({
                 giftcard.recipientFirstName,
                 giftcard.recipientName,
               );
+              const giftcardStatusClass =
+                giftcard.amountLeft <= 0
+                  ? styles.giftcardCardConsumed
+                  : giftcard.montantConsomme <= 0
+                    ? styles.giftcardCardUnused
+                    : styles.giftcardCardPartiallyConsumed;
+              const hasExpiredBalance = isGiftcardExpiredWithBalance(
+                giftcard.dateExpiration,
+                giftcard.amountLeft,
+              );
 
               return (
-                <article key={giftcard.id} className={styles.giftcardCard}>
+                <article
+                  key={giftcard.id}
+                  className={`${styles.giftcardCard} ${giftcardStatusClass}`}
+                >
                   <p className={styles.giftcardTitle}>
                     <strong>CC {giftcard.id} :</strong> {giftcard.quantity} x{" "}
                     {giftcard.title}
@@ -435,7 +464,11 @@ export default function GiftcardHistoryPageClient({
                       </span>
                     )}
                   </p>
-                  <p>
+                  <p
+                    className={
+                      hasExpiredBalance ? styles.expirationExpired : undefined
+                    }
+                  >
                     <strong>Expire le :</strong>{" "}
                     {formatDate(giftcard.dateExpiration)}
                   </p>

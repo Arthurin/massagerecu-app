@@ -78,6 +78,12 @@ Fichier principal : `src/app/admin/clients/page.tsx`
   - jaune orangé : badge `Acheteur`
   - vert : badge `Bénéficiaire` et badge `Utilisation d'une carte cadeau`
   - marron : boutons d'action comme `Enregistrer`
+- Couleur de fond des cartes cadeau dans les pages admin :
+  - rouge discret : montant entièrement consommé
+  - vert discret : aucun montant consommé
+  - orange discret : montant partiellement consommé
+  - si un solde reste et que la date d'expiration est antérieure à aujourd'hui, afficher toute la ligne `Expire le : ...` en rouge
+  - une carte sélectionnée conserve la mise en avant bleue, prioritaire sur sa couleur de statut
 
 ## Modèle client, relations et historique
 

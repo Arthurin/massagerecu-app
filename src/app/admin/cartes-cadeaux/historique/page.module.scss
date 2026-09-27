@@ -99,6 +99,26 @@
   background: #ffffff;
 }
 
+.giftcardCardUnused {
+  border-color: #c8dec7;
+  background: #f2faf1;
+}
+
+.giftcardCardPartiallyConsumed {
+  border-color: #ead2ac;
+  background: #fff8ed;
+}
+
+.giftcardCardConsumed {
+  border-color: #e5c5c2;
+  background: #fff5f4;
+}
+
+.expirationExpired {
+  color: #a2262a;
+  font-weight: 600;
+}
+
 .giftcardCard p {
   line-height: 1.45;
 }
