@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 import { listAdminGiftcardHistory } from "@/lib/db/adminGiftcards";
 import { createLogger } from "@/lib/logger";
 import GiftcardHistoryPageClient from "./GiftcardHistoryPageClient";
