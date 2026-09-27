@@ -12,6 +12,7 @@ export type AdminClientProfileMassage = {
   ingestionId: number;
   eventStartDate: string | null;
   eventKind: string | null;
+  giftcardId: string | null;
   massageDurationRaw: string | null;
   massageTitle: string | null;
   eventNotes: string | null;
@@ -314,6 +315,7 @@ export async function getAdminClientProfileById(
     ingestionId: unknown;
     eventStartDate: string | null;
     eventKind: string | null;
+    giftcardId: string | null;
     massageDurationRaw: string | null;
     massageTitle: string | null;
     eventNotes: string | null;
@@ -323,6 +325,7 @@ export async function getAdminClientProfileById(
       id AS "ingestionId",
       event_start_date::text AS "eventStartDate",
       event_kind AS "eventKind",
+      giftcard_id AS "giftcardId",
       massage_duration_raw AS "massageDurationRaw",
       massage_title AS "massageTitle",
       event_notes AS "eventNotes"
@@ -440,6 +443,7 @@ export async function getAdminClientProfileById(
       ingestionId: toPositiveInt(row.ingestionId, "ingestionId"),
       eventStartDate: row.eventStartDate,
       eventKind: row.eventKind,
+      giftcardId: row.giftcardId,
       massageDurationRaw: row.massageDurationRaw,
       massageTitle: row.massageTitle,
       eventNotes: normalizeOptionalNotes(row.eventNotes),

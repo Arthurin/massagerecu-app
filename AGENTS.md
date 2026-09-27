@@ -72,17 +72,18 @@ Fichier principal : `src/app/admin/clients/page.tsx`
   - `Cadeaux offerts à : ...`
 - Les noms liés à un client existant peuvent pointer vers `/admin/clients?clientId=<id>` dans un nouvel onglet.
 - Dans les cartes cadeau de la fiche admin, afficher le rôle (`Acheteur`, `Bénéficiaire`, ou les deux) comme première information.
-- Dans l'historique des massages, `Utilisation d'une carte cadeau` ne s'affiche que pour les massages payés par carte cadeau, en première information, avec une présentation visuellement distincte du reste des massages.
+- Dans l'historique des massages, `Utilisation CC <id_carte>` ne s'affiche que pour les massages payés par carte cadeau, en première information. Le bloc conserve l'apparence neutre des massages ordinaires.
 - Palette métier pour l'admin clients :
   - bleu : éléments sélectionnés (client sélectionné, carte cadeau mise en avant)
   - jaune orangé : badge `Acheteur`
-  - vert : badge `Bénéficiaire` et badge `Utilisation d'une carte cadeau`
+  - vert : badge `Bénéficiaire` et badge `Utilisation CC <id_carte>`
   - marron : boutons d'action comme `Enregistrer`
 - Couleur de fond des cartes cadeau dans les pages admin :
   - rouge discret : montant entièrement consommé
   - vert discret : aucun montant consommé
   - orange discret : montant partiellement consommé
   - si un solde reste et que la date d'expiration est antérieure à aujourd'hui, afficher toute la ligne `Expire le : ...` en rouge
+  - si un solde reste et que la date d'expiration n'est pas dépassée, afficher toute la ligne `Expire le : ...` en vert
   - une carte sélectionnée conserve la mise en avant bleue, prioritaire sur sa couleur de statut
 
 ## Modèle client, relations et historique

@@ -119,6 +119,26 @@
   font-weight: 600;
 }
 
+.expirationValid {
+  color: #1d6b3b;
+  font-weight: 600;
+}
+
+.giftcardAmountUnused {
+  color: #1d6b3b;
+  font-weight: 650;
+}
+
+.giftcardAmountPartiallyConsumed {
+  color: #945b08;
+  font-weight: 650;
+}
+
+.giftcardAmountConsumed {
+  color: #a2262a;
+  font-weight: 650;
+}
+
 .giftcardCard p {
   line-height: 1.45;
 }

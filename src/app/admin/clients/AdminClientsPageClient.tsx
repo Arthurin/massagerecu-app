@@ -15,6 +15,7 @@ type ClientProfileMassage = {
   ingestionId: number;
   eventStartDate: string | null;
   eventKind: string | null;
+  giftcardId: string | null;
   massageDurationRaw: string | null;
   massageTitle: string | null;
   eventNotes: string | null;
@@ -117,6 +118,15 @@ function isGiftcardExpiredWithBalance(
   expirationDate.setHours(0, 0, 0, 0);
 
   return expirationDate < today;
+}
+
+function getGiftcardAmountClass(
+  amountLeft: number,
+  montantConsomme: number,
+): string {
+  if (amountLeft <= 0) return styles.giftcardAmountConsumed;
+  if (montantConsomme <= 0) return styles.giftcardAmountUnused;
+  return styles.giftcardAmountPartiallyConsumed;
 }
 
 function parsePositiveInt(value: string | null): number | null {
@@ -1198,15 +1208,11 @@ export default function AdminClientsPageClient() {
                 {profile.massages.map((massage) => (
                   <article
                     key={massage.ingestionId}
-                    className={`${styles.itemCard} ${
-                      massage.eventKind === "giftcard"
-                        ? styles.itemCardGiftcardMassage
-                        : styles.itemCardRegularMassage
-                    }`}
+                    className={`${styles.itemCard} ${styles.itemCardRegularMassage}`}
                   >
                     {massage.eventKind === "giftcard" && (
                       <p className={styles.massageGiftcardFlag}>
-                        Utilisation d&apos;une carte cadeau
+                        Utilisation CC {massage.giftcardId ?? "inconnue"}
                       </p>
                     )}
                     <p>
@@ -1261,6 +1267,10 @@ export default function AdminClientsPageClient() {
                     giftcard.dateExpiration,
                     giftcard.amountLeft,
                   );
+                  const giftcardAmountClass = getGiftcardAmountClass(
+                    giftcard.amountLeft,
+                    giftcard.montantConsomme,
+                  );
 
                   return (
                     <article
@@ -1295,13 +1305,15 @@ export default function AdminClientsPageClient() {
                         className={
                           hasExpiredBalance
                             ? styles.expirationExpired
-                            : undefined
+                            : giftcard.amountLeft > 0
+                              ? styles.expirationValid
+                              : undefined
                         }
                       >
                         <strong>Expire le :</strong>{" "}
                         {formatDate(giftcard.dateExpiration)}
                       </p>
-                      <p>
+                      <p className={giftcardAmountClass}>
                         <strong>Montant consommé :</strong>{" "}
                         {formatGiftcardAmount(
                           giftcard.montantConsomme,
@@ -1319,7 +1331,7 @@ export default function AdminClientsPageClient() {
                             .join(", ")}
                         </p>
                       )}
-                      <p>
+                      <p className={giftcardAmountClass}>
                         <strong>Reste :</strong>{" "}
                         {formatGiftcardAmount(
                           giftcard.amountLeft,

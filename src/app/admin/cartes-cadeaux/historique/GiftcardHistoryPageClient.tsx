@@ -59,6 +59,15 @@ function isGiftcardExpiredWithBalance(
   return expirationDate < today;
 }
 
+function getGiftcardAmountClass(
+  amountLeft: number,
+  montantConsomme: number,
+): string {
+  if (amountLeft <= 0) return styles.giftcardAmountConsumed;
+  if (montantConsomme <= 0) return styles.giftcardAmountUnused;
+  return styles.giftcardAmountPartiallyConsumed;
+}
+
 function normalizeOptionalText(
   value: string | null | undefined,
 ): string | null {
@@ -400,6 +409,10 @@ export default function GiftcardHistoryPageClient({
                 giftcard.dateExpiration,
                 giftcard.amountLeft,
               );
+              const giftcardAmountClass = getGiftcardAmountClass(
+                giftcard.amountLeft,
+                giftcard.montantConsomme,
+              );
 
               return (
                 <article
@@ -466,13 +479,17 @@ export default function GiftcardHistoryPageClient({
                   </p>
                   <p
                     className={
-                      hasExpiredBalance ? styles.expirationExpired : undefined
+                      hasExpiredBalance
+                        ? styles.expirationExpired
+                        : giftcard.amountLeft > 0
+                          ? styles.expirationValid
+                          : undefined
                     }
                   >
                     <strong>Expire le :</strong>{" "}
                     {formatDate(giftcard.dateExpiration)}
                   </p>
-                  <p>
+                  <p className={giftcardAmountClass}>
                     <strong>Montant consommé :</strong>{" "}
                     {formatAmount(
                       giftcard.montantConsomme,
@@ -485,7 +502,7 @@ export default function GiftcardHistoryPageClient({
                       {formatUsages(giftcard.massagesRealises)}
                     </p>
                   )}
-                  <p>
+                  <p className={giftcardAmountClass}>
                     <strong>Reste :</strong>{" "}
                     {formatAmount(giftcard.amountLeft, giftcard.montantTotal)}
                   </p>
