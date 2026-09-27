@@ -228,9 +228,7 @@ export default function GiftcardHistoryPageClient({
       }
 
       const roleLabel =
-        reassignmentAction.role === "buyer"
-          ? "L'acheteur·euse"
-          : "Le ou la bénéficiaire";
+        reassignmentAction.role === "buyer" ? "L'acheteur" : "Le bénéficiaire";
       setSuccessMessage(
         `${roleLabel} a été réattribué·e à ${targetClient.nomComplet}.${formatInvoiceMessage(
           data.result?.invoiceClientStatus,
@@ -274,8 +272,8 @@ export default function GiftcardHistoryPageClient({
             <h2>
               Réattribuer{" "}
               {reassignmentAction.role === "buyer"
-                ? "l'acheteur·euse"
-                : "le ou la bénéficiaire"}
+                ? "l'acheteur"
+                : "le bénéficiaire"}
             </h2>
             <p>
               Carte cadeau <strong>CC {selectedGiftcard.id}</strong>. Seul le
@@ -384,7 +382,7 @@ export default function GiftcardHistoryPageClient({
                     {giftcard.title}
                   </p>
                   <p>
-                    <strong>Acheteur·euse :</strong>{" "}
+                    <strong>Acheteur :</strong>{" "}
                     {giftcard.buyerClientId ? (
                       <a
                         href={`/admin/clients?clientId=${giftcard.buyerClientId}`}
@@ -402,7 +400,7 @@ export default function GiftcardHistoryPageClient({
                         className={styles.inlineButton}
                         onClick={() => openReassignment(giftcard, "buyer")}
                       >
-                        Réattribuer l&apos;acheteur·euse
+                        Réattribuer l&apos;acheteur
                       </button>
                     ) : (
                       <span className={styles.unlinkedHint}>
@@ -411,7 +409,7 @@ export default function GiftcardHistoryPageClient({
                     )}
                   </p>
                   <p>
-                    <strong>Bénéficiair·e :</strong>{" "}
+                    <strong>Bénéficiaire :</strong>{" "}
                     {giftcard.recipientClientId ? (
                       <a
                         href={`/admin/clients?clientId=${giftcard.recipientClientId}`}
@@ -429,7 +427,7 @@ export default function GiftcardHistoryPageClient({
                         className={styles.inlineButton}
                         onClick={() => openReassignment(giftcard, "recipient")}
                       >
-                        Réattribuer le ou la bénéficiaire
+                        Réattribuer le bénéficiaire
                       </button>
                     ) : (
                       <span className={styles.unlinkedHint}>

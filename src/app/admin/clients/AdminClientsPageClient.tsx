@@ -696,8 +696,8 @@ export default function AdminClientsPageClient() {
     if (action.kind === "merge") return "Fusionner cette fiche";
     if (action.kind === "massage") return "Réattribuer cette réservation";
     return action.role === "buyer"
-      ? "Réattribuer l'acheteur·euse"
-      : "Réattribuer le ou la bénéficiaire";
+      ? "Réattribuer l'acheteur"
+      : "Réattribuer le bénéficiaire";
   }
 
   function formatInvoiceReassignmentMessage(status: unknown): string {
@@ -1056,7 +1056,7 @@ export default function AdminClientsPageClient() {
                           <ul>
                             <li>
                               {mergePreview.giftcardBuyerCount} carte(s) cadeau
-                              comme acheteur·euse
+                              comme acheteur
                             </li>
                             <li>
                               {mergePreview.giftcardRecipientCount} carte(s)
@@ -1248,14 +1248,14 @@ export default function AdminClientsPageClient() {
                         <span
                           className={`${styles.roleBadge} ${styles.roleBadgeBuyer}`}
                         >
-                          Acheteur·euse
+                          Acheteur
                         </span>
                       )}
                       {giftcard.isRecipient && (
                         <span
                           className={`${styles.roleBadge} ${styles.roleBadgeRecipient}`}
                         >
-                          Bénéficiair·e
+                          Bénéficiaire
                         </span>
                       )}
                     </div>
@@ -1329,7 +1329,7 @@ export default function AdminClientsPageClient() {
                             })
                           }
                         >
-                          Réattribuer l&apos;acheteur·euse
+                          Réattribuer l&apos;acheteur
                         </button>
                       )}
                       {giftcard.isRecipient && (
@@ -1344,7 +1344,7 @@ export default function AdminClientsPageClient() {
                             })
                           }
                         >
-                          Réattribuer le ou la bénéficiaire
+                          Réattribuer le bénéficiaire
                         </button>
                       )}
                     </div>

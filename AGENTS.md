@@ -29,7 +29,7 @@ Ces instructions s'appliquent à tout le repository, sauf si un sous-dossier ajo
 - Les fichiers texte du projet doivent rester en UTF-8. Ne jamais réécrire un fichier avec un encodage Windows implicite ou ambigu.
 - Avant de modifier un fichier contenant du texte français visible, vérifier rapidement s'il contient déjà des caractères accentués, des apostrophes typographiques, des points médians ou le symbole euro.
 - Après une modification sur un fichier avec du texte visible, rechercher les séquences de mojibake typiques : `Ã`, `Â`, `â‚¬`, `â€`, `�`.
-- Si ces séquences apparaissent dans un texte utilisateur comme `BÃ©nÃ©ficiairÂ·e`, corriger la chaîne en vraie UTF-8 : `Bénéficiair·e`.
+- Si ces séquences apparaissent dans un texte utilisateur comme `BÃ©nÃ©ficiaire`, corriger la chaîne en vraie UTF-8 : `Bénéficiaire`.
 - Ne pas remplacer des accents par des versions ASCII pour contourner le problème. Dans ce projet, les libellés français doivent rester correctement accentués.
 - Pour les edits manuels, utiliser `apply_patch` et conserver les caractères existants tels quels. Éviter les scripts d'écriture qui réencodent tout un fichier sans contrôle.
 - Quand un fichier a déjà été corrompu, corriger tout le fichier concerné, pas seulement la chaîne signalée, puis refaire une recherche des marqueurs `Ã|Â|â‚¬|â€|�`.
@@ -71,12 +71,12 @@ Fichier principal : `src/app/admin/clients/page.tsx`
   - `Cadeaux reçus de : ...`
   - `Cadeaux offerts à : ...`
 - Les noms liés à un client existant peuvent pointer vers `/admin/clients?clientId=<id>` dans un nouvel onglet.
-- Dans les cartes cadeau de la fiche admin, afficher le rôle (`Acheteur·euse`, `Bénéficiair·e`, ou les deux) comme première information.
+- Dans les cartes cadeau de la fiche admin, afficher le rôle (`Acheteur`, `Bénéficiaire`, ou les deux) comme première information.
 - Dans l'historique des massages, `Utilisation d'une carte cadeau` ne s'affiche que pour les massages payés par carte cadeau, en première information, avec une présentation visuellement distincte du reste des massages.
 - Palette métier pour l'admin clients :
   - bleu : éléments sélectionnés (client sélectionné, carte cadeau mise en avant)
-  - jaune orangé : badge `Acheteur·euse`
-  - vert : badge `Bénéficiair·e` et badge `Utilisation d'une carte cadeau`
+  - jaune orangé : badge `Acheteur`
+  - vert : badge `Bénéficiaire` et badge `Utilisation d'une carte cadeau`
   - marron : boutons d'action comme `Enregistrer`
 
 ## Modèle client, relations et historique
@@ -85,8 +85,8 @@ Fichier principal : `src/app/admin/clients/page.tsx`
 - `clients.nom_complet` est le nom affiché ; `nom_normalise` sert aux correspondances exactes sans accents ni ponctuation. `nom_normalise` est volontairement non unique : ne pas ajouter de contrainte unique sur cette colonne.
 - La résolution automatique par `resolveOrCreateClientByName` n'associe automatiquement qu'un unique résultat exact. En cas de plusieurs résultats exacts, l'ambiguïté reste non bloquante et doit être visible plutôt que choisie arbitrairement.
 - Les références directes vers une fiche client sont limitées à :
-  - `giftcards.buyer_client_id` pour l'acheteur·euse d'une carte cadeau
-  - `giftcards.recipient_client_id` pour le ou la bénéficiaire d'une carte cadeau
+  - `giftcards.buyer_client_id` pour l'acheteur d'une carte cadeau
+  - `giftcards.recipient_client_id` pour le bénéficiaire d'une carte cadeau
   - `livre_recettes.client_id` pour la personne associée à une facture
   - `calendar_event_ingestions.resolved_client_id` pour le client résolu depuis un événement Google Agenda
 - Toute évolution qui réattribue, remplace ou retire une fiche client doit auditer et garder cohérentes ces quatre références. Ne pas se contenter des contraintes SQL `ON DELETE SET NULL`, qui évitent une erreur technique mais peuvent perdre un regroupement métier.
@@ -100,13 +100,13 @@ Fichier principal : `src/app/admin/clients/page.tsx`
 - Une fiche fusionnée est conservée et marquée par `clients.merged_into_client_id` ; elle ne doit plus apparaître dans les recherches ni recevoir de nouvelles associations métier.
 - Les anciens noms utiles doivent être conservés dans `client_name_aliases` sur la fiche active afin que les prochaines résolutions automatiques retrouvent le bon client.
 - Les fusions et réattributions passent par `src/lib/db/clientManagement.ts`. Elles doivent rester transactionnelles, verrouiller les fiches et références concernées, mettre à jour toutes les clés relationnelles et créer une trace dans les tables d'audit dédiées.
-- Une réattribution ponctuelle ne modifie que la clé sélectionnée. Si elle concerne l'acheteur·euse d'une carte cadeau ou une réservation, réaligner `livre_recettes.client_id` seulement lorsque la facture est vide ou désigne la même fiche source ; ne jamais écraser une troisième fiche.
+- Une réattribution ponctuelle ne modifie que la clé sélectionnée. Si elle concerne l'acheteur d'une carte cadeau ou une réservation, réaligner `livre_recettes.client_id` seulement lorsque la facture est vide ou désigne la même fiche source ; ne jamais écraser une troisième fiche.
 
 ## Stripe et liens métier
 
 - Stripe n'a pas de clé étrangère vers `clients`. Les rapprochements métier Stripe reposent sur `payment_intent_id`.
 - `giftcards.payment_intent_id` et `livre_recettes.payment_intent_id` assurent l'idempotence et le lien entre paiement, carte cadeau et facture ; ne pas les changer pour corriger une fiche client.
-- Les achats en ligne résolvent séparément l'acheteur·euse et le ou la bénéficiaire après le paiement, de manière non bloquante. Une erreur ou ambiguïté de résolution ne doit jamais annuler le paiement, la facture, le PDF ou l'email.
+- Les achats en ligne résolvent séparément l'acheteur et le bénéficiaire après le paiement, de manière non bloquante. Une erreur ou ambiguïté de résolution ne doit jamais annuler le paiement, la facture, le PDF ou l'email.
 - Une vente boutique conserve `payment_intent_id = NULL` ; ne jamais lui inventer un identifiant Stripe pour l'aligner avec les ventes en ligne.
 
 ## Vente boutique carte cadeau
@@ -150,7 +150,7 @@ Règles métier :
 - Ne pas réintroduire de doublon entre `massage_title` et un second libellé équivalent.
 - Chaque ligne de `calendar_event_ingestions` est un snapshot versionné d'un événement Google (`calendar_event_id` et date de mise à jour). Pour corriger une association client, modifier uniquement le lien de résolution concerné : ne pas recréer l'ingestion, ni rejouer la synchronisation, ni recréer une consommation de carte cadeau ou une ligne `livre_recettes`.
 - Pour un massage hors carte cadeau, `resolved_client_id` et la ligne `livre_recettes.client_id` associée doivent désigner la même personne lorsqu'ils sont tous les deux renseignés.
-- Pour une consommation de carte cadeau, le client de l'ingestion correspond au ou à la bénéficiaire ; l'acheteur·euse reste porté par `giftcards.buyer_client_id` et, pour la facture de vente, par `livre_recettes.client_id`.
+- Pour une consommation de carte cadeau, le client de l'ingestion correspond au bénéficiaire ; l'acheteur reste porté par `giftcards.buyer_client_id` et, pour la facture de vente, par `livre_recettes.client_id`.
 
 ## Schéma et données à ne pas réintroduire
 
