@@ -147,7 +147,7 @@ export function parseCalendarMassageTitle(
     return {
       ok: false,
       reason:
-        "Format invalide. Attendu: <massage_duration_ou_libelle||montant_custom> · CC <id_carte_cadeau> [·<massage_name>] ou <massage_duration_ou_libelle||montant_custom> · <prenom nom> [·<massage_name>]",
+        "Format invalide. Attendu: <massage_code_ou_label||montant_custom> · CC <id_carte_cadeau> [·<massage_name>] ou <massage_code_ou_label||montant_custom> · <prenom nom> [·<massage_name>]",
     };
   }
 
@@ -161,7 +161,7 @@ export function parseCalendarMassageTitle(
     return {
       ok: false,
       reason:
-        "1er segment invalide. Attendu: massage_duration (45min, 1h, 1h30, 2h) ou montant_custom",
+        "1er segment invalide. Attendu: code ou label de massage_catalogue (avec is_active_for_history true), ou montant_custom",
     };
   }
 
