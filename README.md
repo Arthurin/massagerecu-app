@@ -202,6 +202,7 @@ Configuration Cloudflare (site web) :
 
 ```bash
 npx tsx .\src\scripts\r2_upload_test.ts
+npx tsx .\src\scripts\pdf_generate_test.ts
 ```
 
 Dépannage rapide R2 :
