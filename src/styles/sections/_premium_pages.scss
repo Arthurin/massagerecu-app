@@ -17,6 +17,28 @@
   --page-sand: var(--surface-4);
 }
 
+.prestations-page .section-heading h2,
+.prestations-showcase .section-heading h2 {
+  position: relative;
+  margin-bottom: 1.4rem;
+  padding-bottom: 0.35rem;
+  font-family: var(--font-bellefair), serif;
+  font-size: clamp(1.8rem, 2vw + 1.2rem, 2.6rem);
+  letter-spacing: 0.02em;
+}
+
+.prestations-page .section-heading h2::after,
+.prestations-showcase .section-heading h2::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 64px;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(198, 165, 107, 0.62);
+}
+
 .faq-page,
 .contact-page,
 .prestations-page,
