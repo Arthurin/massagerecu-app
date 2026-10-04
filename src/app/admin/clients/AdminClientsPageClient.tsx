@@ -743,13 +743,13 @@ export default function AdminClientsPageClient() {
   function formatInvoiceReassignmentMessage(status: unknown): string {
     switch (status) {
       case "updated":
-        return " La facture liée a aussi été réattribuée.";
+        return " Le rattachement livre_recettes.client_id a aussi été mis à jour (sans toucher au éléments comptables du livre des recettes.";
       case "already_target":
-        return " La facture liée pointait déjà vers cette fiche.";
+        return " Le rattachement livre_recettes.client_id pointait déjà vers cette fiche.";
       case "conflict_existing":
-        return " Attention : la facture liée pointait vers une autre fiche et n'a pas été modifiée.";
+        return " Attention : le rattachement à livre_recettes.client_id pointait vers une autre fiche et n'a pas été modifiée.";
       case "missing":
-        return " Attention : la facture liée est introuvable et n'a pas été modifiée.";
+        return " Attention : la facture liée dans livre_recettes est introuvable et n'a pas été modifiée.";
       default:
         return "";
     }
