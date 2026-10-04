@@ -12,9 +12,11 @@ export type AdminGiftcardHistoryItem = {
   buyerFirstName: string | null;
   buyerName: string | null;
   buyerClientId: number | null;
+  buyerAssignedClientName: string | null;
   recipientFirstName: string | null;
   recipientName: string | null;
   recipientClientId: number | null;
+  recipientAssignedClientName: string | null;
   dateCreation: string;
   dateExpiration: string;
   amountLeft: number;
@@ -52,9 +54,11 @@ export async function listAdminGiftcardHistory(): Promise<
     buyerFirstName: string | null;
     buyerName: string | null;
     buyerClientId: unknown;
+    buyerAssignedClientName: string | null;
     recipientFirstName: string | null;
     recipientName: string | null;
     recipientClientId: unknown;
+    recipientAssignedClientName: string | null;
     dateCreation: string;
     dateExpiration: string;
     amountLeft: unknown;
@@ -76,9 +80,11 @@ export async function listAdminGiftcardHistory(): Promise<
       g.buyer_first_name AS "buyerFirstName",
       g.buyer_name AS "buyerName",
       g.buyer_client_id AS "buyerClientId",
+      buyer_client.nom_complet AS "buyerAssignedClientName",
       g.recipient_first_name AS "recipientFirstName",
       g.recipient_name AS "recipientName",
       g.recipient_client_id AS "recipientClientId",
+      recipient_client.nom_complet AS "recipientAssignedClientName",
       g.date_creation::text AS "dateCreation",
       g.date_expiration::text AS "dateExpiration",
       g.amount_left AS "amountLeft",
@@ -93,6 +99,10 @@ export async function listAdminGiftcardHistory(): Promise<
       ON usage_totals.giftcard_id = g.id
     LEFT JOIN livre_recettes
       ON livre_recettes.id = g.livre_recettes_id
+    LEFT JOIN clients buyer_client
+      ON buyer_client.id = g.buyer_client_id
+    LEFT JOIN clients recipient_client
+      ON recipient_client.id = g.recipient_client_id
     ORDER BY g.date_creation DESC, g.id DESC
     `,
   );
@@ -137,9 +147,11 @@ export async function listAdminGiftcardHistory(): Promise<
     buyerFirstName: row.buyerFirstName,
     buyerName: row.buyerName,
     buyerClientId: toPositiveIntOrNull(row.buyerClientId),
+    buyerAssignedClientName: row.buyerAssignedClientName,
     recipientFirstName: row.recipientFirstName,
     recipientName: row.recipientName,
     recipientClientId: toPositiveIntOrNull(row.recipientClientId),
+    recipientAssignedClientName: row.recipientAssignedClientName,
     dateCreation: row.dateCreation,
     dateExpiration: row.dateExpiration,
     amountLeft: toAmount(row.amountLeft),

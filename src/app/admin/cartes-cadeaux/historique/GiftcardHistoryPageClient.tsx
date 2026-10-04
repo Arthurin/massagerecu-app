@@ -95,6 +95,47 @@ function formatUsages(usages: AdminGiftcardHistoryUsage[]): string {
     .join(", ");
 }
 
+function ClientReference({
+  historicalName,
+  assignedClientId,
+  assignedClientName,
+}: {
+  historicalName: string;
+  assignedClientId: number | null;
+  assignedClientName: string | null;
+}) {
+  const currentName = normalizeOptionalText(assignedClientName);
+  if (!assignedClientId || !currentName) {
+    return historicalName;
+  }
+
+  if (historicalName === currentName) {
+    return (
+      <a
+        href={`/admin/clients?clientId=${assignedClientId}`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        {currentName}
+      </a>
+    );
+  }
+
+  return (
+    <>
+      {historicalName} <span className={styles.reassignmentArrow}>→</span>{" "}
+      <span className={styles.reassignedTo}>réattribué à </span>
+      <a
+        href={`/admin/clients?clientId=${assignedClientId}`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        {currentName}
+      </a>
+    </>
+  );
+}
+
 export default function GiftcardHistoryPageClient({
   giftcards,
   loadError,
@@ -426,17 +467,11 @@ export default function GiftcardHistoryPageClient({
                   </p>
                   <p>
                     <strong>Acheteur :</strong>{" "}
-                    {giftcard.buyerClientId ? (
-                      <a
-                        href={`/admin/clients?clientId=${giftcard.buyerClientId}`}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {buyerName}
-                      </a>
-                    ) : (
-                      buyerName
-                    )}
+                    <ClientReference
+                      historicalName={buyerName}
+                      assignedClientId={giftcard.buyerClientId}
+                      assignedClientName={giftcard.buyerAssignedClientName}
+                    />
                     <button
                       type="button"
                       className={styles.inlineButton}
@@ -449,17 +484,11 @@ export default function GiftcardHistoryPageClient({
                   </p>
                   <p>
                     <strong>Bénéficiaire :</strong>{" "}
-                    {giftcard.recipientClientId ? (
-                      <a
-                        href={`/admin/clients?clientId=${giftcard.recipientClientId}`}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {recipientName}
-                      </a>
-                    ) : (
-                      recipientName
-                    )}
+                    <ClientReference
+                      historicalName={recipientName}
+                      assignedClientId={giftcard.recipientClientId}
+                      assignedClientName={giftcard.recipientAssignedClientName}
+                    />
                     <button
                       type="button"
                       className={styles.inlineButton}
