@@ -26,6 +26,7 @@ export type AdminClientGiftcardUsage = {
 export type AdminClientProfileGiftcard = {
   id: string;
   title: string;
+  lastErrorCode: string | null;
   quantity: number;
   message: string | null;
   buyerFirstName: string | null;
@@ -341,6 +342,7 @@ export async function getAdminClientProfileById(
   const giftcardRows = await pool.query<{
     id: string;
     title: string;
+    lastErrorCode: string | null;
     quantity: unknown;
     message: string | null;
     buyerFirstName: string | null;
@@ -368,6 +370,7 @@ export async function getAdminClientProfileById(
     SELECT
       g.id,
       g.title,
+      g.last_error_code AS "lastErrorCode",
       g.quantity,
       g.message,
       g.buyer_first_name AS "buyerFirstName",
@@ -451,6 +454,7 @@ export async function getAdminClientProfileById(
     giftcards: giftcardRows.rows.map((row) => ({
       id: row.id,
       title: row.title,
+      lastErrorCode: row.lastErrorCode,
       quantity: toPositiveInt(row.quantity, "quantity"),
       message: normalizeOptionalNotes(row.message),
       buyerFirstName: row.buyerFirstName,

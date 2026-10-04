@@ -465,6 +465,11 @@ export default function GiftcardHistoryPageClient({
                     <strong>CC {giftcard.id} :</strong> {giftcard.quantity} x{" "}
                     {giftcard.title}
                   </p>
+                  {giftcard.lastErrorCode !== null && (
+                    <p>
+                      <strong>Erreur :</strong> {giftcard.lastErrorCode}
+                    </p>
+                  )}
                   <p>
                     <strong>Acheteur :</strong>{" "}
                     <ClientReference
@@ -517,6 +522,12 @@ export default function GiftcardHistoryPageClient({
                       giftcard.montantConsomme,
                       giftcard.montantTotal,
                     )}
+                    {giftcard.amountLeft !== 0 && (
+                      <>
+                        {" "}
+                        (Reste {EURO_FORMATTER.format(giftcard.amountLeft)} €)
+                      </>
+                    )}
                   </p>
                   {giftcard.massagesRealises.length > 0 && (
                     <p>
@@ -524,10 +535,6 @@ export default function GiftcardHistoryPageClient({
                       {formatUsages(giftcard.massagesRealises)}
                     </p>
                   )}
-                  <p className={giftcardAmountClass}>
-                    <strong>Reste :</strong>{" "}
-                    {formatAmount(giftcard.amountLeft, giftcard.montantTotal)}
-                  </p>
                 </article>
               );
             })}

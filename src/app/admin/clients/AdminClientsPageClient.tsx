@@ -29,6 +29,7 @@ type ClientGiftcardUsage = {
 type ClientProfileGiftcard = {
   id: string;
   title: string;
+  lastErrorCode: string | null;
   quantity: number;
   message: string | null;
   buyerFirstName: string | null;
@@ -1302,6 +1303,11 @@ export default function AdminClientsPageClient() {
                           : ""
                       }`}
                     >
+                      {giftcard.lastErrorCode !== null && (
+                        <p>
+                          <strong>Erreur :</strong> {giftcard.lastErrorCode}
+                        </p>
+                      )}
                       <div className={styles.roleBadges}>
                         {giftcard.isBuyer && (
                           <span
@@ -1340,6 +1346,9 @@ export default function AdminClientsPageClient() {
                           giftcard.montantConsomme,
                           giftcard.montantTotal,
                         )}
+                        {giftcard.amountLeft !== 0 && (
+                          <> (Reste {formatEur(giftcard.amountLeft)})</>
+                        )}
                       </p>
                       {giftcard.massagesRealises.length > 0 && (
                         <p>
@@ -1352,13 +1361,6 @@ export default function AdminClientsPageClient() {
                             .join(", ")}
                         </p>
                       )}
-                      <p className={giftcardAmountClass}>
-                        <strong>Reste :</strong>{" "}
-                        {formatGiftcardAmount(
-                          giftcard.amountLeft,
-                          giftcard.montantTotal,
-                        )}
-                      </p>
                       {!giftcard.isBuyer && (
                         <p>
                           <strong>De la part de :</strong>{" "}

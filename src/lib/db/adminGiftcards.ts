@@ -8,6 +8,7 @@ export type AdminGiftcardHistoryUsage = {
 export type AdminGiftcardHistoryItem = {
   id: string;
   title: string;
+  lastErrorCode: string | null;
   quantity: number;
   buyerFirstName: string | null;
   buyerName: string | null;
@@ -50,6 +51,7 @@ export async function listAdminGiftcardHistory(): Promise<
   const giftcardRows = await pool.query<{
     id: string;
     title: string;
+    lastErrorCode: string | null;
     quantity: unknown;
     buyerFirstName: string | null;
     buyerName: string | null;
@@ -76,6 +78,7 @@ export async function listAdminGiftcardHistory(): Promise<
     SELECT
       g.id,
       g.title,
+      g.last_error_code AS "lastErrorCode",
       g.quantity,
       g.buyer_first_name AS "buyerFirstName",
       g.buyer_name AS "buyerName",
@@ -143,6 +146,7 @@ export async function listAdminGiftcardHistory(): Promise<
   return giftcardRows.rows.map((row) => ({
     id: row.id,
     title: row.title,
+    lastErrorCode: row.lastErrorCode,
     quantity: toPositiveInt(row.quantity, "quantity"),
     buyerFirstName: row.buyerFirstName,
     buyerName: row.buyerName,
