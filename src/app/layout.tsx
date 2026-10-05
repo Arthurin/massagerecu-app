@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     default: "Massage Reçu",
   },
   description:
-    "Masseur professionnel installé à Janzé et à Rennes. Offrez (vous) le bon cadeau, un massage bien être ! Un large choix est proposé, allant du massage cocooning au massage dynamique, avec huile de massage ou en tenue habillé. Massage Indien, Balinais, Thaïlandais, Shiatsu, Réflexologie...",
+    "Masseur professionnel installé à Janzé. Offrez (vous) le bon cadeau, un massage bien être ! Un large choix est proposé, allant du massage cocooning au massage dynamique, avec huile de massage ou en tenue habillé. Massage Indien, Balinais, Thaïlandais, Shiatsu, Réflexologie...",
 };
 
 export default function RootLayout({
