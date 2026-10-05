@@ -377,7 +377,7 @@ async function reassignInvoiceClientIfCompatible(params: {
 
 async function insertReassignmentAudit(params: {
   client: PoolClient;
-  sourceClientId: number;
+  sourceClientId: number | null;
   targetClientId: number;
   referenceType: "giftcard_buyer" | "giftcard_recipient" | "calendar_ingestion";
   referenceId: string;
@@ -484,6 +484,129 @@ export async function reassignGiftcardClientReference(params: {
       client,
       sourceClientId: params.sourceClientId,
       targetClientId: params.targetClientId,
+      referenceType:
+        params.role === "buyer" ? "giftcard_buyer" : "giftcard_recipient",
+      referenceId: giftcardId,
+      livreRecettesId,
+      invoiceClientStatus,
+    });
+
+    await client.query("COMMIT");
+    transactionOpen = false;
+    return { giftcardId, role: params.role, invoiceClientStatus };
+  } catch (error) {
+    if (transactionOpen) await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function assignUnlinkedGiftcardClientReference(params: {
+  targetClientId: number;
+  giftcardId: string;
+  role: "buyer" | "recipient";
+}) {
+  const targetClientId = toPositiveInt(params.targetClientId, "targetClientId");
+  const giftcardId = params.giftcardId.trim();
+  if (!giftcardId) {
+    throw new ClientManagementError("Identifiant de carte cadeau invalide");
+  }
+
+  const client = await pool.connect();
+  let transactionOpen = false;
+
+  try {
+    await client.query("BEGIN");
+    transactionOpen = true;
+
+    const targetResult = await client.query<{ mergedIntoClientId: unknown }>(
+      `
+      SELECT merged_into_client_id AS "mergedIntoClientId"
+      FROM clients
+      WHERE id = $1
+      FOR UPDATE
+      `,
+      [targetClientId],
+    );
+    const target = targetResult.rows[0];
+    if (!target) {
+      throw new ClientManagementError("Fiche cible introuvable", 404);
+    }
+    if (toPositiveIntOrNull(target.mergedIntoClientId) !== null) {
+      throw new ClientManagementError(
+        "La fiche cible a été fusionnée avec une autre fiche",
+        409,
+      );
+    }
+
+    const giftcardResult = await client.query<{
+      buyerClientId: unknown;
+      recipientClientId: unknown;
+      livreRecettesId: unknown;
+    }>(
+      `
+      SELECT
+        buyer_client_id AS "buyerClientId",
+        recipient_client_id AS "recipientClientId",
+        livre_recettes_id AS "livreRecettesId"
+      FROM giftcards
+      WHERE id = $1
+      FOR UPDATE
+      `,
+      [giftcardId],
+    );
+    const giftcard = giftcardResult.rows[0];
+    if (!giftcard) {
+      throw new ClientManagementError("Carte cadeau introuvable", 404);
+    }
+
+    const currentClientId = toPositiveIntOrNull(
+      params.role === "buyer"
+        ? giftcard.buyerClientId
+        : giftcard.recipientClientId,
+    );
+    if (currentClientId !== null) {
+      throw new ClientManagementError(
+        "Cette carte cadeau est déjà liée à une fiche client pour ce rôle",
+        409,
+      );
+    }
+
+    const column =
+      params.role === "buyer" ? "buyer_client_id" : "recipient_client_id";
+    await client.query(`UPDATE giftcards SET ${column} = $1 WHERE id = $2`, [
+      targetClientId,
+      giftcardId,
+    ]);
+
+    const livreRecettesId = toPositiveIntOrNull(giftcard.livreRecettesId);
+    let invoiceClientStatus: InvoiceClientStatus = "not_linked";
+    if (params.role === "buyer" && livreRecettesId) {
+      const invoiceResult = await client.query<{ clientId: unknown }>(
+        `SELECT client_id AS "clientId" FROM livre_recettes WHERE id = $1 FOR UPDATE`,
+        [livreRecettesId],
+      );
+      const invoice = invoiceResult.rows[0];
+      if (!invoice) {
+        invoiceClientStatus = "missing";
+      } else if (toPositiveIntOrNull(invoice.clientId) === null) {
+        await client.query(
+          `UPDATE livre_recettes SET client_id = $1 WHERE id = $2`,
+          [targetClientId, livreRecettesId],
+        );
+        invoiceClientStatus = "updated";
+      } else if (toPositiveIntOrNull(invoice.clientId) === targetClientId) {
+        invoiceClientStatus = "already_target";
+      } else {
+        invoiceClientStatus = "conflict_existing";
+      }
+    }
+
+    await insertReassignmentAudit({
+      client,
+      sourceClientId: null,
+      targetClientId,
       referenceType:
         params.role === "buyer" ? "giftcard_buyer" : "giftcard_recipient",
       referenceId: giftcardId,

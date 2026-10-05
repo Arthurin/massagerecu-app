@@ -89,7 +89,10 @@ export default function ContactPage() {
                   <p className="petit-margin">Uniquement sur rendez-vous</p>
                   <div id="horairesBloc">
                     <p className="petit-margin">
-                      <strong>Lundi au Vendredi : 11h - 19h</strong>
+                      <strong>Lundi : 11h - 17h30</strong>
+                    </p>
+                    <p className="petit-margin">
+                      <strong>Mardi au Vendredi : 11h - 19h</strong>
                     </p>
                     <p className="petit-margin">
                       <strong>Samedi : 14h - 18h</strong>

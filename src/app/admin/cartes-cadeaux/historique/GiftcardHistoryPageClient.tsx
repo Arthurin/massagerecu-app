@@ -16,7 +16,7 @@ type ClientSearchItem = {
 type ReassignmentAction = {
   giftcardId: string;
   role: "buyer" | "recipient";
-  sourceClientId: number;
+  sourceClientId: number | null;
 };
 
 type GiftcardHistoryPageClientProps = {
@@ -41,6 +41,31 @@ function formatAmount(current: number, total: number): string {
 
 function formatEur(value: number): string {
   return `${EURO_FORMATTER.format(value)} €`;
+}
+
+function isGiftcardExpiredWithBalance(
+  dateExpiration: string,
+  amountLeft: number,
+): boolean {
+  if (amountLeft <= 0) return false;
+
+  const expirationDate = new Date(`${dateExpiration}T12:00:00`);
+  if (Number.isNaN(expirationDate.getTime())) return false;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  expirationDate.setHours(0, 0, 0, 0);
+
+  return expirationDate < today;
+}
+
+function getGiftcardAmountClass(
+  amountLeft: number,
+  montantConsomme: number,
+): string {
+  if (amountLeft <= 0) return styles.giftcardAmountConsumed;
+  if (montantConsomme <= 0) return styles.giftcardAmountUnused;
+  return styles.giftcardAmountPartiallyConsumed;
 }
 
 function normalizeOptionalText(
@@ -68,6 +93,47 @@ function formatUsages(usages: AdminGiftcardHistoryUsage[]): string {
         `${formatDate(usage.massageDate)} - ${formatEur(usage.montantConsomme)}`,
     )
     .join(", ");
+}
+
+function ClientReference({
+  historicalName,
+  assignedClientId,
+  assignedClientName,
+}: {
+  historicalName: string;
+  assignedClientId: number | null;
+  assignedClientName: string | null;
+}) {
+  const currentName = normalizeOptionalText(assignedClientName);
+  if (!assignedClientId || !currentName) {
+    return historicalName;
+  }
+
+  if (historicalName === currentName) {
+    return (
+      <a
+        href={`/admin/clients?clientId=${assignedClientId}`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        {currentName}
+      </a>
+    );
+  }
+
+  return (
+    <>
+      {historicalName} <span className={styles.reassignmentArrow}>→</span>{" "}
+      <span className={styles.reassignedTo}>réattribué à </span>
+      <a
+        href={`/admin/clients?clientId=${assignedClientId}`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        {currentName}
+      </a>
+    </>
+  );
 }
 
 export default function GiftcardHistoryPageClient({
@@ -126,7 +192,8 @@ export default function GiftcardHistoryPageClient({
         setTargetResults(
           (data.results ?? []).filter((item) => {
             if (
-              item.id === reassignmentAction.sourceClientId ||
+              (reassignmentAction.sourceClientId !== null &&
+                item.id === reassignmentAction.sourceClientId) ||
               seen.has(item.id)
             ) {
               return false;
@@ -158,8 +225,6 @@ export default function GiftcardHistoryPageClient({
   ) {
     const sourceClientId =
       role === "buyer" ? giftcard.buyerClientId : giftcard.recipientClientId;
-    if (!sourceClientId) return;
-
     setReassignmentAction({
       giftcardId: giftcard.id,
       role,
@@ -187,13 +252,13 @@ export default function GiftcardHistoryPageClient({
   function formatInvoiceMessage(status: unknown): string {
     switch (status) {
       case "updated":
-        return " La facture liée a aussi été réattribuée.";
+        return " Le rattachement livre_recettes.client_id a aussi été mis à jour (sans toucher au éléments comptables du livre des recettes.";
       case "already_target":
-        return " La facture liée pointait déjà vers cette fiche.";
+        return " Le rattachement livre_recettes.client_id pointait déjà vers cette fiche.";
       case "conflict_existing":
-        return " Attention : la facture liée pointait vers une autre fiche et n'a pas été modifiée.";
+        return " Attention : le rattachement à livre_recettes.client_id pointait vers une autre fiche et n'a pas été modifiée.";
       case "missing":
-        return " Attention : la facture liée est introuvable et n'a pas été modifiée.";
+        return " Attention : la facture liée dans livre_recettes est introuvable et n'a pas été modifiée.";
       default:
         return "";
     }
@@ -207,17 +272,17 @@ export default function GiftcardHistoryPageClient({
       setActionMessage(null);
       setSuccessMessage(null);
 
-      const response = await fetch(
-        `/api/admin/clients/${reassignmentAction.sourceClientId}/giftcards/${encodeURIComponent(reassignmentAction.giftcardId)}/reassign`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            targetClientId: targetClient.id,
-            role: reassignmentAction.role,
-          }),
-        },
-      );
+      const endpoint = reassignmentAction.sourceClientId
+        ? `/api/admin/clients/${reassignmentAction.sourceClientId}/giftcards/${encodeURIComponent(reassignmentAction.giftcardId)}/reassign`
+        : `/api/admin/giftcards/${encodeURIComponent(reassignmentAction.giftcardId)}/assign`;
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetClientId: targetClient.id,
+          role: reassignmentAction.role,
+        }),
+      });
       const data = (await response.json()) as {
         ok: boolean;
         error?: string;
@@ -228,11 +293,11 @@ export default function GiftcardHistoryPageClient({
       }
 
       const roleLabel =
-        reassignmentAction.role === "buyer"
-          ? "L'acheteur·euse"
-          : "Le ou la bénéficiaire";
+        reassignmentAction.role === "buyer" ? "L'acheteur" : "Le bénéficiaire";
       setSuccessMessage(
-        `${roleLabel} a été réattribué·e à ${targetClient.nomComplet}.${formatInvoiceMessage(
+        `${roleLabel} a été ${
+          reassignmentAction.sourceClientId ? "réattribué" : "attribué"
+        } à ${targetClient.nomComplet}.${formatInvoiceMessage(
           data.result?.invoiceClientStatus,
         )}`,
       );
@@ -272,10 +337,10 @@ export default function GiftcardHistoryPageClient({
         {reassignmentAction && selectedGiftcard && (
           <section className={styles.reassignmentPanel}>
             <h2>
-              Réattribuer{" "}
+              {reassignmentAction.sourceClientId ? "Réattribuer" : "Attribuer"}{" "}
               {reassignmentAction.role === "buyer"
-                ? "l'acheteur·euse"
-                : "le ou la bénéficiaire"}
+                ? "l'acheteur"
+                : "le bénéficiaire"}
             </h2>
             <p>
               Carte cadeau <strong>CC {selectedGiftcard.id}</strong>. Seul le
@@ -376,76 +441,92 @@ export default function GiftcardHistoryPageClient({
                 giftcard.recipientFirstName,
                 giftcard.recipientName,
               );
+              const giftcardStatusClass =
+                giftcard.amountLeft <= 0
+                  ? styles.giftcardCardConsumed
+                  : giftcard.montantConsomme <= 0
+                    ? styles.giftcardCardUnused
+                    : styles.giftcardCardPartiallyConsumed;
+              const hasExpiredBalance = isGiftcardExpiredWithBalance(
+                giftcard.dateExpiration,
+                giftcard.amountLeft,
+              );
+              const giftcardAmountClass = getGiftcardAmountClass(
+                giftcard.amountLeft,
+                giftcard.montantConsomme,
+              );
 
               return (
-                <article key={giftcard.id} className={styles.giftcardCard}>
+                <article
+                  key={giftcard.id}
+                  className={`${styles.giftcardCard} ${giftcardStatusClass}`}
+                >
                   <p className={styles.giftcardTitle}>
                     <strong>CC {giftcard.id} :</strong> {giftcard.quantity} x{" "}
                     {giftcard.title}
                   </p>
+                  {giftcard.lastErrorCode !== null && (
+                    <p>
+                      <strong>Erreur :</strong> {giftcard.lastErrorCode}
+                    </p>
+                  )}
                   <p>
-                    <strong>Acheteur·euse :</strong>{" "}
-                    {giftcard.buyerClientId ? (
-                      <a
-                        href={`/admin/clients?clientId=${giftcard.buyerClientId}`}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {buyerName}
-                      </a>
-                    ) : (
-                      buyerName
-                    )}
-                    {giftcard.buyerClientId ? (
-                      <button
-                        type="button"
-                        className={styles.inlineButton}
-                        onClick={() => openReassignment(giftcard, "buyer")}
-                      >
-                        Réattribuer l&apos;acheteur·euse
-                      </button>
-                    ) : (
-                      <span className={styles.unlinkedHint}>
-                        Fiche client non liée
-                      </span>
-                    )}
+                    <strong>Acheteur :</strong>{" "}
+                    <ClientReference
+                      historicalName={buyerName}
+                      assignedClientId={giftcard.buyerClientId}
+                      assignedClientName={giftcard.buyerAssignedClientName}
+                    />
+                    <button
+                      type="button"
+                      className={styles.inlineButton}
+                      onClick={() => openReassignment(giftcard, "buyer")}
+                    >
+                      {giftcard.buyerClientId
+                        ? "Réattribuer l'acheteur"
+                        : "Attribuer à une fiche client"}
+                    </button>
                   </p>
                   <p>
-                    <strong>Bénéficiair·e :</strong>{" "}
-                    {giftcard.recipientClientId ? (
-                      <a
-                        href={`/admin/clients?clientId=${giftcard.recipientClientId}`}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {recipientName}
-                      </a>
-                    ) : (
-                      recipientName
-                    )}
-                    {giftcard.recipientClientId ? (
-                      <button
-                        type="button"
-                        className={styles.inlineButton}
-                        onClick={() => openReassignment(giftcard, "recipient")}
-                      >
-                        Réattribuer le ou la bénéficiaire
-                      </button>
-                    ) : (
-                      <span className={styles.unlinkedHint}>
-                        Fiche client non liée
-                      </span>
-                    )}
+                    <strong>Bénéficiaire :</strong>{" "}
+                    <ClientReference
+                      historicalName={recipientName}
+                      assignedClientId={giftcard.recipientClientId}
+                      assignedClientName={giftcard.recipientAssignedClientName}
+                    />
+                    <button
+                      type="button"
+                      className={styles.inlineButton}
+                      onClick={() => openReassignment(giftcard, "recipient")}
+                    >
+                      {giftcard.recipientClientId
+                        ? "Réattribuer le bénéficiaire"
+                        : "Attribuer à une fiche client"}
+                    </button>
                   </p>
-                  <p>
+                  <p
+                    className={
+                      hasExpiredBalance
+                        ? styles.expirationExpired
+                        : giftcard.amountLeft > 0
+                          ? styles.expirationValid
+                          : undefined
+                    }
+                  >
                     <strong>Expire le :</strong>{" "}
                     {formatDate(giftcard.dateExpiration)}
                   </p>
-                  <p>
+                  <p className={giftcardAmountClass}>
                     <strong>Montant consommé :</strong>{" "}
                     {formatAmount(
                       giftcard.montantConsomme,
                       giftcard.montantTotal,
+                    )}
+                    {giftcard.amountLeft !== 0 && (
+                      <>
+                        {" "}
+                        (Reste {EURO_FORMATTER.format(giftcard.amountLeft)} €)
+                      </>
                     )}
                   </p>
                   {giftcard.massagesRealises.length > 0 && (
@@ -454,10 +535,6 @@ export default function GiftcardHistoryPageClient({
                       {formatUsages(giftcard.massagesRealises)}
                     </p>
                   )}
-                  <p>
-                    <strong>Reste :</strong>{" "}
-                    {formatAmount(giftcard.amountLeft, giftcard.montantTotal)}
-                  </p>
                 </article>
               );
             })}

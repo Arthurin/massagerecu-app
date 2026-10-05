@@ -15,6 +15,7 @@ type ClientProfileMassage = {
   ingestionId: number;
   eventStartDate: string | null;
   eventKind: string | null;
+  giftcardId: string | null;
   massageDurationRaw: string | null;
   massageTitle: string | null;
   eventNotes: string | null;
@@ -28,6 +29,7 @@ type ClientGiftcardUsage = {
 type ClientProfileGiftcard = {
   id: string;
   title: string;
+  lastErrorCode: string | null;
   quantity: number;
   message: string | null;
   buyerFirstName: string | null;
@@ -65,7 +67,12 @@ type KnownClientRelation = {
 
 type ManagementAction =
   | { kind: "merge" }
-  | { kind: "giftcard"; giftcardId: string; role: "buyer" | "recipient" }
+  | {
+      kind: "giftcard";
+      giftcardId: string;
+      role: "buyer" | "recipient";
+      isUnlinked?: boolean;
+    }
   | { kind: "massage"; ingestionId: number };
 
 type ClientMergePreview = {
@@ -101,6 +108,31 @@ function formatGiftcardAmount(current: number, total: number): string {
 
 function formatEur(value: number): string {
   return `${EURO_FORMATTER.format(value)} €`;
+}
+
+function isGiftcardExpiredWithBalance(
+  dateExpiration: string,
+  amountLeft: number,
+): boolean {
+  if (amountLeft <= 0) return false;
+
+  const expirationDate = new Date(`${dateExpiration}T12:00:00`);
+  if (Number.isNaN(expirationDate.getTime())) return false;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  expirationDate.setHours(0, 0, 0, 0);
+
+  return expirationDate < today;
+}
+
+function getGiftcardAmountClass(
+  amountLeft: number,
+  montantConsomme: number,
+): string {
+  if (amountLeft <= 0) return styles.giftcardAmountConsumed;
+  if (montantConsomme <= 0) return styles.giftcardAmountUnused;
+  return styles.giftcardAmountPartiallyConsumed;
 }
 
 function parsePositiveInt(value: string | null): number | null {
@@ -545,7 +577,14 @@ export default function AdminClientsPageClient() {
 
         const seen = new Set<number>();
         const nextResults = (data.results ?? []).filter((item) => {
-          if (item.id === selectedClientId || seen.has(item.id)) return false;
+          if (
+            ((managementAction.kind !== "giftcard" ||
+              !managementAction.isUnlinked) &&
+              item.id === selectedClientId) ||
+            seen.has(item.id)
+          ) {
+            return false;
+          }
           seen.add(item.id);
           return true;
         });
@@ -695,21 +734,22 @@ export default function AdminClientsPageClient() {
   function getManagementActionLabel(action: ManagementAction): string {
     if (action.kind === "merge") return "Fusionner cette fiche";
     if (action.kind === "massage") return "Réattribuer cette réservation";
+    if (action.isUnlinked) return "Attribuer à une fiche client";
     return action.role === "buyer"
-      ? "Réattribuer l'acheteur·euse"
-      : "Réattribuer le ou la bénéficiaire";
+      ? "Réattribuer l'acheteur"
+      : "Réattribuer le bénéficiaire";
   }
 
   function formatInvoiceReassignmentMessage(status: unknown): string {
     switch (status) {
       case "updated":
-        return " La facture liée a aussi été réattribuée.";
+        return " Le rattachement livre_recettes.client_id a aussi été mis à jour (sans toucher au éléments comptables du livre des recettes.";
       case "already_target":
-        return " La facture liée pointait déjà vers cette fiche.";
+        return " Le rattachement livre_recettes.client_id pointait déjà vers cette fiche.";
       case "conflict_existing":
-        return " Attention : la facture liée pointait vers une autre fiche et n'a pas été modifiée.";
+        return " Attention : le rattachement à livre_recettes.client_id pointait vers une autre fiche et n'a pas été modifiée.";
       case "missing":
-        return " Attention : la facture liée est introuvable et n'a pas été modifiée.";
+        return " Attention : la facture liée dans livre_recettes est introuvable et n'a pas été modifiée.";
       default:
         return "";
     }
@@ -733,7 +773,9 @@ export default function AdminClientsPageClient() {
         endpoint = `/api/admin/clients/${selectedClientId}/merge`;
         body = { ...body, note: mergeNote };
       } else if (managementAction.kind === "giftcard") {
-        endpoint = `/api/admin/clients/${selectedClientId}/giftcards/${encodeURIComponent(managementAction.giftcardId)}/reassign`;
+        endpoint = managementAction.isUnlinked
+          ? `/api/admin/giftcards/${encodeURIComponent(managementAction.giftcardId)}/assign`
+          : `/api/admin/clients/${selectedClientId}/giftcards/${encodeURIComponent(managementAction.giftcardId)}/reassign`;
         body = { ...body, role: managementAction.role };
       } else {
         endpoint = `/api/admin/clients/${selectedClientId}/massages/${managementAction.ingestionId}/reassign`;
@@ -813,117 +855,123 @@ export default function AdminClientsPageClient() {
 
   return (
     <main className={styles.page}>
-      <section className={styles.searchPanel}>
-        <h1 className={styles.title}>Recherche client</h1>
-        <button
-          type="button"
-          className={styles.secondaryButton}
-          onClick={() => {
-            setIsCreateClientFormOpen((current) => !current);
-            setCreateClientMessage(null);
-            setCreateClientState("idle");
-          }}
-        >
-          Créer un nouveau client
-        </button>
+      <div className={styles.sidebar}>
+        <section className={styles.createPanel}>
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            onClick={() => {
+              setIsCreateClientFormOpen((current) => !current);
+              setCreateClientMessage(null);
+              setCreateClientState("idle");
+            }}
+          >
+            Créer un nouveau client
+          </button>
 
-        {isCreateClientFormOpen && (
-          <form className={styles.createClientForm} onSubmit={onCreateClient}>
-            <label className={styles.label} htmlFor="new-client-first-name">
-              Prénom
-            </label>
-            <input
-              id="new-client-first-name"
-              className={styles.searchInput}
-              type="text"
-              autoComplete="given-name"
-              value={newClientFirstName}
-              onChange={(event) => setNewClientFirstName(event.target.value)}
-              required
-            />
-            <label className={styles.label} htmlFor="new-client-last-name">
-              Nom
-            </label>
-            <input
-              id="new-client-last-name"
-              className={styles.searchInput}
-              type="text"
-              autoComplete="family-name"
-              value={newClientLastName}
-              onChange={(event) => setNewClientLastName(event.target.value)}
-              required
-            />
-            <div className={styles.notesActions}>
-              <button
-                type="submit"
-                className={styles.saveButton}
-                disabled={createClientState === "submitting"}
-              >
-                {createClientState === "submitting"
-                  ? "Création en cours..."
-                  : "Créer le client"}
-              </button>
-              {createClientMessage && (
-                <span className={styles.errorInline}>
-                  {createClientMessage}
-                </span>
-              )}
-            </div>
-          </form>
-        )}
-
-        <input
-          id="client-search"
-          className={styles.searchInput}
-          type="search"
-          inputMode="search"
-          autoComplete="off"
-          placeholder="Ex: Agnès Varda ou 260422.2"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-
-        {searchLoading && <p className={styles.info}>Recherche en cours...</p>}
-        {searchError && <p className={styles.error}>{searchError}</p>}
-
-        {!searchLoading &&
-          normalizedQuery &&
-          results.length === 0 &&
-          !searchError && <p className={styles.info}>Aucun résultat.</p>}
-
-        <div className={styles.resultsList}>
-          {results.map((item, index) => {
-            const selected = item.id === selectedClientId;
-            return (
-              <button
-                key={`${item.id}-${item.searchKind ?? "name"}-${item.matchedGiftcardId ?? "none"}-${index}`}
-                type="button"
-                className={`${styles.resultButton} ${
-                  selected ? styles.resultButtonSelected : ""
-                }`}
-                onClick={() => {
-                  setSelectedClientId(item.id);
-                  const nextGiftcardId =
-                    item.searchKind === "giftcard" && item.matchedGiftcardId
-                      ? item.matchedGiftcardId
-                      : null;
-                  setHighlightedGiftcardId(nextGiftcardId);
-                  updateClientUrl(item.id, nextGiftcardId);
-                }}
-              >
-                <span className={styles.resultName}>{item.nomComplet}</span>
-                {item.searchKind === "giftcard" && item.matchedGiftcardId ? (
-                  <span className={styles.resultMeta}>
-                    Carte #{item.matchedGiftcardId} - ID #{item.id}
+          {isCreateClientFormOpen && (
+            <form className={styles.createClientForm} onSubmit={onCreateClient}>
+              <label className={styles.label} htmlFor="new-client-first-name">
+                Prénom
+              </label>
+              <input
+                id="new-client-first-name"
+                className={styles.searchInput}
+                type="text"
+                autoComplete="given-name"
+                value={newClientFirstName}
+                onChange={(event) => setNewClientFirstName(event.target.value)}
+                required
+              />
+              <label className={styles.label} htmlFor="new-client-last-name">
+                Nom
+              </label>
+              <input
+                id="new-client-last-name"
+                className={styles.searchInput}
+                type="text"
+                autoComplete="family-name"
+                value={newClientLastName}
+                onChange={(event) => setNewClientLastName(event.target.value)}
+                required
+              />
+              <div className={styles.notesActions}>
+                <button
+                  type="submit"
+                  className={styles.saveButton}
+                  disabled={createClientState === "submitting"}
+                >
+                  {createClientState === "submitting"
+                    ? "Création en cours..."
+                    : "Créer le client"}
+                </button>
+                {createClientMessage && (
+                  <span className={styles.errorInline}>
+                    {createClientMessage}
                   </span>
-                ) : (
-                  <span className={styles.resultMeta}>ID #{item.id}</span>
                 )}
-              </button>
-            );
-          })}
-        </div>
-      </section>
+              </div>
+            </form>
+          )}
+        </section>
+
+        <section className={styles.searchPanel}>
+          <h1 className={styles.title}>Recherche client</h1>
+          <input
+            id="client-search"
+            className={styles.searchInput}
+            type="search"
+            inputMode="search"
+            autoComplete="off"
+            placeholder="Ex: Agnès Varda ou 260422.2"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+
+          {searchLoading && (
+            <p className={styles.info}>Recherche en cours...</p>
+          )}
+          {searchError && <p className={styles.error}>{searchError}</p>}
+
+          {!searchLoading &&
+            normalizedQuery &&
+            results.length === 0 &&
+            !searchError && <p className={styles.info}>Aucun résultat.</p>}
+
+          <div className={styles.resultsList}>
+            {results.map((item, index) => {
+              const selected = item.id === selectedClientId;
+              return (
+                <button
+                  key={`${item.id}-${item.searchKind ?? "name"}-${item.matchedGiftcardId ?? "none"}-${index}`}
+                  type="button"
+                  className={`${styles.resultButton} ${
+                    selected ? styles.resultButtonSelected : ""
+                  }`}
+                  onClick={() => {
+                    setSelectedClientId(item.id);
+                    const nextGiftcardId =
+                      item.searchKind === "giftcard" && item.matchedGiftcardId
+                        ? item.matchedGiftcardId
+                        : null;
+                    setHighlightedGiftcardId(nextGiftcardId);
+                    updateClientUrl(item.id, nextGiftcardId);
+                  }}
+                >
+                  <span className={styles.resultName}>{item.nomComplet}</span>
+                  {item.searchKind === "giftcard" && item.matchedGiftcardId ? (
+                    <span className={styles.resultMeta}>
+                      Carte #{item.matchedGiftcardId} - ID #{item.id}
+                    </span>
+                  ) : (
+                    <span className={styles.resultMeta}>ID #{item.id}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      </div>
 
       <section className={styles.profilePanel}>
         {!selectedClientId && (
@@ -1056,7 +1104,7 @@ export default function AdminClientsPageClient() {
                           <ul>
                             <li>
                               {mergePreview.giftcardBuyerCount} carte(s) cadeau
-                              comme acheteur·euse
+                              comme acheteur
                             </li>
                             <li>
                               {mergePreview.giftcardRecipientCount} carte(s)
@@ -1182,15 +1230,11 @@ export default function AdminClientsPageClient() {
                 {profile.massages.map((massage) => (
                   <article
                     key={massage.ingestionId}
-                    className={`${styles.itemCard} ${
-                      massage.eventKind === "giftcard"
-                        ? styles.itemCardGiftcardMassage
-                        : styles.itemCardRegularMassage
-                    }`}
+                    className={`${styles.itemCard} ${styles.itemCardRegularMassage}`}
                   >
                     {massage.eventKind === "giftcard" && (
                       <p className={styles.massageGiftcardFlag}>
-                        Utilisation d&apos;une carte cadeau
+                        Utilisation CC {massage.giftcardId ?? "inconnue"}
                       </p>
                     )}
                     <p>
@@ -1234,122 +1278,180 @@ export default function AdminClientsPageClient() {
                 <p className={styles.info}>Aucune carte cadeau liée.</p>
               )}
               <div className={styles.stack}>
-                {profile.giftcards.map((giftcard) => (
-                  <article
-                    key={giftcard.id}
-                    className={`${styles.itemCard} ${
-                      highlightedGiftcardId === giftcard.id
-                        ? styles.itemCardHighlighted
-                        : ""
-                    }`}
-                  >
-                    <div className={styles.roleBadges}>
-                      {giftcard.isBuyer && (
-                        <span
-                          className={`${styles.roleBadge} ${styles.roleBadgeBuyer}`}
-                        >
-                          Acheteur·euse
-                        </span>
+                {profile.giftcards.map((giftcard) => {
+                  const giftcardStatusClass =
+                    giftcard.amountLeft <= 0
+                      ? styles.itemCardGiftcardConsumed
+                      : giftcard.montantConsomme <= 0
+                        ? styles.itemCardGiftcardUnused
+                        : styles.itemCardGiftcardPartiallyConsumed;
+                  const hasExpiredBalance = isGiftcardExpiredWithBalance(
+                    giftcard.dateExpiration,
+                    giftcard.amountLeft,
+                  );
+                  const giftcardAmountClass = getGiftcardAmountClass(
+                    giftcard.amountLeft,
+                    giftcard.montantConsomme,
+                  );
+
+                  return (
+                    <article
+                      key={giftcard.id}
+                      className={`${styles.itemCard} ${giftcardStatusClass} ${
+                        highlightedGiftcardId === giftcard.id
+                          ? styles.itemCardHighlighted
+                          : ""
+                      }`}
+                    >
+                      {giftcard.lastErrorCode !== null && (
+                        <p>
+                          <strong>Erreur :</strong> {giftcard.lastErrorCode}
+                        </p>
                       )}
-                      {giftcard.isRecipient && (
-                        <span
-                          className={`${styles.roleBadge} ${styles.roleBadgeRecipient}`}
-                        >
-                          Bénéficiair·e
-                        </span>
-                      )}
-                    </div>
-                    <p>
-                      <strong>CC {giftcard.id} :</strong> {giftcard.quantity} x{" "}
-                      {giftcard.title}
-                    </p>
-                    <p>
-                      <strong>Expire le :</strong>{" "}
-                      {formatDate(giftcard.dateExpiration)}
-                    </p>
-                    <p>
-                      <strong>Montant consommé :</strong>{" "}
-                      {formatGiftcardAmount(
-                        giftcard.montantConsomme,
-                        giftcard.montantTotal,
-                      )}
-                    </p>
-                    {giftcard.massagesRealises.length > 0 && (
+                      <div className={styles.roleBadges}>
+                        {giftcard.isBuyer && (
+                          <span
+                            className={`${styles.roleBadge} ${styles.roleBadgeBuyer}`}
+                          >
+                            Acheteur
+                          </span>
+                        )}
+                        {giftcard.isRecipient && (
+                          <span
+                            className={`${styles.roleBadge} ${styles.roleBadgeRecipient}`}
+                          >
+                            Bénéficiaire
+                          </span>
+                        )}
+                      </div>
                       <p>
-                        <strong>Massages réalisés :</strong>{" "}
-                        {giftcard.massagesRealises
-                          .map(
-                            (usage) =>
-                              `${formatDate(usage.massageDate)} - ${formatEur(usage.montantConsomme)}`,
-                          )
-                          .join(", ")}
+                        <strong>CC {giftcard.id} :</strong> {giftcard.quantity}{" "}
+                        x {giftcard.title}
                       </p>
-                    )}
-                    <p>
-                      <strong>Reste :</strong>{" "}
-                      {formatGiftcardAmount(
-                        giftcard.amountLeft,
-                        giftcard.montantTotal,
+                      <p
+                        className={
+                          hasExpiredBalance
+                            ? styles.expirationExpired
+                            : giftcard.amountLeft > 0
+                              ? styles.expirationValid
+                              : undefined
+                        }
+                      >
+                        <strong>Expire le :</strong>{" "}
+                        {formatDate(giftcard.dateExpiration)}
+                      </p>
+                      <p className={giftcardAmountClass}>
+                        <strong>Montant consommé :</strong>{" "}
+                        {formatGiftcardAmount(
+                          giftcard.montantConsomme,
+                          giftcard.montantTotal,
+                        )}
+                        {giftcard.amountLeft !== 0 && (
+                          <> (Reste {formatEur(giftcard.amountLeft)})</>
+                        )}
+                      </p>
+                      {giftcard.massagesRealises.length > 0 && (
+                        <p>
+                          <strong>Massages réalisés :</strong>{" "}
+                          {giftcard.massagesRealises
+                            .map(
+                              (usage) =>
+                                `${formatDate(usage.massageDate)} - ${formatEur(usage.montantConsomme)}`,
+                            )
+                            .join(", ")}
+                        </p>
                       )}
-                    </p>
-                    {!giftcard.isBuyer && (
-                      <p>
-                        <strong>De la part de :</strong>{" "}
-                        {formatPersonName(
-                          giftcard.buyerFirstName,
-                          giftcard.buyerName,
-                        ) || "Inconnu"}
-                      </p>
-                    )}
-                    {!giftcard.isRecipient && (
-                      <p>
-                        <strong>Pour :</strong>{" "}
-                        {formatPersonName(
-                          giftcard.recipientFirstName,
-                          giftcard.recipientName,
-                        ) || "Inconnu"}
-                      </p>
-                    )}
-                    {giftcard.message && (
-                      <p>
-                        <strong>Message de la carte cadeau :</strong>{" "}
-                        {giftcard.message}
-                      </p>
-                    )}
-                    <div className={styles.inlineActions}>
-                      {giftcard.isBuyer && (
-                        <button
-                          type="button"
-                          className={styles.inlineActionButton}
-                          onClick={() =>
-                            openManagementAction({
-                              kind: "giftcard",
-                              giftcardId: giftcard.id,
-                              role: "buyer",
-                            })
-                          }
-                        >
-                          Réattribuer l&apos;acheteur·euse
-                        </button>
+                      {!giftcard.isBuyer && (
+                        <p>
+                          <strong>De la part de :</strong>{" "}
+                          {formatPersonName(
+                            giftcard.buyerFirstName,
+                            giftcard.buyerName,
+                          ) || "Inconnu"}
+                          {!giftcard.buyerClientId && (
+                            <button
+                              type="button"
+                              className={styles.inlineActionButton}
+                              onClick={() =>
+                                openManagementAction({
+                                  kind: "giftcard",
+                                  giftcardId: giftcard.id,
+                                  role: "buyer",
+                                  isUnlinked: true,
+                                })
+                              }
+                            >
+                              Attribuer à une fiche client
+                            </button>
+                          )}
+                        </p>
                       )}
-                      {giftcard.isRecipient && (
-                        <button
-                          type="button"
-                          className={styles.inlineActionButton}
-                          onClick={() =>
-                            openManagementAction({
-                              kind: "giftcard",
-                              giftcardId: giftcard.id,
-                              role: "recipient",
-                            })
-                          }
-                        >
-                          Réattribuer le ou la bénéficiaire
-                        </button>
+                      {!giftcard.isRecipient && (
+                        <p>
+                          <strong>Pour :</strong>{" "}
+                          {formatPersonName(
+                            giftcard.recipientFirstName,
+                            giftcard.recipientName,
+                          ) || "Inconnu"}
+                          {!giftcard.recipientClientId && (
+                            <button
+                              type="button"
+                              className={styles.inlineActionButton}
+                              onClick={() =>
+                                openManagementAction({
+                                  kind: "giftcard",
+                                  giftcardId: giftcard.id,
+                                  role: "recipient",
+                                  isUnlinked: true,
+                                })
+                              }
+                            >
+                              Attribuer à une fiche client
+                            </button>
+                          )}
+                        </p>
                       )}
-                    </div>
-                  </article>
-                ))}
+                      {giftcard.message && (
+                        <p>
+                          <strong>Message de la carte cadeau :</strong>{" "}
+                          {giftcard.message}
+                        </p>
+                      )}
+                      <div className={styles.inlineActions}>
+                        {giftcard.isBuyer && (
+                          <button
+                            type="button"
+                            className={styles.inlineActionButton}
+                            onClick={() =>
+                              openManagementAction({
+                                kind: "giftcard",
+                                giftcardId: giftcard.id,
+                                role: "buyer",
+                              })
+                            }
+                          >
+                            Réattribuer l&apos;acheteur
+                          </button>
+                        )}
+                        {giftcard.isRecipient && (
+                          <button
+                            type="button"
+                            className={styles.inlineActionButton}
+                            onClick={() =>
+                              openManagementAction({
+                                kind: "giftcard",
+                                giftcardId: giftcard.id,
+                                role: "recipient",
+                              })
+                            }
+                          >
+                            Réattribuer le bénéficiaire
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             </div>
           </div>

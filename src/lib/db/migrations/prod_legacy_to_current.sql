@@ -215,7 +215,7 @@ CREATE TABLE IF NOT EXISTS client_merge_audits (
 
 CREATE TABLE IF NOT EXISTS client_reference_reassignment_audits (
   id BIGSERIAL PRIMARY KEY,
-  source_client_id BIGINT NOT NULL,
+  source_client_id BIGINT,
   target_client_id BIGINT NOT NULL,
   reference_type TEXT NOT NULL CHECK (
     reference_type IN ('giftcard_buyer', 'giftcard_recipient', 'calendar_ingestion')
@@ -226,6 +226,9 @@ CREATE TABLE IF NOT EXISTS client_reference_reassignment_audits (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CHECK (source_client_id <> target_client_id)
 );
+
+ALTER TABLE client_reference_reassignment_audits
+ALTER COLUMN source_client_id DROP NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_cartecadeau_date_expiration
   ON giftcards(date_expiration);

@@ -99,6 +99,46 @@
   background: #ffffff;
 }
 
+.giftcardCardUnused {
+  border-color: #c8dec7;
+  background: #f2faf1;
+}
+
+.giftcardCardPartiallyConsumed {
+  border-color: #ead2ac;
+  background: #fff8ed;
+}
+
+.giftcardCardConsumed {
+  border-color: #e5c5c2;
+  background: #fff5f4;
+}
+
+.expirationExpired {
+  color: #a2262a;
+  font-weight: 600;
+}
+
+.expirationValid {
+  color: #1d6b3b;
+  font-weight: 600;
+}
+
+.giftcardAmountUnused {
+  color: #1d6b3b;
+  font-weight: 650;
+}
+
+.giftcardAmountPartiallyConsumed {
+  color: #945b08;
+  font-weight: 650;
+}
+
+.giftcardAmountConsumed {
+  color: #a2262a;
+  font-weight: 650;
+}
+
 .giftcardCard p {
   line-height: 1.45;
 }
@@ -124,6 +164,16 @@
 .giftcardCard a:focus {
   color: #7f3c30;
   text-decoration-color: currentColor;
+}
+
+.reassignmentArrow,
+.reassignedTo {
+  color: #6d6459;
+  font-size: 0.92em;
+}
+
+.reassignmentArrow {
+  margin: 0 0.12rem;
 }
 
 .inlineButton,

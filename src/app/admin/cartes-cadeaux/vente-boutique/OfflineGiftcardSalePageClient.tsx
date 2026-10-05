@@ -428,8 +428,7 @@ export default function OfflineGiftcardSalePageClient({
                 target="_blank"
                 rel="noreferrer"
               >
-                Acheteur·euse{" "}
-                {getClientStatusLabel(saleResult.buyerClient.status)} :{" "}
+                Acheteur {getClientStatusLabel(saleResult.buyerClient.status)} :{" "}
                 {saleResult.buyerClient.nomComplet}
               </a>
             )}
@@ -439,7 +438,7 @@ export default function OfflineGiftcardSalePageClient({
                 target="_blank"
                 rel="noreferrer"
               >
-                Bénéficiair·e{" "}
+                Bénéficiaire{" "}
                 {getClientStatusLabel(saleResult.recipientClient.status)} :{" "}
                 {saleResult.recipientClient.nomComplet}
               </a>

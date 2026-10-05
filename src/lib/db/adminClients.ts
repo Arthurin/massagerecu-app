@@ -12,6 +12,7 @@ export type AdminClientProfileMassage = {
   ingestionId: number;
   eventStartDate: string | null;
   eventKind: string | null;
+  giftcardId: string | null;
   massageDurationRaw: string | null;
   massageTitle: string | null;
   eventNotes: string | null;
@@ -25,6 +26,7 @@ export type AdminClientGiftcardUsage = {
 export type AdminClientProfileGiftcard = {
   id: string;
   title: string;
+  lastErrorCode: string | null;
   quantity: number;
   message: string | null;
   buyerFirstName: string | null;
@@ -314,6 +316,7 @@ export async function getAdminClientProfileById(
     ingestionId: unknown;
     eventStartDate: string | null;
     eventKind: string | null;
+    giftcardId: string | null;
     massageDurationRaw: string | null;
     massageTitle: string | null;
     eventNotes: string | null;
@@ -323,6 +326,7 @@ export async function getAdminClientProfileById(
       id AS "ingestionId",
       event_start_date::text AS "eventStartDate",
       event_kind AS "eventKind",
+      giftcard_id AS "giftcardId",
       massage_duration_raw AS "massageDurationRaw",
       massage_title AS "massageTitle",
       event_notes AS "eventNotes"
@@ -338,6 +342,7 @@ export async function getAdminClientProfileById(
   const giftcardRows = await pool.query<{
     id: string;
     title: string;
+    lastErrorCode: string | null;
     quantity: unknown;
     message: string | null;
     buyerFirstName: string | null;
@@ -365,6 +370,7 @@ export async function getAdminClientProfileById(
     SELECT
       g.id,
       g.title,
+      g.last_error_code AS "lastErrorCode",
       g.quantity,
       g.message,
       g.buyer_first_name AS "buyerFirstName",
@@ -440,6 +446,7 @@ export async function getAdminClientProfileById(
       ingestionId: toPositiveInt(row.ingestionId, "ingestionId"),
       eventStartDate: row.eventStartDate,
       eventKind: row.eventKind,
+      giftcardId: row.giftcardId,
       massageDurationRaw: row.massageDurationRaw,
       massageTitle: row.massageTitle,
       eventNotes: normalizeOptionalNotes(row.eventNotes),
@@ -447,6 +454,7 @@ export async function getAdminClientProfileById(
     giftcards: giftcardRows.rows.map((row) => ({
       id: row.id,
       title: row.title,
+      lastErrorCode: row.lastErrorCode,
       quantity: toPositiveInt(row.quantity, "quantity"),
       message: normalizeOptionalNotes(row.message),
       buyerFirstName: row.buyerFirstName,
