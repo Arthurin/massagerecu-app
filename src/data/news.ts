@@ -2,6 +2,23 @@ import { type NewsSlide } from "@/components/layout/NewsCarousel";
 
 export const newsSlides: NewsSlide[] = [
   {
+    title: "Encore plus de dos ?",
+    dateLabel: "7 octobre 2026",
+    image: {
+      src: "/assets/img/news/massage_dos_aquarelle.webp",
+      alt: "massage du haut du corps",
+      width: 800,
+      height: 800,
+    },
+    paragraphs: [
+      "Depuis quelques mois, je propose un massage qui a trouvé naturellement sa place parmi mes soins : le massage haut du corps.",
+      "Une séance pensée pour prendre le temps de s’occuper du dos et des épaules, là où les tensions aiment souvent s’installer.",
+      "Le massage peut ensuite se prolonger vers la nuque, le visage ou les mains, selon vos envies et la durée du soin.",
+      "J’aime particulièrement cette formule parce qu’elle offre une alternative simple : pas forcément besoin d’un massage de tout le corps pour profiter d’un vrai moment de détente. Parfois, on a simplement envie de prendre davantage de temps pour son dos.",
+      "Le massage haut du corps est désormais proposé parmi mes soins. Vous pouvez retrouver tous les détails de la séance et choisir la durée qui vous convient sur la page des massages.",
+    ],
+  },
+  {
     title: "Une touche de fraîcheur sur le site web",
     dateLabel: "20 mars 2026",
     image: {
