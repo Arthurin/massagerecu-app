@@ -4,6 +4,11 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faFacebookF, faInstagram } from "@fortawesome/free-brands-svg-icons";
 import NewsCarousel from "@/components/layout/NewsCarousel";
 import { newsSlides } from "@/data/news";
+import { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Massage bien-être à Janzé",
+};
 
 export default function Home() {
   return (
@@ -22,7 +27,7 @@ export default function Home() {
             blurDataURL="/assets/img/logo.png?w=16&blur=20"
           />
           <h1 className="masthead-heading">
-            Vos soins massages dans le secteur de Janzé-Rennes
+            Vos soins massages dans le secteur de Janzé
           </h1>
           <div className="masthead-subheading">
             Venez vous évader à travers un voyage immobile.
