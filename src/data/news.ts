@@ -2,6 +2,22 @@ import { type NewsSlide } from "@/components/layout/NewsCarousel";
 
 export const newsSlides: NewsSlide[] = [
   {
+    title: "Évolution des tarifs au 1er novembre 2026",
+    dateLabel: "13 octobre 2026",
+    image: {
+      src: "/assets/img/news/tarifs2026.webp",
+      alt: "Grille tarifaire applicable à partir du 1er novembre 2026",
+      width: 800,
+      height: 800,
+    },
+    paragraphs: [
+      "Mes tarifs n’avaient pas changé depuis 2022. En quatre ans, le coût de la vie et les cotisations liées à mon activité ont augmenté. J’ajuste donc les prix des massages pour tenir compte de ces évolutions et me permettre de poursuivre mon activité dans de bonnes conditions, tout en continuant à vous proposer un service de qualité.",
+      "Les nouveaux tarifs s’appliquent aux séances réservées à partir du 1er novembre 2026.",
+      "Les cartes cadeaux achetées avant cette date restent valables aux tarifs en vigueur au moment de l’achat.",
+      "Merci pour votre confiance et votre soutien. Cela me permet de continuer à faire vivre cette activité que j’aime partager.",
+    ],
+  },
+  {
     title: "Encore plus de dos ?",
     dateLabel: "7 octobre 2026",
     image: {
