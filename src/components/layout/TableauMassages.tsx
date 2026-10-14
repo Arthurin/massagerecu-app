@@ -161,7 +161,7 @@ export default function TableauMassages() {
                       className="align-icon info-icon"
                     />
                     <div className="textDescriptionMassage maTooltipTexte">
-                      Mouvements fluides et enveloppants sur l’ensemble du corps
+                      Mouvements fluides et enveloppants tout en douceur
                     </div>
                   </div>
                 </div>
@@ -252,7 +252,7 @@ export default function TableauMassages() {
                       className="align-icon info-icon"
                     />
                     <div className="textDescriptionMassage maTooltipTexte">
-                      Alternance de pressions toniques et d’étirements
+                      Lissages, pressions toniques et étirements
                     </div>
                   </div>
                 </div>
@@ -298,7 +298,8 @@ export default function TableauMassages() {
                       className="align-icon info-icon"
                     />
                     <div className="textDescriptionMassage maTooltipTexte">
-                      Pressions profondes et régulières sur l’ensemble du corps
+                      Pressions profondes et régulières. Pas ou peu d’huile de
+                      massage
                     </div>
                   </div>
                 </div>
