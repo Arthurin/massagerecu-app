@@ -38,23 +38,19 @@ export default function FAQPage() {
               >
                 <div className="accordion-body faq-reponse">
                   <p>
-                    Prévoyez du temps ! Arrivez à l'heure pour plus de sérénité.
-                    Prévoyez aussi 10 minutes de battement après le massage,
-                    temps nécessaire pour se rhabiller et reprendre ses esprits.
+                    Prévoyez d’arriver à l’heure afin de profiter pleinement de
+                    votre séance. Gardez également une dizaine de minutes après
+                    le massage pour vous rhabiller tranquillement et reprendre
+                    vos esprits.
                   </p>
                   <p>
-                    Évitez de prendre un repas lourd ou de boire beaucoup d'eau
-                    dans l'heure précédent le massage. Essayez aussi d'éviter la
-                    fringale qui viendrait vous perturber pendant la séance.
+                    Évitez les repas copieux juste avant la séance, tout en
+                    veillant à ne pas arriver le ventre vide. Inutile également
+                    de boire une grande quantité d'eau juste avant le massage.
                   </p>
                   <p>
-                    Pour les massages qui peuvent se pratiquer habillé (Shiatsu,
-                    massage du dos, massage des pieds) je vous recommande de
-                    porter des habits souples pour maximiser votre confort.
-                  </p>
-                  <p>
-                    Coupez votre téléphone... il ne vous reste plus qu'à
-                    profiter !
+                    Pensez à mettre votre téléphone en silencieux… et profitez
+                    de ce moment pour vous !
                   </p>
                 </div>
               </div>
@@ -131,16 +127,14 @@ export default function FAQPage() {
               >
                 <div className="accordion-body faq-reponse">
                   <p>
-                    Les massages bien-être sont déconseillés en cas de fièvre,
-                    de pathologie lourde, de phlébite et de manière générale en
-                    cas d'inflammation aiguë ou de crise récente (sciatique,
-                    lumbago...).
+                    Certains problèmes de santé peuvent nécessiter de reporter
+                    un massage ou d'adapter la séance. C'est notamment le cas en
+                    présence de fièvre, de phlébite, d'inflammation aiguë ou
+                    d'une crise récente (sciatique, lumbago…).
                   </p>
                   <p>
-                    En cas de contre-indication partielle (lésion cutanée
-                    bénigne, infection de la peau...) vous pourrez me prévenir
-                    au début du rendez-vous pour adapter la prestation à votre
-                    état de santé.
+                    Signalez-le-moi avant la séance afin que nous puissions voir
+                    ensemble ce qui est le plus adapté à votre situation.
                   </p>
                 </div>
               </div>
@@ -167,9 +161,9 @@ export default function FAQPage() {
               >
                 <div className="accordion-body faq-reponse">
                   <p>
-                    Vous pouvez annuler ou reporter jusqu'à 24h avant le
-                    rendez-vous. Passé ce délai, la prestation sera considérée
-                    comme dûe.
+                    Vous pouvez annuler ou reporter votre rendez-vous en me
+                    contactant au moins 24 heures à l'avance. Passé ce délai, la
+                    séance reste due, sauf situation exceptionnelle.
                   </p>
                 </div>
               </div>
