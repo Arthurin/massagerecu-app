@@ -161,7 +161,7 @@ export default function TableauMassages() {
                       className="align-icon info-icon"
                     />
                     <div className="textDescriptionMassage maTooltipTexte">
-                      Mouvements fluides et enveloppants sur l’ensemble du corps
+                      Mouvements fluides et enveloppants tout en douceur
                     </div>
                   </div>
                 </div>
@@ -183,10 +183,10 @@ export default function TableauMassages() {
                 />
               </td>
               <td></td>
-              <td>60 €</td>
-              <td>80 €</td>
+              <td>75 €</td>
+              <td>100 €</td>
               <td>
-                100 €
+                120 €
                 <div className="textExtraPrixMassage">
                   (Massage 1h30 + Réflexologie 30min)
                 </div>
@@ -228,10 +228,10 @@ export default function TableauMassages() {
                 />
               </td>
               <td></td>
-              <td>60 €</td>
-              <td>80 €</td>
+              <td>75 €</td>
+              <td>100 €</td>
               <td>
-                100 €
+                120 €
                 <div className="textExtraPrixMassage">
                   (Massage 1h30 + Réflexologie 30min)
                 </div>
@@ -252,7 +252,7 @@ export default function TableauMassages() {
                       className="align-icon info-icon"
                     />
                     <div className="textDescriptionMassage maTooltipTexte">
-                      Alternance de pressions toniques et d’étirements
+                      Lissages, pressions toniques et étirements
                     </div>
                   </div>
                 </div>
@@ -274,10 +274,10 @@ export default function TableauMassages() {
                 />
               </td>
               <td></td>
-              <td>60 €</td>
-              <td>80 €</td>
+              <td>75 €</td>
+              <td>100 €</td>
               <td>
-                100 €
+                120 €
                 <div className="textExtraPrixMassage">
                   (Massage 1h30 + Réflexologie 30min)
                 </div>
@@ -298,7 +298,8 @@ export default function TableauMassages() {
                       className="align-icon info-icon"
                     />
                     <div className="textDescriptionMassage maTooltipTexte">
-                      Pressions profondes et régulières sur l’ensemble du corps
+                      Pressions profondes et régulières. Pas ou peu d’huile de
+                      massage
                     </div>
                   </div>
                 </div>
@@ -329,9 +330,9 @@ export default function TableauMassages() {
               </td>
               <td></td>
               <td></td>
-              <td>80 €</td>
+              <td>100 €</td>
               <td>
-                100 €
+                120 €
                 <div className="textExtraPrixMassage">
                   (Massage 1h30 + Réflexologie 30min)
                 </div>
@@ -390,9 +391,9 @@ export default function TableauMassages() {
                   />
                 </div>
               </td>
-              <td>50 €</td>
               <td>60 €</td>
-              <td>80 €</td>
+              <td>75 €</td>
+              <td>100 €</td>
               <td></td>
             </tr>
 
@@ -439,8 +440,8 @@ export default function TableauMassages() {
                   />
                 </div>
               </td>
-              <td>50 €</td>
               <td>60 €</td>
+              <td>75 €</td>
               <td></td>
               <td></td>
             </tr>
