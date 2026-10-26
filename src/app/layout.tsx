@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import Script from "next/script";
 import { bellefair, lora, roboto } from "@/styles/fonts";
 import "@/styles/styles.scss";
 import AppChrome from "@/components/layout/AppChrome";
@@ -27,6 +28,12 @@ export default function RootLayout({
         className={`antialiased ${bellefair.variable} ${roboto.variable} ${lora.variable}`}
       >
         <AppChrome>{children}</AppChrome>
+        <Script
+          type="module"
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon='{"token": "44618254abef46e7a6e6e67807b4750e"}'
+          strategy="afterInteractive"
+        />
       </body>
     </html>
   );
