@@ -432,20 +432,14 @@ export default function MentionsGenerees() {
         <p>
           <a href="https://www.massagerecu.fr">https://www.massagerecu.fr</a>{" "}
           collecte en outre des informations à des fins statistiques en
-          utilisant Google Analytics.
+          utilisant Cloudflare Web Analytics.
         </p>
         <p>
-          {" "}
-          Pour savoir comment ces données sont collectées et traitées consultez
-          cette page dédiée :{" "}
-          <a href="http://www.google.com/intl/fr/policies/privacy/partners/">
-            http://www.google.com/intl/fr/policies/privacy/partners/
-          </a>
-          . Vous pouvez désactiver les fonctionnalités de Google Analytics à
-          l'aide d'un module proposé par Google ; il se greffe sur les
-          navigateurs et vient bloquer la transmission des données :{" "}
-          <a href="https://tools.google.com/dlpage/gaoptout/">
-            https://tools.google.com/dlpage/gaoptout/
+          Cloudflare Web Analytics est un service de mesure d&apos;audience
+          respectueux de la vie privée, qui ne recourt pas aux cookies pour
+          suivre les visiteurs. Pour en savoir plus, consultez la{" "}
+          <a href="https://www.cloudflare.com/web-analytics/">
+            page Cloudflare Web Analytics
           </a>
           .
         </p>
