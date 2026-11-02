@@ -455,14 +455,21 @@ ADD COLUMN IF NOT EXISTS can_be_purchased_as_gift_card BOOLEAN NOT NULL DEFAULT 
 
 INSERT INTO massage_catalogue (code, label, amount_eur, is_active_for_history)
 VALUES
-  ('45min', 'Massage de 45min', 50, TRUE),
-  ('1h', 'Massage de 1h', 60, TRUE),
-  ('1h30', 'Massage de 1h30', 80, TRUE),
-  ('2h', 'Massage de 2h', 100, TRUE)
+  ('45min', 'Massage de 45min', 60, TRUE),
+  ('1h', 'Massage de 1h', 75, TRUE),
+  ('1h30', 'Massage de 1h30', 100, TRUE),
+  ('2h', 'Massage de 2h', 120, TRUE)
 ON CONFLICT (code) DO NOTHING;
 
 UPDATE massage_catalogue
 SET
+  amount_eur = CASE code
+    WHEN '45min' THEN 60
+    WHEN '1h' THEN 75
+    WHEN '1h30' THEN 100
+    WHEN '2h' THEN 120
+    ELSE amount_eur
+  END,
   description = CASE code
     WHEN '45min' THEN 'Massage de 45min.'
     WHEN '1h' THEN 'Carte cadeau pour un massage de 1h.'
