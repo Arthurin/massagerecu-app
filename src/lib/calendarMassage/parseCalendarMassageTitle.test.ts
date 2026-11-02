@@ -5,10 +5,10 @@ import { parseCalendarMassageTitle } from "./parseCalendarMassageTitle";
 const TEST_CLIENT_NAME = "Agnès Varda";
 
 const TEST_MASSAGE_DURATION_MAP = {
-  "45min": { amountEur: 50, defaultLabel: "Massage de 45min" },
-  "1h": { amountEur: 60, defaultLabel: "Massage de 1h" },
-  "1h30": { amountEur: 80, defaultLabel: "Massage de 1h30" },
-  "2h": { amountEur: 100, defaultLabel: "Massage de 2h" },
+  "45min": { amountEur: 60, defaultLabel: "Massage de 45min" },
+  "1h": { amountEur: 75, defaultLabel: "Massage de 1h" },
+  "1h30": { amountEur: 100, defaultLabel: "Massage de 1h30" },
+  "2h": { amountEur: 120, defaultLabel: "Massage de 2h" },
 };
 
 describe("parseCalendarMassageTitle", () => {
@@ -24,7 +24,7 @@ describe("parseCalendarMassageTitle", () => {
     if (parsed.value.kind !== "giftcard") return;
 
     assert.equal(parsed.value.giftcardId, "260127.1");
-    assert.equal(parsed.value.montantEur, 60);
+    assert.equal(parsed.value.montantEur, 75);
     assert.equal(parsed.value.massageName, null);
     assert.equal(parsed.value.massageDurationRaw, "1h");
   });
@@ -40,7 +40,7 @@ describe("parseCalendarMassageTitle", () => {
     assert.equal(parsed.value.kind, "giftcard");
     if (parsed.value.kind !== "giftcard") return;
 
-    assert.equal(parsed.value.montantEur, 60);
+    assert.equal(parsed.value.montantEur, 75);
     assert.equal(parsed.value.hasCustomAmount, false);
     assert.equal(parsed.value.massageName, "Deep Tissue");
   });
@@ -92,7 +92,7 @@ describe("parseCalendarMassageTitle", () => {
     if (parsed.value.kind !== "massage") return;
 
     assert.equal(parsed.value.giftcardId, null);
-    assert.equal(parsed.value.montantEur, 80);
+    assert.equal(parsed.value.montantEur, 100);
     assert.equal(parsed.value.clientNom, TEST_CLIENT_NAME);
     assert.equal(parsed.value.massageName, null);
   });
@@ -111,7 +111,7 @@ describe("parseCalendarMassageTitle", () => {
     assert.equal(parsed.value.kind, "massage");
     if (parsed.value.kind !== "massage") return;
 
-    assert.equal(parsed.value.montantEur, 60);
+    assert.equal(parsed.value.montantEur, 75);
     assert.equal(parsed.value.clientNom, TEST_CLIENT_NAME);
     assert.equal(parsed.value.massageName, null);
   });

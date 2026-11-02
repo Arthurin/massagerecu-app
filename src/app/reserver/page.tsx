@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 const bookingOptions = [
   {
     duration: "Massage de 1h",
-    price: "60 €",
+    price: "75 €",
     namespace: "1h",
     massages: [
       "Massage Indien",
@@ -20,7 +20,7 @@ const bookingOptions = [
   },
   {
     duration: "Massage de 1h30",
-    price: "80 €",
+    price: "100 €",
     namespace: "1h30",
     isRecommended: true,
     massages: [
@@ -33,7 +33,7 @@ const bookingOptions = [
   },
   {
     duration: "Massage de 2h",
-    price: "100 €",
+    price: "120 €",
     namespace: "2h",
     massages: [
       "Massage Indien",
@@ -44,7 +44,7 @@ const bookingOptions = [
   },
   {
     duration: "Massage de 45min",
-    price: "50 €",
+    price: "60 €",
     namespace: "45min",
     massages: ["Massage Haut du corps", "Reflexologie plantaire"],
   },

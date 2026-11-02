@@ -20,6 +20,7 @@ Ces instructions s'appliquent à tout le repository, sauf si un sous-dossier ajo
 ## Prestations et cartes cadeau
 
 - `massage_catalogue` est la source de vérité pour les prestations, titres, descriptions, prix et IDs Stripe.
+- Lors d'une modification tarifaire, mettre à jour `massage_catalogue.amount_eur` et l'ID Stripe correspondant dans `massage_catalogue.massage_price_id`. Ces deux valeurs doivent rester cohérentes, car le webhook vérifie le montant Stripe reçu.
 - `can_be_purchased_as_gift_card` pilote l’affichage des cartes cadeau sur le site public.
 - `is_active_for_history` conserve son rôle métier pour les massages réalisés et l’historique admin.
 - Ne pas réintroduire `src/lib/catalog` ni de catalogue codé en dur pour les cartes cadeau.

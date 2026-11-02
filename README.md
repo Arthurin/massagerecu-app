@@ -121,10 +121,10 @@ La durée peut être saisie avec son code (`1h`, `1h30`…) ou son libellé cata
 
 Prestations reconnues par défaut :
 
-- `45min` -> `50 €`
-- `1h` -> `60 €`
-- `1h30` -> `80 €`
-- `2h` -> `100 €`
+- `45min` -> `60 €`
+- `1h` -> `75 €`
+- `1h30` -> `100 €`
+- `2h` -> `120 €`
 
 Flux métier :
 
