@@ -34,7 +34,6 @@
 }
 
 .entreprise-hero__lead {
-  max-width: 52rem;
   margin: 1.35rem 0 1.8rem;
   color: var(--entreprise-soft-ink);
   font-family: var(--font-lora), serif;
@@ -48,6 +47,30 @@
   font-weight: 600;
 }
 
+.entreprise-hero__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.entreprise-hero__cta-icon {
+  font-size: 0.8em;
+  animation: entreprise-cta-scroll-hint 1.6s ease-in-out infinite;
+}
+
+@keyframes entreprise-cta-scroll-hint {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.75;
+  }
+
+  50% {
+    transform: translateY(0.2rem);
+    opacity: 1;
+  }
+}
+
 .entreprise-intro,
 .entreprise-chair,
 .entreprise-rates,
@@ -56,9 +79,6 @@
 }
 
 .entreprise-copy {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(1.5rem, 5vw, 6rem);
   margin-top: clamp(1.6rem, 3vw, 2.5rem);
 }
 
@@ -99,14 +119,11 @@
 }
 
 .entreprise-chair__intro {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: clamp(1.5rem, 6vw, 7rem);
-  align-items: start;
+  width: 100%;
 }
 
-.entreprise-chair__intro > p:last-child {
-  margin: 0;
+.entreprise-chair__intro h2 + p {
+  margin-top: 1.35rem;
 }
 
 .entreprise-benefits {
@@ -284,15 +301,6 @@
 }
 
 @media (max-width: 991.98px) {
-  .entreprise-copy,
-  .entreprise-chair__intro {
-    grid-template-columns: 1fr;
-  }
-
-  .entreprise-chair__intro > p:last-child {
-    margin-top: -0.5rem;
-  }
-
   .entreprise-benefits ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -385,5 +393,11 @@
   .entreprise-rate-table th:last-child,
   .entreprise-rate-table td:last-child {
     text-align: right;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entreprise-hero__cta-icon {
+    animation: none;
   }
 }

@@ -1,5 +1,7 @@
 import { Metadata } from "next";
 import Link from "next/link";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faArrowDown } from "@fortawesome/free-solid-svg-icons";
 
 export const metadata: Metadata = {
   title: "Massage en entreprise",
@@ -40,10 +42,17 @@ export default function MassageEnEntreprisePage() {
             <h1 id="massage-entreprise-title">Massage en entreprise</h1>
             <p className="entreprise-hero__lead">
               Le bien-être au travail se cultive aussi à travers de petites
-              attentions. Interventions à Janzé et dans les environs.
+              attentions.
+              <br />
+              Interventions à Janzé et dans les environs.
             </p>
             <a className="btn btn-primary entreprise-hero__cta" href="#tarifs">
-              Découvrir les formules
+              <span>Découvrir les formules</span>
+              <FontAwesomeIcon
+                icon={faArrowDown}
+                className="entreprise-hero__cta-icon"
+                aria-hidden="true"
+              />
             </a>
           </div>
         </div>
@@ -66,11 +75,6 @@ export default function MassageEnEntreprisePage() {
               assis peut trouver sa place dans une démarche de qualité de vie et
               des conditions de travail (QVCT), lors d’une journée dédiée au
               bien-être ou à l’occasion d’un événement d’entreprise.
-            </p>
-            <p>
-              J’interviens auprès des entreprises de Janzé et des communes
-              alentour. Nous définissons ensemble le format le plus adapté à
-              votre équipe et à votre organisation.
             </p>
           </div>
         </div>
