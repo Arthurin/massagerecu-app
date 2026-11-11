@@ -35,26 +35,17 @@ export default function MassageEnEntreprisePage() {
         className="entreprise-hero"
         aria-labelledby="massage-entreprise-title"
       >
-        <div className="container entreprise-hero__grid">
+        <div className="container">
           <div className="entreprise-hero__content">
-            <p className="entreprise-eyebrow">Bien-être au travail</p>
-            <h1 id="massage-entreprise-title">
-              Massages en entreprise à Janzé et alentours
-            </h1>
+            <h1 id="massage-entreprise-title">Massage en entreprise</h1>
             <p className="entreprise-hero__lead">
-              Offrez à vos équipes une parenthèse de détente, directement dans
-              vos locaux.
+              Le bien-être au travail se cultive aussi à travers de petites
+              attentions. Interventions à Janzé et dans les environs.
             </p>
             <a className="btn btn-primary entreprise-hero__cta" href="#tarifs">
               Découvrir les formules
             </a>
           </div>
-
-          <aside className="entreprise-hero__note" aria-label="En bref">
-            <span className="entreprise-hero__note-label">En bref</span>
-            <p>Des massages assis, habillés et sans huile.</p>
-            <p>Une organisation pensée pour s’intégrer à votre journée.</p>
-          </aside>
         </div>
       </section>
 
@@ -62,9 +53,8 @@ export default function MassageEnEntreprisePage() {
         className="entreprise-intro"
         aria-labelledby="entreprise-intro-title"
       >
-        <div className="container entreprise-content-grid">
+        <div className="container">
           <div className="entreprise-section-heading">
-            <p className="entreprise-eyebrow">Prendre soin de vos équipes</p>
             <h2 id="entreprise-intro-title">
               Une pause bien-être pour vos équipes
             </h2>
@@ -92,9 +82,8 @@ export default function MassageEnEntreprisePage() {
       >
         <div className="container">
           <div className="entreprise-chair__intro">
-            <p className="entreprise-eyebrow">Une formule simple à organiser</p>
             <h2 id="massage-assis-title">
-              Le massage assis : une pause pour se ressourcer
+              Le massage assis : les bienfaits en quelques minutes
             </h2>
             <p>
               Le massage assis se pratique habillé et sans huile. À l’aide de
@@ -107,8 +96,8 @@ export default function MassageEnEntreprisePage() {
           <div className="entreprise-benefits">
             <h3>Les bienfaits du massage assis</h3>
             <ul>
-              {benefits.map((benefit) => (
-                <li key={benefit.title}>
+              {benefits.map((benefit, index) => (
+                <li key={benefit.title} data-step={`0${index + 1}`}>
                   <h4>{benefit.title}</h4>
                   <p>{benefit.description}</p>
                 </li>
@@ -125,7 +114,6 @@ export default function MassageEnEntreprisePage() {
       >
         <div className="container">
           <div className="entreprise-rates__header">
-            <p className="entreprise-eyebrow">Pour votre équipe</p>
             <h2 id="tarifs-title">Formules et tarifs</h2>
             <p>
               Je vous propose des séances de{" "}
@@ -170,11 +158,6 @@ export default function MassageEnEntreprisePage() {
           </div>
 
           <div className="entreprise-rates__details">
-            <p className="entreprise-rates__recommendation">
-              <strong>À privilégier :</strong> les interventions de 4 heures,
-              soit une demi-journée, pour organiser un véritable temps dédié au
-              bien-être de vos équipes.
-            </p>
             <div className="entreprise-included">
               <h3>Des tarifs tout compris</h3>
               <p>
@@ -188,22 +171,16 @@ export default function MassageEnEntreprisePage() {
       </section>
 
       <section
-        className="entreprise-contact"
+        className="entreprise-contact entreprise-chair"
         aria-labelledby="entreprise-contact-title"
       >
         <div className="container">
           <div className="entreprise-contact__content">
-            <p className="entreprise-eyebrow">Parlons de votre projet</p>
             <h2 id="entreprise-contact-title">Organisons votre intervention</h2>
             <p>
               Vous souhaitez proposer un moment de détente à vos équipes ?
               Échangeons sur votre projet pour définir ensemble les modalités de
               l’intervention.
-            </p>
-            <p>
-              J’interviens à Janzé et dans les environs. N’hésitez pas à me
-              contacter pour définir le format le plus adapté à votre
-              entreprise.
             </p>
             <Link
               className="btn btn-primary entreprise-contact__cta"
