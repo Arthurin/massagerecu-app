@@ -2,6 +2,16 @@ import { type NewsSlide } from "@/components/layout/NewsCarousel";
 
 export const newsSlides: NewsSlide[] = [
   {
+    title: "Le massage assis s’invite en entreprise !",
+    dateLabel: "15 novembre 2026",
+    paragraphs: [
+      "Je propose désormais des prestations de massage assis en entreprise directement dans vos locaux.",
+      "Pensé pour s’intégrer facilement dans une journée de travail, le massage assis se pratique habillé, sans huile, et ne nécessite que quelques minutes. Il permet aux collaborateurs de relâcher les tensions du dos et de la nuque, de souffler et de profiter d'un véritable moment de détente.",
+      "Cette prestation peut être proposée à l'occasion d'une journée dédiée au bien-être, d'un événement d'entreprise ou simplement pour offrir aux collaborateurs un moment de détente au cours de leur journée de travail.",
+      "Vous aimeriez retrouver cette parenthèse de bien-être sur votre lieu de travail ? N'hésitez pas à en parler autour de vous !",
+    ],
+  },
+  {
     title: "Évolution des tarifs au 1er novembre 2026",
     dateLabel: "13 octobre 2026",
     image: {
