@@ -1,10 +1,10 @@
-name: Run Vitest Tests
+name: Run Tests and Code Quality
 
 on:
   push:
-    branches: [main]
+    branches: [main, preprod]
   pull_request:
-    branches: [main]
+    branches: [main, preprod]
 
 jobs:
   test:
@@ -23,8 +23,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run Vitest
-        run: npx vitest run --reporter=dot
+      - name: Run ESLint
+        run: npm run lint
 
-      - name: Build application
-        run: npm run build
+      - name: Run Vitest
+        run: npm test -- --reporter=dot
