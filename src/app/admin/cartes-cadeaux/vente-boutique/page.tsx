@@ -4,10 +4,10 @@ import OfflineGiftcardSalePageClient from "./OfflineGiftcardSalePageClient";
 
 const logger = createLogger("admin.cartes_cadeaux.vente_boutique");
 
-export default async function OfflineGiftcardSalePage() {
+async function loadGiftcardCatalog() {
   try {
     const catalog = await listGiftcardMassageDurations();
-    return <OfflineGiftcardSalePageClient catalog={catalog} />;
+    return { catalog, loadError: undefined };
   } catch (error: unknown) {
     const message =
       error instanceof Error
@@ -19,11 +19,18 @@ export default async function OfflineGiftcardSalePage() {
       message,
     });
 
-    return (
-      <OfflineGiftcardSalePageClient
-        catalog={[]}
-        loadError="Impossible de charger les cartes cadeau depuis la base de données."
-      />
-    );
+    return {
+      catalog: [],
+      loadError:
+        "Impossible de charger les cartes cadeau depuis la base de données.",
+    };
   }
+}
+
+export default async function OfflineGiftcardSalePage() {
+  const { catalog, loadError } = await loadGiftcardCatalog();
+
+  return (
+    <OfflineGiftcardSalePageClient catalog={catalog} loadError={loadError} />
+  );
 }

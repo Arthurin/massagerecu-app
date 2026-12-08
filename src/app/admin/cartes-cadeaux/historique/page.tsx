@@ -6,10 +6,10 @@ import GiftcardHistoryPageClient from "./GiftcardHistoryPageClient";
 
 const logger = createLogger("admin.cartes_cadeaux.historique");
 
-export default async function GiftcardHistoryPage() {
+async function loadGiftcardHistory() {
   try {
     const giftcards = await listAdminGiftcardHistory();
-    return <GiftcardHistoryPageClient giftcards={giftcards} />;
+    return { giftcards, loadError: undefined };
   } catch (error: unknown) {
     console.error("❌ GIFT CARD HISTORY ERROR:", error);
     const message =
@@ -21,11 +21,17 @@ export default async function GiftcardHistoryPage() {
 
     console.error("❌ GIFT CARD HISTORY MESSAGE:", message);
 
-    return (
-      <GiftcardHistoryPageClient
-        giftcards={[]}
-        loadError="Impossible de charger l'historique des cartes cadeau."
-      />
-    );
+    return {
+      giftcards: [],
+      loadError: "Impossible de charger l'historique des cartes cadeau.",
+    };
   }
+}
+
+export default async function GiftcardHistoryPage() {
+  const { giftcards, loadError } = await loadGiftcardHistory();
+
+  return (
+    <GiftcardHistoryPageClient giftcards={giftcards} loadError={loadError} />
+  );
 }

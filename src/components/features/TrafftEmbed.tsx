@@ -23,20 +23,18 @@ export default function TrafftEmbed({
   const scriptId = "trafft-embed-script";
 
   useEffect(() => {
+    const container = containerRef.current;
     // If script already exists, re-init embed by re-attaching container attributes
     const existing = document.getElementById(
       scriptId,
     ) as HTMLScriptElement | null;
 
     // Ensure the container has the data attributes the embed expects
-    if (containerRef.current) {
-      containerRef.current.setAttribute("data-url", url);
-      containerRef.current.setAttribute("data-lang", String(lang));
-      containerRef.current.setAttribute("data-autoresize", String(autoResize));
-      containerRef.current.setAttribute(
-        "data-showsidebar",
-        String(showSidebar),
-      );
+    if (container) {
+      container.setAttribute("data-url", url);
+      container.setAttribute("data-lang", String(lang));
+      container.setAttribute("data-autoresize", String(autoResize));
+      container.setAttribute("data-showsidebar", String(showSidebar));
     }
 
     if (!existing) {
@@ -63,11 +61,11 @@ export default function TrafftEmbed({
         script.remove();
       }
       // remove data attributes from container (optional cleanup)
-      if (containerRef.current) {
-        containerRef.current.removeAttribute("data-url");
-        containerRef.current.removeAttribute("data-lang");
-        containerRef.current.removeAttribute("data-autoresize");
-        containerRef.current.removeAttribute("data-showsidebar");
+      if (container) {
+        container.removeAttribute("data-url");
+        container.removeAttribute("data-lang");
+        container.removeAttribute("data-autoresize");
+        container.removeAttribute("data-showsidebar");
       }
     };
   }, [url, lang, autoResize, showSidebar]);
