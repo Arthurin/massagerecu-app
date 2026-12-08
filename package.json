@@ -11,7 +11,8 @@
     "start": "next start",
     "test": "vitest run",
     "test:ui": "vitest --ui",
-    "lint": "next lint",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky"
@@ -43,7 +44,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@types/bootstrap": "^5.2.10",
-    "@types/node": "^20.19.22",
+    "@types/node": "^22.20.7",
     "@types/nodemailer": "^7.0.2",
     "@types/pg": "^8.16.0",
     "@types/react": "^19",
