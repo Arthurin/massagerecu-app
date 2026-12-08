@@ -39,7 +39,7 @@
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "sanitize-html": "^2.18.2",
-    "stripe": "^18.4.0"
+    "stripe": "^23.1.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
