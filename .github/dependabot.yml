@@ -4,6 +4,7 @@ updates:
   # Dépendances npm
   - package-ecosystem: "npm"
     directory: "/"
+    target-branch: "preprod"
     schedule:
       interval: "weekly"
       day: "wednesday"

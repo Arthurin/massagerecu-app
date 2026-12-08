@@ -27,7 +27,6 @@ export default function PaymentSuccess({
   const [status, setStatus] = useState<PaymentStatus>("init");
   const [email, setEmail] = useState<string | null>(null);
   const [hasResult, setHasResult] = useState(false);
-  const [fetchFailed, setFetchFailed] = useState(false);
   const [lastKnownStatus, setLastKnownStatus] = useState<"init" | "processing">(
     "init",
   );
@@ -92,7 +91,6 @@ export default function PaymentSuccess({
   useEffect(() => {
     if (!paymentIntentId) {
       console.error("paymentIntentId is empty");
-      setFetchFailed(true);
       setStatus("fetch_failed");
       return;
     }
@@ -114,7 +112,6 @@ export default function PaymentSuccess({
             return;
           }
 
-          setFetchFailed(true);
           setStatus("fetch_failed");
           return;
         }
@@ -155,7 +152,6 @@ export default function PaymentSuccess({
           const safeMessage =
             err instanceof Error ? err.message : "Erreur inconnue";
           console.error("Erreur fetch payment-result :", safeMessage);
-          setFetchFailed(true);
           setStatus("fetch_failed");
         }
       }

@@ -5,10 +5,6 @@ const nextConfig: NextConfig = {
   images: {
     qualities: [90],
   },
-  eslint: {
-    // false = bloque le build en cas d'erreurs ESLint
-    ignoreDuringBuilds: false,
-  },
   async rewrites() {
     return [
       {
