@@ -1,0 +1,81 @@
+version: 2
+
+updates:
+  # Dépendances npm
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      time: "09:00"
+      timezone: "Europe/Paris"
+
+    open-pull-requests-limit: 5
+
+    # Laisser les nouvelles versions se stabiliser
+    cooldown:
+      default-days: 3
+      semver-minor-days: 7
+      semver-major-days: 30
+
+    labels:
+      - "dependencies"
+      - "npm"
+
+    commit-message:
+      prefix: "chore(deps)"
+
+    groups:
+      # Garder Vite et Vitest synchronisés
+      vitest-vite-toolchain:
+        patterns:
+          - "vite"
+          - "vitest"
+          - "@vitest/*"
+        update-types:
+          - "major"
+          - "minor"
+          - "patch"
+
+      # Regrouper les mises à jour mineures et correctives
+      production-dependencies:
+        dependency-type: "production"
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "vite"
+          - "vitest"
+          - "@vitest/*"
+        update-types:
+          - "minor"
+          - "patch"
+
+      development-dependencies:
+        dependency-type: "development"
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "vite"
+          - "vitest"
+          - "@vitest/*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  # Mise à jour des GitHub Actions
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      time: "09:00"
+      timezone: "Europe/Paris"
+
+    open-pull-requests-limit: 3
+
+    labels:
+      - "dependencies"
+      - "github-actions"
+
+    commit-message:
+      prefix: "chore(ci)"
